@@ -1,0 +1,946 @@
+{
+  "schema": "white_line_controlled_synthetic_v1",
+  "created_utc": "2026-10-24T09:22:50.704547+00:00",
+  "not_real_football_validation": true,
+  "settings": {
+    "seed": 20261024,
+    "cases": [
+      "pan_zoom",
+      "worn_occlusion",
+      "absence_cut"
+    ],
+    "frames_per_case": 40,
+    "width": 256,
+    "height": 192,
+    "fps": 30.0,
+    "threads": 1,
+    "ema_alpha": 0.3,
+    "ema_hold_ms": 160.0,
+    "include_legacy": true,
+    "oracle_occlusion_all_methods": false,
+    "feature_scale": 1.0,
+    "initial_line_widths_px": [
+      4.0,
+      5.0
+    ]
+  },
+  "environment": {
+    "python": "3.12.14",
+    "opencv": "5.0.0",
+    "numpy": "2.5.2",
+    "platform": "Windows-11-10.0.26200-SP0"
+  },
+  "assistance": {
+    "tracker_initialization": "Both trackers receive exact generator geometry on first frame only; current observation must validate it.",
+    "tracker_auto": "No ground-truth motion, cuts, or per-frame geometry; sparse motion and scene-cut heuristics only.",
+    "tracker_known_motion": "Exact generator previous-to-current H is supplied when defined; cut frames have no H and no force_cut signal. Diagnostic motion assistance, not independent perception.",
+    "occlusion": "No method receives generator occlusion masks.",
+    "visibility": "Every method uses the current-frame LocalLineObserver heuristic; its cost is included. Trackers additionally gate visible output on an accepted current local observation and mark missing support unknown. This is not native legacy/fixed/EMA semantic visibility."
+  },
+  "metric_definitions": {
+    "empty_masks": "IoU=1 if both masks empty; IoU=0 if exactly one empty. Also report target/nonempty-GT means and micro IoU.",
+    "missing": "Present ideal geometry and no predicted band. Missing centre error is image diagonal; missing width error uses GT width (zero-width prediction).",
+    "conditional_errors": "Only matched geometries; always read alongside missing count and penalized means. Nearly perpendicular lines have diagonal centre penalty.",
+    "jitter": "Exact GT motion transports previous prediction into current coordinates. Signed mean error-change std emphasizes translation. Residual-change RMS first measures all 16 along-line residual changes per pair, then RMS-aggregates pairs, so rotation cannot cancel. Eligible/valid pairs disclosed; cuts excluded and lost pairs not assigned zero jitter.",
+    "cut_residue": "Consecutive predicted-geometry frames from cut into target-absent shot until first empty result; separate absent-frame false positives remain counted.",
+    "timing": "One independent sequential replay per method; no warmup. Includes detection/geometry/current visibility, excludes construction/generation/scoring/render/IO. First-frame initialization included; P99 on this small sample is descriptive only."
+  },
+  "limitations": [
+    "Controlled rendered textures, paint, motion and occluders are not independently collected football footage.",
+    "Exact initialization, ideal motion and optional oracle occlusion are disclosed assistance, not learned or measured perception quality.",
+    "Only one target; no true identity ambiguity, rolling shutter, realistic lens distortion, or full broadcast appearance diversity.",
+    "Fixed versus tracker changes local fitting, initialization, gating and temporal processing together; it does not isolate the causal benefit of motion compensation alone.",
+    "Foreground masks and exact binary paint labels do not establish compositing-alpha accuracy.",
+    "The evaluated pixels are sequence.npz frames. input.mp4 is a lossy playback convenience; rerunning its decoded pixels is a different input.",
+    "No conclusions about production stability, 1080p throughput, NVIDIA performance, or real-football generalization are supported."
+  ],
+  "summary": {
+    "fixed": {
+      "frames": 120,
+      "target_frames": 100,
+      "no_target_frames": 20,
+      "latency_ms": {
+        "p50": 4.496650000000001,
+        "p95": 7.990175,
+        "p99": 8.501077,
+        "mean": 4.544563333333333,
+        "max": 8.624
+      },
+      "deadline_violations": 0,
+      "missing_count": 4,
+      "false_positive_count": 0,
+      "missing_rate_on_target_frames": 0.04,
+      "false_positive_rate_on_absent_frames": 0.0,
+      "geometry_iou_mean_all_frames": 0.6434638879254769,
+      "geometry_iou_mean_target_frames": 0.5721566655105723,
+      "visible_iou_mean_all_frames": 0.7756152248048693,
+      "visible_iou_mean_nonempty_gt": 0.7195190310060866,
+      "center_mae_conditional_px": 1.2758631455509057,
+      "center_mae_penalized_px": 14.024828619728872,
+      "width_mae_conditional_px": 0.8440013280054849,
+      "width_mae_penalized_px": 1.001087428731419,
+      "motion_compensated_error_change_std_px": 1.4172923682379646,
+      "motion_compensated_residual_change_rms_px": 1.4249062794076843,
+      "jitter_valid_pairs": 91,
+      "jitter_eligible_pairs": 96,
+      "occluded_false_pixels": 283,
+      "status_counts": {
+        "DETECTED": 96,
+        "EMPTY": 24
+      },
+      "cuts": [
+        {
+          "case": "absence_cut",
+          "frame_id": 26,
+          "initial_ghost_frames": 0,
+          "initial_ghost_ms": 0.0
+        }
+      ],
+      "geometry_micro_iou": 0.5756366415898942,
+      "visible_micro_iou": 0.7168852965858399
+    },
+    "simple_ema": {
+      "frames": 120,
+      "target_frames": 100,
+      "no_target_frames": 20,
+      "latency_ms": {
+        "p50": 4.5836,
+        "p95": 8.107085,
+        "p99": 8.795507,
+        "mean": 4.647781666666668,
+        "max": 8.8945
+      },
+      "deadline_violations": 0,
+      "missing_count": 0,
+      "false_positive_count": 8,
+      "missing_rate_on_target_frames": 0.0,
+      "false_positive_rate_on_absent_frames": 0.4,
+      "geometry_iou_mean_all_frames": 0.627503941785591,
+      "geometry_iou_mean_target_frames": 0.6330047301427093,
+      "visible_iou_mean_all_frames": 0.7454782570407622,
+      "visible_iou_mean_nonempty_gt": 0.8068478213009529,
+      "center_mae_conditional_px": 1.1642389786650993,
+      "center_mae_penalized_px": 1.1642389786650993,
+      "width_mae_conditional_px": 0.8163276426557944,
+      "width_mae_penalized_px": 0.8163276426557944,
+      "motion_compensated_error_change_std_px": 0.32752984392540585,
+      "motion_compensated_residual_change_rms_px": 0.3294237652564178,
+      "jitter_valid_pairs": 96,
+      "jitter_eligible_pairs": 96,
+      "occluded_false_pixels": 1621,
+      "status_counts": {
+        "TRACKING": 96,
+        "HELD": 12,
+        "EMPTY": 12
+      },
+      "cuts": [
+        {
+          "case": "absence_cut",
+          "frame_id": 26,
+          "initial_ghost_frames": 4,
+          "initial_ghost_ms": 133.33333333333334
+        }
+      ],
+      "geometry_micro_iou": 0.5824684084464389,
+      "visible_micro_iou": 0.7870552004893585
+    },
+    "tracker_auto": {
+      "frames": 120,
+      "target_frames": 100,
+      "no_target_frames": 20,
+      "latency_ms": {
+        "p50": 10.1678,
+        "p95": 11.43895,
+        "p99": 15.955444000000007,
+        "mean": 8.950999999999999,
+        "max": 19.7522
+      },
+      "deadline_violations": 0,
+      "missing_count": 4,
+      "false_positive_count": 4,
+      "missing_rate_on_target_frames": 0.04,
+      "false_positive_rate_on_absent_frames": 0.2,
+      "geometry_iou_mean_all_frames": 0.7859245860576572,
+      "geometry_iou_mean_target_frames": 0.7831095032691887,
+      "visible_iou_mean_all_frames": 0.9351787730069722,
+      "visible_iou_mean_nonempty_gt": 0.9189734662587151,
+      "center_mae_conditional_px": 0.02067202558249208,
+      "center_mae_penalized_px": 12.819845144559192,
+      "width_mae_conditional_px": 0.06796372634516339,
+      "width_mae_penalized_px": 0.2560913311375103,
+      "motion_compensated_error_change_std_px": 0.017479202006604647,
+      "motion_compensated_residual_change_rms_px": 0.030692700769768645,
+      "jitter_valid_pairs": 91,
+      "jitter_eligible_pairs": 96,
+      "occluded_false_pixels": 261,
+      "status_counts": {
+        "TRACKING": 96,
+        "LOST": 20,
+        "DEGRADED": 4
+      },
+      "cuts": [
+        {
+          "case": "absence_cut",
+          "frame_id": 26,
+          "initial_ghost_frames": 0,
+          "initial_ghost_ms": 0.0
+        }
+      ],
+      "geometry_micro_iou": 0.7581943991346303,
+      "visible_micro_iou": 0.921147526017893
+    },
+    "tracker_known_motion": {
+      "frames": 120,
+      "target_frames": 100,
+      "no_target_frames": 20,
+      "latency_ms": {
+        "p50": 5.770099999999999,
+        "p95": 6.5159449999999985,
+        "p99": 13.058907000000012,
+        "mean": 5.665603333333333,
+        "max": 14.6235
+      },
+      "deadline_violations": 0,
+      "missing_count": 0,
+      "false_positive_count": 4,
+      "missing_rate_on_target_frames": 0.0,
+      "false_positive_rate_on_absent_frames": 0.2,
+      "geometry_iou_mean_all_frames": 0.8127379650830712,
+      "geometry_iou_mean_target_frames": 0.8152855580996854,
+      "visible_iou_mean_all_frames": 0.9351852017400677,
+      "visible_iou_mean_nonempty_gt": 0.9189815021750847,
+      "center_mae_conditional_px": 0.013650804753777931,
+      "center_mae_penalized_px": 0.013650804753777931,
+      "width_mae_conditional_px": 0.07182666860164978,
+      "width_mae_penalized_px": 0.07182666860164978,
+      "motion_compensated_error_change_std_px": 0.014384162953668652,
+      "motion_compensated_residual_change_rms_px": 0.019180941350565826,
+      "jitter_valid_pairs": 96,
+      "jitter_eligible_pairs": 96,
+      "occluded_false_pixels": 264,
+      "status_counts": {
+        "TRACKING": 96,
+        "DEGRADED": 8,
+        "LOST": 16
+      },
+      "cuts": [
+        {
+          "case": "absence_cut",
+          "frame_id": 26,
+          "initial_ghost_frames": 0,
+          "initial_ghost_ms": 0.0
+        }
+      ],
+      "geometry_micro_iou": 0.7840017715244479,
+      "visible_micro_iou": 0.9211685495834759
+    },
+    "legacy": {
+      "frames": 120,
+      "target_frames": 100,
+      "no_target_frames": 20,
+      "latency_ms": {
+        "p50": 4.7961,
+        "p95": 8.976215,
+        "p99": 9.606095,
+        "mean": 4.893928333333334,
+        "max": 10.2343
+      },
+      "deadline_violations": 0,
+      "missing_count": 4,
+      "false_positive_count": 0,
+      "missing_rate_on_target_frames": 0.04,
+      "false_positive_rate_on_absent_frames": 0.0,
+      "geometry_iou_mean_all_frames": 0.6319395878003051,
+      "geometry_iou_mean_target_frames": 0.5583275053603661,
+      "visible_iou_mean_all_frames": 0.767786542731061,
+      "visible_iou_mean_nonempty_gt": 0.7097331784138262,
+      "center_mae_conditional_px": 1.297257393140394,
+      "center_mae_penalized_px": 14.045367097414777,
+      "width_mae_conditional_px": 1.0143131040139384,
+      "width_mae_penalized_px": 1.1645867336995344,
+      "motion_compensated_error_change_std_px": 1.3184857778177062,
+      "motion_compensated_residual_change_rms_px": 1.3200838705496833,
+      "jitter_valid_pairs": 91,
+      "jitter_eligible_pairs": 96,
+      "occluded_false_pixels": 299,
+      "status_counts": {
+        "DETECTED": 96,
+        "EMPTY": 24
+      },
+      "cuts": [
+        {
+          "case": "absence_cut",
+          "frame_id": 26,
+          "initial_ghost_frames": 0,
+          "initial_ghost_ms": 0.0
+        }
+      ],
+      "geometry_micro_iou": 0.5547170992892256,
+      "visible_micro_iou": 0.7017181979767835
+    }
+  },
+  "by_case": {
+    "pan_zoom": {
+      "fixed": {
+        "frames": 40,
+        "target_frames": 40,
+        "no_target_frames": 0,
+        "latency_ms": {
+          "p50": 4.6928,
+          "p95": 5.23272,
+          "p99": 5.465185,
+          "mean": 4.699957499999999,
+          "max": 5.5504
+        },
+        "deadline_violations": 0,
+        "missing_count": 0,
+        "false_positive_count": 0,
+        "missing_rate_on_target_frames": 0.0,
+        "false_positive_rate_on_absent_frames": null,
+        "geometry_iou_mean_all_frames": 0.5389948292833691,
+        "geometry_iou_mean_target_frames": 0.5389948292833691,
+        "visible_iou_mean_all_frames": 0.6614549012833626,
+        "visible_iou_mean_nonempty_gt": 0.6614549012833626,
+        "center_mae_conditional_px": 1.4782778738551792,
+        "center_mae_penalized_px": 1.4782778738551792,
+        "width_mae_conditional_px": 0.5455133012332976,
+        "width_mae_penalized_px": 0.5455133012332976,
+        "motion_compensated_error_change_std_px": 1.1795933481322527,
+        "motion_compensated_residual_change_rms_px": 1.1910033902875452,
+        "jitter_valid_pairs": 39,
+        "jitter_eligible_pairs": 39,
+        "occluded_false_pixels": 0,
+        "status_counts": {
+          "DETECTED": 40
+        },
+        "cuts": [],
+        "geometry_micro_iou": 0.5355457722148738,
+        "visible_micro_iou": 0.6603568158760795
+      },
+      "simple_ema": {
+        "frames": 40,
+        "target_frames": 40,
+        "no_target_frames": 0,
+        "latency_ms": {
+          "p50": 4.6965,
+          "p95": 5.18428,
+          "p99": 5.277525,
+          "mean": 4.771800000000001,
+          "max": 5.3058
+        },
+        "deadline_violations": 0,
+        "missing_count": 0,
+        "false_positive_count": 0,
+        "missing_rate_on_target_frames": 0.0,
+        "false_positive_rate_on_absent_frames": null,
+        "geometry_iou_mean_all_frames": 0.7071871314257017,
+        "geometry_iou_mean_target_frames": 0.7071871314257017,
+        "visible_iou_mean_all_frames": 0.8660602239726509,
+        "visible_iou_mean_nonempty_gt": 0.8660602239726509,
+        "center_mae_conditional_px": 0.6619677834627611,
+        "center_mae_penalized_px": 0.6619677834627611,
+        "width_mae_conditional_px": 0.46684457745782887,
+        "width_mae_penalized_px": 0.46684457745782887,
+        "motion_compensated_error_change_std_px": 0.2916212083988833,
+        "motion_compensated_residual_change_rms_px": 0.2973457594998449,
+        "jitter_valid_pairs": 39,
+        "jitter_eligible_pairs": 39,
+        "occluded_false_pixels": 0,
+        "status_counts": {
+          "TRACKING": 40
+        },
+        "cuts": [],
+        "geometry_micro_iou": 0.7063496828160333,
+        "visible_micro_iou": 0.8657455812795619
+      },
+      "tracker_auto": {
+        "frames": 40,
+        "target_frames": 40,
+        "no_target_frames": 0,
+        "latency_ms": {
+          "p50": 10.69805,
+          "p95": 11.413805,
+          "p99": 11.466753,
+          "mean": 10.609405,
+          "max": 11.4969
+        },
+        "deadline_violations": 0,
+        "missing_count": 0,
+        "false_positive_count": 0,
+        "missing_rate_on_target_frames": 0.0,
+        "false_positive_rate_on_absent_frames": null,
+        "geometry_iou_mean_all_frames": 0.8157720767855727,
+        "geometry_iou_mean_target_frames": 0.8157720767855727,
+        "visible_iou_mean_all_frames": 0.9297735590269272,
+        "visible_iou_mean_nonempty_gt": 0.9297735590269272,
+        "center_mae_conditional_px": 0.007435814159719181,
+        "center_mae_penalized_px": 0.007435814159719181,
+        "width_mae_conditional_px": 0.05657783745898509,
+        "width_mae_penalized_px": 0.05657783745898509,
+        "motion_compensated_error_change_std_px": 0.009147840723724304,
+        "motion_compensated_residual_change_rms_px": 0.012385403952414114,
+        "jitter_valid_pairs": 39,
+        "jitter_eligible_pairs": 39,
+        "occluded_false_pixels": 0,
+        "status_counts": {
+          "TRACKING": 40
+        },
+        "cuts": [],
+        "geometry_micro_iou": 0.8158672726470458,
+        "visible_micro_iou": 0.9297802281951145
+      },
+      "tracker_known_motion": {
+        "frames": 40,
+        "target_frames": 40,
+        "no_target_frames": 0,
+        "latency_ms": {
+          "p50": 5.77265,
+          "p95": 6.544754999999997,
+          "p99": 7.559312,
+          "mean": 5.9514075,
+          "max": 7.5902
+        },
+        "deadline_violations": 0,
+        "missing_count": 0,
+        "false_positive_count": 0,
+        "missing_rate_on_target_frames": 0.0,
+        "false_positive_rate_on_absent_frames": null,
+        "geometry_iou_mean_all_frames": 0.8152307391163618,
+        "geometry_iou_mean_target_frames": 0.8152307391163618,
+        "visible_iou_mean_all_frames": 0.9296511841782996,
+        "visible_iou_mean_nonempty_gt": 0.9296511841782996,
+        "center_mae_conditional_px": 0.007361140681899766,
+        "center_mae_penalized_px": 0.007361140681899766,
+        "width_mae_conditional_px": 0.05654491830707925,
+        "width_mae_penalized_px": 0.05654491830707925,
+        "motion_compensated_error_change_std_px": 0.009006970849367468,
+        "motion_compensated_residual_change_rms_px": 0.012445502295486468,
+        "jitter_valid_pairs": 39,
+        "jitter_eligible_pairs": 39,
+        "occluded_false_pixels": 0,
+        "status_counts": {
+          "TRACKING": 40
+        },
+        "cuts": [],
+        "geometry_micro_iou": 0.8153276303024958,
+        "visible_micro_iou": 0.9296615792966157
+      },
+      "legacy": {
+        "frames": 40,
+        "target_frames": 40,
+        "no_target_frames": 0,
+        "latency_ms": {
+          "p50": 4.7858,
+          "p95": 5.104979999999999,
+          "p99": 5.382788,
+          "mean": 4.837314999999999,
+          "max": 5.4416
+        },
+        "deadline_violations": 0,
+        "missing_count": 0,
+        "false_positive_count": 0,
+        "missing_rate_on_target_frames": 0.0,
+        "false_positive_rate_on_absent_frames": null,
+        "geometry_iou_mean_all_frames": 0.4650050977711346,
+        "geometry_iou_mean_target_frames": 0.4650050977711346,
+        "visible_iou_mean_all_frames": 0.593319238914464,
+        "visible_iou_mean_nonempty_gt": 0.593319238914464,
+        "center_mae_conditional_px": 1.7812780152933059,
+        "center_mae_penalized_px": 1.7812780152933059,
+        "width_mae_conditional_px": 0.6934787825203308,
+        "width_mae_penalized_px": 0.6934787825203308,
+        "motion_compensated_error_change_std_px": 1.1132279580257305,
+        "motion_compensated_residual_change_rms_px": 1.1133020736819732,
+        "jitter_valid_pairs": 39,
+        "jitter_eligible_pairs": 39,
+        "occluded_false_pixels": 0,
+        "status_counts": {
+          "DETECTED": 40
+        },
+        "cuts": [],
+        "geometry_micro_iou": 0.45991200876199667,
+        "visible_micro_iou": 0.5921391439537482
+      }
+    },
+    "worn_occlusion": {
+      "fixed": {
+        "frames": 40,
+        "target_frames": 40,
+        "no_target_frames": 0,
+        "latency_ms": {
+          "p50": 4.4099,
+          "p95": 8.438985,
+          "p99": 8.582114,
+          "mean": 4.851789999999999,
+          "max": 8.624
+        },
+        "deadline_violations": 0,
+        "missing_count": 4,
+        "false_positive_count": 0,
+        "missing_rate_on_target_frames": 0.1,
+        "false_positive_rate_on_absent_frames": null,
+        "geometry_iou_mean_all_frames": 0.5785528285991705,
+        "geometry_iou_mean_target_frames": 0.5785528285991705,
+        "visible_iou_mean_all_frames": 0.7803559178964008,
+        "visible_iou_mean_nonempty_gt": 0.7559510198848899,
+        "center_mae_conditional_px": 1.1137504838971497,
+        "center_mae_penalized_px": 33.00237543550744,
+        "width_mae_conditional_px": 1.096017046072148,
+        "width_mae_penalized_px": 1.4635307260803168,
+        "motion_compensated_error_change_std_px": 1.4793337481773017,
+        "motion_compensated_residual_change_rms_px": 1.482968392282748,
+        "jitter_valid_pairs": 34,
+        "jitter_eligible_pairs": 39,
+        "occluded_false_pixels": 283,
+        "status_counts": {
+          "DETECTED": 36,
+          "EMPTY": 4
+        },
+        "cuts": [],
+        "geometry_micro_iou": 0.5922401470287931,
+        "visible_micro_iou": 0.7571696067803292
+      },
+      "simple_ema": {
+        "frames": 40,
+        "target_frames": 40,
+        "no_target_frames": 0,
+        "latency_ms": {
+          "p50": 4.50985,
+          "p95": 8.667385,
+          "p99": 8.835454,
+          "mean": 4.9482175,
+          "max": 8.8945
+        },
+        "deadline_violations": 0,
+        "missing_count": 0,
+        "false_positive_count": 0,
+        "missing_rate_on_target_frames": 0.0,
+        "false_positive_rate_on_absent_frames": null,
+        "geometry_iou_mean_all_frames": 0.5707377912301341,
+        "geometry_iou_mean_target_frames": 0.5707377912301341,
+        "visible_iou_mean_all_frames": 0.6662384279015547,
+        "visible_iou_mean_nonempty_gt": 0.7402649198906164,
+        "center_mae_conditional_px": 1.589000179265619,
+        "center_mae_penalized_px": 1.589000179265619,
+        "width_mae_conditional_px": 1.0577294977958918,
+        "width_mae_penalized_px": 1.0577294977958918,
+        "motion_compensated_error_change_std_px": 0.3366803472746701,
+        "motion_compensated_residual_change_rms_px": 0.3376128495299149,
+        "jitter_valid_pairs": 39,
+        "jitter_eligible_pairs": 39,
+        "occluded_false_pixels": 1621,
+        "status_counts": {
+          "TRACKING": 36,
+          "HELD": 4
+        },
+        "cuts": [],
+        "geometry_micro_iou": 0.5681505836508185,
+        "visible_micro_iou": 0.7136761254533817
+      },
+      "tracker_auto": {
+        "frames": 40,
+        "target_frames": 40,
+        "no_target_frames": 0,
+        "latency_ms": {
+          "p50": 6.9032,
+          "p95": 10.45473999999999,
+          "p99": 15.356963999999998,
+          "mean": 7.5484350000000004,
+          "max": 16.524
+        },
+        "deadline_violations": 0,
+        "missing_count": 4,
+        "false_positive_count": 0,
+        "missing_rate_on_target_frames": 0.1,
+        "false_positive_rate_on_absent_frames": null,
+        "geometry_iou_mean_all_frames": 0.7355694626879599,
+        "geometry_iou_mean_target_frames": 0.7355694626879599,
+        "visible_iou_mean_all_frames": 0.9121842495014633,
+        "visible_iou_mean_nonempty_gt": 0.9024269438905149,
+        "center_mae_conditional_px": 0.04269579218351708,
+        "center_mae_penalized_px": 32.03842621296516,
+        "width_mae_conditional_px": 0.08925196610217365,
+        "width_mae_penalized_px": 0.5574421541073399,
+        "motion_compensated_error_change_std_px": 0.026246695995256274,
+        "motion_compensated_residual_change_rms_px": 0.04775218352216217,
+        "jitter_valid_pairs": 34,
+        "jitter_eligible_pairs": 39,
+        "occluded_false_pixels": 261,
+        "status_counts": {
+          "TRACKING": 36,
+          "LOST": 4
+        },
+        "cuts": [],
+        "geometry_micro_iou": 0.7483510793958085,
+        "visible_micro_iou": 0.9056171319102354
+      },
+      "tracker_known_motion": {
+        "frames": 40,
+        "target_frames": 40,
+        "no_target_frames": 0,
+        "latency_ms": {
+          "p50": 5.8041,
+          "p95": 6.34753,
+          "p99": 11.397575999999995,
+          "mean": 6.1030325,
+          "max": 14.6235
+        },
+        "deadline_violations": 0,
+        "missing_count": 0,
+        "false_positive_count": 0,
+        "missing_rate_on_target_frames": 0.0,
+        "false_positive_rate_on_absent_frames": null,
+        "geometry_iou_mean_all_frames": 0.8165519628826967,
+        "geometry_iou_mean_target_frames": 0.8165519628826967,
+        "visible_iou_mean_all_frames": 0.9123520451287156,
+        "visible_iou_mean_nonempty_gt": 0.9026133834763509,
+        "center_mae_conditional_px": 0.022917228254970452,
+        "center_mae_penalized_px": 0.022917228254970452,
+        "width_mae_conditional_px": 0.09668899982128645,
+        "width_mae_penalized_px": 0.09668899982128645,
+        "motion_compensated_error_change_std_px": 0.019986428854929347,
+        "motion_compensated_residual_change_rms_px": 0.02634675013465476,
+        "jitter_valid_pairs": 39,
+        "jitter_eligible_pairs": 39,
+        "occluded_false_pixels": 264,
+        "status_counts": {
+          "TRACKING": 36,
+          "DEGRADED": 4
+        },
+        "cuts": [],
+        "geometry_micro_iou": 0.8163535618887834,
+        "visible_micro_iou": 0.9058650424308787
+      },
+      "legacy": {
+        "frames": 40,
+        "target_frames": 40,
+        "no_target_frames": 0,
+        "latency_ms": {
+          "p50": 4.8777,
+          "p95": 9.522874999999999,
+          "p99": 9.997414,
+          "mean": 5.4303550000000005,
+          "max": 10.2343
+        },
+        "deadline_violations": 0,
+        "missing_count": 4,
+        "false_positive_count": 0,
+        "missing_rate_on_target_frames": 0.1,
+        "false_positive_rate_on_absent_frames": null,
+        "geometry_iou_mean_all_frames": 0.6184304599772324,
+        "geometry_iou_mean_target_frames": 0.6184304599772324,
+        "visible_iou_mean_all_frames": 0.8207673918153148,
+        "visible_iou_mean_nonempty_gt": 0.8008526575725722,
+        "center_mae_conditional_px": 0.8662234785136261,
+        "center_mae_penalized_px": 32.77960113066226,
+        "width_mae_conditional_px": 1.2754156035895527,
+        "width_mae_penalized_px": 1.6249894278459809,
+        "motion_compensated_error_change_std_px": 1.4706406804381476,
+        "motion_compensated_residual_change_rms_px": 1.4734064727878755,
+        "jitter_valid_pairs": 34,
+        "jitter_eligible_pairs": 39,
+        "occluded_false_pixels": 299,
+        "status_counts": {
+          "DETECTED": 36,
+          "EMPTY": 4
+        },
+        "cuts": [],
+        "geometry_micro_iou": 0.6263591704178743,
+        "visible_micro_iou": 0.8007080934418636
+      }
+    },
+    "absence_cut": {
+      "fixed": {
+        "frames": 40,
+        "target_frames": 20,
+        "no_target_frames": 20,
+        "latency_ms": {
+          "p50": 4.3346,
+          "p95": 7.990175,
+          "p99": 8.090529,
+          "mean": 4.0819425,
+          "max": 8.0979
+        },
+        "deadline_violations": 0,
+        "missing_count": 0,
+        "false_positive_count": 0,
+        "missing_rate_on_target_frames": 0.0,
+        "false_positive_rate_on_absent_frames": 0.0,
+        "geometry_iou_mean_all_frames": 0.8128440058938912,
+        "geometry_iou_mean_target_frames": 0.6256880117877823,
+        "visible_iou_mean_all_frames": 0.8850348552348443,
+        "visible_iou_mean_nonempty_gt": 0.7700697104696888,
+        "center_mae_conditional_px": 1.16283647991912,
+        "center_mae_penalized_px": 1.16283647991912,
+        "width_mae_conditional_px": 0.9873490890298665,
+        "width_mae_penalized_px": 0.9873490890298665,
+        "motion_compensated_error_change_std_px": 1.7285139957673037,
+        "motion_compensated_residual_change_rms_px": 1.7427445919037565,
+        "jitter_valid_pairs": 18,
+        "jitter_eligible_pairs": 18,
+        "occluded_false_pixels": 0,
+        "status_counts": {
+          "DETECTED": 20,
+          "EMPTY": 20
+        },
+        "cuts": [
+          {
+            "case": "absence_cut",
+            "frame_id": 26,
+            "initial_ghost_frames": 0,
+            "initial_ghost_ms": 0.0
+          }
+        ],
+        "geometry_micro_iou": 0.6250101370529559,
+        "visible_micro_iou": 0.7705733130390665
+      },
+      "simple_ema": {
+        "frames": 40,
+        "target_frames": 20,
+        "no_target_frames": 20,
+        "latency_ms": {
+          "p50": 4.49955,
+          "p95": 8.107085,
+          "p99": 8.595172,
+          "mean": 4.223327500000001,
+          "max": 8.8078
+        },
+        "deadline_violations": 0,
+        "missing_count": 0,
+        "false_positive_count": 8,
+        "missing_rate_on_target_frames": 0.0,
+        "false_positive_rate_on_absent_frames": 0.4,
+        "geometry_iou_mean_all_frames": 0.6045869027009372,
+        "geometry_iou_mean_target_frames": 0.6091738054018745,
+        "visible_iou_mean_all_frames": 0.7041361192480812,
+        "visible_iou_mean_nonempty_gt": 0.8082722384961623,
+        "center_mae_conditional_px": 1.3192589678687368,
+        "center_mae_penalized_px": 1.3192589678687368,
+        "width_mae_conditional_px": 1.03249006277153,
+        "width_mae_penalized_px": 1.03249006277153,
+        "motion_compensated_error_change_std_px": 0.3717257070580776,
+        "motion_compensated_residual_change_rms_px": 0.3744952978164222,
+        "jitter_valid_pairs": 18,
+        "jitter_eligible_pairs": 18,
+        "occluded_false_pixels": 0,
+        "status_counts": {
+          "TRACKING": 20,
+          "HELD": 8,
+          "EMPTY": 12
+        },
+        "cuts": [
+          {
+            "case": "absence_cut",
+            "frame_id": 26,
+            "initial_ghost_frames": 4,
+            "initial_ghost_ms": 133.33333333333334
+          }
+        ],
+        "geometry_micro_iou": 0.4406152545060521,
+        "visible_micro_iou": 0.7525527725628463
+      },
+      "tracker_auto": {
+        "frames": 40,
+        "target_frames": 20,
+        "no_target_frames": 20,
+        "latency_ms": {
+          "p50": 10.1625,
+          "p95": 11.832279999999997,
+          "p99": 16.955977999999995,
+          "mean": 8.695159999999998,
+          "max": 19.7522
+        },
+        "deadline_violations": 0,
+        "missing_count": 0,
+        "false_positive_count": 4,
+        "missing_rate_on_target_frames": 0.0,
+        "false_positive_rate_on_absent_frames": 0.2,
+        "geometry_iou_mean_all_frames": 0.8064322186994393,
+        "geometry_iou_mean_target_frames": 0.8128644373988785,
+        "visible_iou_mean_all_frames": 0.963578510492526,
+        "visible_iou_mean_nonempty_gt": 0.9271570209850519,
+        "center_mae_conditional_px": 0.007501668546192883,
+        "center_mae_penalized_px": 0.007501668546192883,
+        "width_mae_conditional_px": 0.052416672554901476,
+        "width_mae_penalized_px": 0.052416672554901476,
+        "motion_compensated_error_change_std_px": 0.007782380548026497,
+        "motion_compensated_residual_change_rms_px": 0.011090699455182613,
+        "jitter_valid_pairs": 18,
+        "jitter_eligible_pairs": 18,
+        "occluded_false_pixels": 0,
+        "status_counts": {
+          "TRACKING": 20,
+          "DEGRADED": 4,
+          "LOST": 16
+        },
+        "cuts": [
+          {
+            "case": "absence_cut",
+            "frame_id": 26,
+            "initial_ghost_frames": 0,
+            "initial_ghost_ms": 0.0
+          }
+        ],
+        "geometry_micro_iou": 0.676766543223731,
+        "visible_micro_iou": 0.9271705769130729
+      },
+      "tracker_known_motion": {
+        "frames": 40,
+        "target_frames": 20,
+        "no_target_frames": 20,
+        "latency_ms": {
+          "p50": 5.6796,
+          "p95": 7.024139999999995,
+          "p99": 11.987966999999998,
+          "mean": 4.9423699999999995,
+          "max": 14.0763
+        },
+        "deadline_violations": 0,
+        "missing_count": 0,
+        "false_positive_count": 4,
+        "missing_rate_on_target_frames": 0.0,
+        "false_positive_rate_on_absent_frames": 0.2,
+        "geometry_iou_mean_all_frames": 0.806431193250155,
+        "geometry_iou_mean_target_frames": 0.8128623865003096,
+        "visible_iou_mean_all_frames": 0.9635523759131879,
+        "visible_iou_mean_nonempty_gt": 0.9271047518263755,
+        "center_mae_conditional_px": 0.007697285895149224,
+        "center_mae_penalized_px": 0.007697285895149224,
+        "width_mae_conditional_px": 0.05266550675151751,
+        "width_mae_penalized_px": 0.05266550675151751,
+        "motion_compensated_error_change_std_px": 0.007882397352760445,
+        "motion_compensated_residual_change_rms_px": 0.011071956650471407,
+        "jitter_valid_pairs": 18,
+        "jitter_eligible_pairs": 18,
+        "occluded_false_pixels": 0,
+        "status_counts": {
+          "TRACKING": 20,
+          "DEGRADED": 4,
+          "LOST": 16
+        },
+        "cuts": [
+          {
+            "case": "absence_cut",
+            "frame_id": 26,
+            "initial_ghost_frames": 0,
+            "initial_ghost_ms": 0.0
+          }
+        ],
+        "geometry_micro_iou": 0.6761342402272218,
+        "visible_micro_iou": 0.9271223470661673
+      },
+      "legacy": {
+        "frames": 40,
+        "target_frames": 20,
+        "no_target_frames": 20,
+        "latency_ms": {
+          "p50": 4.736000000000001,
+          "p95": 8.96966,
+          "p99": 9.231163,
+          "mean": 4.414115,
+          "max": 9.2968
+        },
+        "deadline_violations": 0,
+        "missing_count": 0,
+        "false_positive_count": 0,
+        "missing_rate_on_target_frames": 0.0,
+        "false_positive_rate_on_absent_frames": 0.0,
+        "geometry_iou_mean_all_frames": 0.8123832056525483,
+        "geometry_iou_mean_target_frames": 0.6247664113050965,
+        "visible_iou_mean_all_frames": 0.889272997463404,
+        "visible_iou_mean_nonempty_gt": 0.7785459949268076,
+        "center_mae_conditional_px": 1.1050771951627527,
+        "center_mae_penalized_px": 1.1050771951627527,
+        "width_mae_conditional_px": 1.1859972477650484,
+        "width_mae_penalized_px": 1.1859972477650484,
+        "motion_compensated_error_change_std_px": 1.4205273830092533,
+        "motion_compensated_residual_change_rms_px": 1.422611553131279,
+        "jitter_valid_pairs": 18,
+        "jitter_eligible_pairs": 18,
+        "occluded_false_pixels": 0,
+        "status_counts": {
+          "DETECTED": 20,
+          "EMPTY": 20
+        },
+        "cuts": [
+          {
+            "case": "absence_cut",
+            "frame_id": 26,
+            "initial_ghost_frames": 0,
+            "initial_ghost_ms": 0.0
+          }
+        ],
+        "geometry_micro_iou": 0.6189947677184081,
+        "visible_micro_iou": 0.7786271134960008
+      }
+    }
+  },
+  "artifacts": {
+    "pan_zoom": {
+      "input_video": {
+        "path": "input.mp4",
+        "frames": 40,
+        "decoded_frames": 40,
+        "width": 256,
+        "height": 192,
+        "fps": 30.0,
+        "codec": "mp4v"
+      },
+      "exact_pixels_and_masks": "pan_zoom/sequence.npz",
+      "labels": "pan_zoom/ground_truth.json"
+    },
+    "worn_occlusion": {
+      "input_video": {
+        "path": "input.mp4",
+        "frames": 40,
+        "decoded_frames": 40,
+        "width": 256,
+        "height": 192,
+        "fps": 30.0,
+        "codec": "mp4v"
+      },
+      "exact_pixels_and_masks": "worn_occlusion/sequence.npz",
+      "labels": "worn_occlusion/ground_truth.json"
+    },
+    "absence_cut": {
+      "input_video": {
+        "path": "input.mp4",
+        "frames": 40,
+        "decoded_frames": 40,
+        "width": 256,
+        "height": 192,
+        "fps": 30.0,
+        "codec": "mp4v"
+      },
+      "exact_pixels_and_masks": "absence_cut/sequence.npz",
+      "labels": "absence_cut/ground_truth.json"
+    },
+    "comparison": {
+      "path": "comparison.mp4",
+      "frames": 120,
+      "decoded_frames": 120,
+      "width": 1536,
+      "height": 240,
+      "fps": 30.0,
+      "codec": "mp4v"
+    }
+  },
+  "source_sha256": {
+    "white_line/__init__.py": "cc7adb894151e8b343a5817e4047942d81959152cc86ca2471e12f1204c578ae",
+    "white_line/baseline.py": "be961eb5f8545849b9cb50a7cf50b2e41c9e7c9415d4191e5f88bb5259a2ed62",
+    "white_line/benchmark.py": "bff22688ad8f7e90c159cc4b92c935d7d6b4a0e6d093df9c92df4a8969d6a472",
+    "white_line/compare.py": "cc2fc812dc2a23462a2f18701ce0404a5e1765121341d1977210689dbdcd65e7",
+    "white_line/evaluate_synthetic.py": "fc5bc455e6c2d0d9c1f423e48670192ef6ce2dc38ab0af417d0545237cef6295",
+    "white_line/evaluate_video.py": "5e86b372b7c7d3a6faa60a16e756deed737116ab9e798d2e064923a66375e53d",
+    "white_line/fixed.py": "2fdbea139aeb85ecb1fa68baefe6df50c3b24ff1d4987653c32403d2463d5a11",
+    "white_line/integration.py": "0f6a4ae6721852728ff497f09607dd026f90813fd0acb23c0126ba4464a476e6",
+    "white_line/local_evidence.py": "3011f5d3b3b2212af441245e9a4cdbfda87d59435e389f548972b139fac66628",
+    "white_line/motion.py": "9b9daf95877681d164687919a7fdb3b6dfe4732f68f560d03bd440cdeb26b1fe",
+    "white_line/observations.py": "c26897ee55965c9c602caf4b12c6b6d2fa59a6fc9426d01b61b5d1d4da5cefcd",
+    "white_line/profiling.py": "c9ff6ef3019bd86088b818df50f7e4d6bee1472c792059939ea36c20cf6c9d82",
+    "white_line/tracker.py": "f9bae546d4242a1c03afb3cc83f0bce697ae6e27a7e93180f7fd39b894833b26",
+    "white_line/legacy/__init__.py": "c22a339f9e788a314a34d7f3a21f7b56862a41ba38fbbca95e8def9968243926",
+    "white_line/legacy/lsd.py": "8c72b2c7f5cdd46b84146d892a9f9212a0104749fbdb7451d6667ca73bce0a96",
+    "white_line/legacy/segment_utils.py": "8205b6649894148659e5cb917608913a254cdb3ecec4c0384d6509b3fe02e43d"
+  }
+}

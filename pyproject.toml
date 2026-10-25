@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "virtualads-white-line-segmentation"
+version = "0.1.0"
+description = "Reproducible ROI baseline for soccer white-line segmentation experiments"
+requires-python = ">=3.10"
+dependencies = ["numpy>=1.26,<3", "opencv-python>=4.8,<6", "scipy>=1.11,<2"]
+
+[project.optional-dependencies]
+legacy-integration = ["loguru>=0.7,<1"]
+visual-report = ["pillow>=10,<13"]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["white_line*"]
+
+[tool.setuptools.package-data]
+"white_line.baselines.stage12" = ["SNAPSHOT.json", "config.json"]
+"white_line.baselines.soft_v2" = ["SNAPSHOT.json", "config.json"]

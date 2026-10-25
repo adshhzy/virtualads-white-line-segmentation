@@ -1,0 +1,1329 @@
+{
+  "schema": "white_line_visibility_comparison_v1",
+  "created_at_utc": "2026-10-24T14:50:57.711533+00:00",
+  "settings": {
+    "suites": [
+      "synthetic"
+    ],
+    "cases": [
+      "pan_zoom"
+    ],
+    "frames": 60,
+    "width": 1920,
+    "height": 1080,
+    "fps": 30.0,
+    "seed": 20261024,
+    "opencv_threads": 1,
+    "method_order": [
+      "frozen_stage12",
+      "new_soft",
+      "new_soft_spatial"
+    ],
+    "known_motion_diagnostic": false,
+    "save_float32_confidence": false
+  },
+  "frozen_baseline": {
+    "name": "stage12_hard_band_visibility",
+    "frozen_date": "2026-10-24",
+    "description": "Exact pre-soft-visibility Python sources; includes motion tracker and hard-clipped visible_mask.",
+    "sha256": {
+      "__init__.py": "cc7adb894151e8b343a5817e4047942d81959152cc86ca2471e12f1204c578ae",
+      "baseline.py": "be961eb5f8545849b9cb50a7cf50b2e41c9e7c9415d4191e5f88bb5259a2ed62",
+      "benchmark.py": "bff22688ad8f7e90c159cc4b92c935d7d6b4a0e6d093df9c92df4a8969d6a472",
+      "compare.py": "cc2fc812dc2a23462a2f18701ce0404a5e1765121341d1977210689dbdcd65e7",
+      "evaluate_synthetic.py": "fc5bc455e6c2d0d9c1f423e48670192ef6ce2dc38ab0af417d0545237cef6295",
+      "evaluate_video.py": "5e86b372b7c7d3a6faa60a16e756deed737116ab9e798d2e064923a66375e53d",
+      "fixed.py": "2fdbea139aeb85ecb1fa68baefe6df50c3b24ff1d4987653c32403d2463d5a11",
+      "integration.py": "0f6a4ae6721852728ff497f09607dd026f90813fd0acb23c0126ba4464a476e6",
+      "legacy/__init__.py": "c22a339f9e788a314a34d7f3a21f7b56862a41ba38fbbca95e8def9968243926",
+      "legacy/lsd.py": "8c72b2c7f5cdd46b84146d892a9f9212a0104749fbdb7451d6667ca73bce0a96",
+      "legacy/segment_utils.py": "8205b6649894148659e5cb917608913a254cdb3ecec4c0384d6509b3fe02e43d",
+      "local_evidence.py": "3011f5d3b3b2212af441245e9a4cdbfda87d59435e389f548972b139fac66628",
+      "motion.py": "9b9daf95877681d164687919a7fdb3b6dfe4732f68f560d03bd440cdeb26b1fe",
+      "observations.py": "c26897ee55965c9c602caf4b12c6b6d2fa59a6fc9426d01b61b5d1d4da5cefcd",
+      "profiling.py": "c9ff6ef3019bd86088b818df50f7e4d6bee1472c792059939ea36c20cf6c9d82",
+      "tracker.py": "f9bae546d4242a1c03afb3cc83f0bce697ae6e27a7e93180f7fd39b894833b26"
+    }
+  },
+  "runs": {
+    "synthetic/pan_zoom/auto": {
+      "summary": {
+        "frozen_stage12": {
+          "frames": 60,
+          "latency_ms": {
+            "count": 60,
+            "mean": 25.472125000000005,
+            "p50": 25.63245,
+            "p95": 27.398654999999998,
+            "p99": 28.177694999999996,
+            "max": 29.1155
+          },
+          "deadline_violations": 0,
+          "output_nonempty_frames": 60,
+          "output_frame_coverage": 1.0,
+          "output_pixel_fraction": {
+            "count": 60,
+            "mean": 0.014104930234053499,
+            "p50": 0.014104456018518518,
+            "p95": 0.014756245177469136,
+            "p99": 0.014813609182098767,
+            "max": 0.014827835648148149
+          },
+          "visible_outside_geometry_pixels": 0,
+          "status_counts": {
+            "TRACKING": 60
+          },
+          "visibility_status_counts": {
+            "appearance_supported": 60
+          },
+          "aligned_eligible_pairs": 59,
+          "aligned_pairs_with_missing_output": 0,
+          "aligned_scored_pairs": 59,
+          "aligned_changed_fraction": {
+            "count": 59,
+            "mean": 0.0012477018239376526,
+            "p50": 0.0008639883029275911,
+            "p95": 0.001687923224179886,
+            "p99": 0.0020194193465722537,
+            "max": 0.0024493030292115406
+          },
+          "aligned_xor_over_union": {
+            "count": 59,
+            "mean": 0.0012599426251765655,
+            "p50": 0.0008729519204942251,
+            "p95": 0.0017039820063448209,
+            "p99": 0.0020379650176715475,
+            "max": 0.0024706609017912293
+          },
+          "geometry_center_change_after_known_motion_px": {
+            "count": 59,
+            "mean": 0.012747452592795935,
+            "p50": 0.012336914347349626,
+            "p95": 0.026564551030065976,
+            "p99": 0.028534381896336537,
+            "max": 0.02933843657385206
+          },
+          "geometry_width_change_after_known_motion_px": {
+            "count": 59,
+            "mean": 0.020561743184744356,
+            "p50": 0.017476592618614006,
+            "p95": 0.04918292370403026,
+            "p99": 0.070430907723687,
+            "max": 0.07087313014219632
+          },
+          "stages_ms": {
+            "stage_motion_ms": {
+              "count": 60,
+              "mean": 13.752376665070187,
+              "p50": 13.879599995561875,
+              "p95": 14.818689988169353,
+              "p99": 16.554409000964363,
+              "max": 17.890699993586168
+            },
+            "stage_observation_ms": {
+              "count": 60,
+              "mean": 5.890371665979425,
+              "p50": 5.803200008813292,
+              "p95": 6.416925013763828,
+              "p99": 7.17699201166397,
+              "max": 7.207200018456206
+            },
+            "stage_reacquire_ms": {
+              "count": 60,
+              "mean": 0.0,
+              "p50": 0.0,
+              "p95": 0.0,
+              "p99": 0.0,
+              "max": 0.0
+            },
+            "stage_total_ms": {
+              "count": 60,
+              "mean": 25.2936250011165,
+              "p50": 25.4774500062922,
+              "p95": 27.189359997282736,
+              "p99": 27.97748800425324,
+              "max": 28.93729999777861
+            },
+            "stage_visibility_ms": {
+              "count": 60,
+              "mean": 4.610398332200323,
+              "p50": 4.544700001133606,
+              "p95": 5.108594986086246,
+              "p99": 5.3754340019077045,
+              "max": 5.716099985875189
+            }
+          },
+          "synthetic_gt_metrics": {
+            "visible_tp": 1754879,
+            "visible_fp": 0,
+            "visible_fn": 19693,
+            "visible_micro_iou": 0.9889026762509495,
+            "visible_micro_precision": 1.0,
+            "visible_micro_recall": 0.9889026762509495,
+            "visible_iou_on_nonempty_gt": {
+              "count": 60,
+              "mean": 0.9889032832217114,
+              "p50": 0.9888905774419254,
+              "p95": 0.9889312153939998,
+              "p99": 0.989255430257703,
+              "max": 0.9897002744217541
+            },
+            "gt_visible_frames": 60,
+            "missing_output_on_gt_visible_frames": 0,
+            "gt_empty_frames": 0,
+            "false_positive_frames_on_empty_gt": 0,
+            "false_positive_pixels_on_empty_gt": 0
+          }
+        },
+        "new_soft": {
+          "frames": 60,
+          "latency_ms": {
+            "count": 60,
+            "mean": 33.481695,
+            "p50": 33.82635,
+            "p95": 34.943765,
+            "p99": 35.367377999999995,
+            "max": 35.5419
+          },
+          "deadline_violations": 41,
+          "output_nonempty_frames": 60,
+          "output_frame_coverage": 1.0,
+          "output_pixel_fraction": {
+            "count": 60,
+            "mean": 0.014293515303497945,
+            "p50": 0.014296633873456789,
+            "p95": 0.01496508487654321,
+            "p99": 0.015027146026234568,
+            "max": 0.015046778549382717
+          },
+          "visible_outside_geometry_pixels": 3497,
+          "status_counts": {
+            "TRACKING": 60
+          },
+          "visibility_status_counts": {
+            "appearance_supported": 60
+          },
+          "aligned_eligible_pairs": 59,
+          "aligned_pairs_with_missing_output": 0,
+          "aligned_scored_pairs": 59,
+          "aligned_changed_fraction": {
+            "count": 59,
+            "mean": 0.0005943970856604381,
+            "p50": 0.0006141248720573184,
+            "p95": 0.0007770390138431646,
+            "p99": 0.0007996257776005264,
+            "max": 0.0008184762108110032
+          },
+          "aligned_xor_over_union": {
+            "count": 59,
+            "mean": 0.0005951602042101152,
+            "p50": 0.0006149221098660836,
+            "p95": 0.000777912633912856,
+            "p99": 0.0008005635714132932,
+            "max": 0.000819409312764972
+          },
+          "geometry_center_change_after_known_motion_px": {
+            "count": 59,
+            "mean": 0.012747452592795935,
+            "p50": 0.012336914347349626,
+            "p95": 0.026564551030065976,
+            "p99": 0.028534381896336537,
+            "max": 0.02933843657385206
+          },
+          "geometry_width_change_after_known_motion_px": {
+            "count": 59,
+            "mean": 0.020561743184744356,
+            "p50": 0.017476592618614006,
+            "p95": 0.04918292370403026,
+            "p99": 0.070430907723687,
+            "max": 0.07087313014219632
+          },
+          "stages_ms": {
+            "stage_motion_ms": {
+              "count": 60,
+              "mean": 13.58511000192569,
+              "p50": 13.779949993477203,
+              "p95": 14.753110012679826,
+              "p99": 15.18448701041052,
+              "max": 15.586099994834512
+            },
+            "stage_observation_ms": {
+              "count": 60,
+              "mean": 5.857891667983495,
+              "p50": 5.784799999673851,
+              "p95": 6.469755008583888,
+              "p99": 6.5877560002263635,
+              "max": 6.624100002227351
+            },
+            "stage_reacquire_ms": {
+              "count": 60,
+              "mean": 0.0,
+              "p50": 0.0,
+              "p95": 0.0,
+              "p99": 0.0,
+              "max": 0.0
+            },
+            "stage_total_ms": {
+              "count": 60,
+              "mean": 33.180476665923685,
+              "p50": 33.55725000437815,
+              "p95": 34.66011500131572,
+              "p99": 35.03671301295981,
+              "max": 35.27819999726489
+            },
+            "stage_visibility_ms": {
+              "count": 60,
+              "mean": 12.586031665947909,
+              "p50": 12.632149999262765,
+              "p95": 13.503045005199965,
+              "p99": 13.687701992457733,
+              "max": 13.77749998937361
+            }
+          },
+          "synthetic_gt_metrics": {
+            "visible_tp": 1771210,
+            "visible_fp": 7132,
+            "visible_fn": 3362,
+            "visible_micro_iou": 0.9941101327717735,
+            "visible_micro_precision": 0.9959895228251934,
+            "visible_micro_recall": 0.9981054586683437,
+            "visible_iou_on_nonempty_gt": {
+              "count": 60,
+              "mean": 0.9941113846133918,
+              "p50": 0.9940659846921309,
+              "p95": 0.9955189860236215,
+              "p99": 0.9960933278713646,
+              "max": 0.996335953897051
+            },
+            "gt_visible_frames": 60,
+            "missing_output_on_gt_visible_frames": 0,
+            "gt_empty_frames": 0,
+            "false_positive_frames_on_empty_gt": 0,
+            "false_positive_pixels_on_empty_gt": 0
+          }
+        },
+        "new_soft_spatial": {
+          "frames": 60,
+          "latency_ms": {
+            "count": 60,
+            "mean": 29.70584833333333,
+            "p50": 29.7333,
+            "p95": 32.001735,
+            "p99": 32.774637,
+            "max": 32.9845
+          },
+          "deadline_violations": 0,
+          "output_nonempty_frames": 60,
+          "output_frame_coverage": 1.0,
+          "output_pixel_fraction": {
+            "count": 60,
+            "mean": 0.014250699266975309,
+            "p50": 0.014248167438271606,
+            "p95": 0.014904055748456789,
+            "p99": 0.014965914351851852,
+            "max": 0.01498070987654321
+          },
+          "visible_outside_geometry_pixels": 1414,
+          "status_counts": {
+            "TRACKING": 60
+          },
+          "visibility_status_counts": {
+            "appearance_supported": 60
+          },
+          "aligned_eligible_pairs": 59,
+          "aligned_pairs_with_missing_output": 0,
+          "aligned_scored_pairs": 59,
+          "aligned_changed_fraction": {
+            "count": 59,
+            "mean": 0.0005943970856604381,
+            "p50": 0.0006141248720573184,
+            "p95": 0.0007770390138431646,
+            "p99": 0.0007996257776005264,
+            "max": 0.0008184762108110032
+          },
+          "aligned_xor_over_union": {
+            "count": 59,
+            "mean": 0.0005951602042101152,
+            "p50": 0.0006149221098660836,
+            "p95": 0.000777912633912856,
+            "p99": 0.0008005635714132932,
+            "max": 0.000819409312764972
+          },
+          "geometry_center_change_after_known_motion_px": {
+            "count": 59,
+            "mean": 0.012747452592795935,
+            "p50": 0.012336914347349626,
+            "p95": 0.026564551030065976,
+            "p99": 0.028534381896336537,
+            "max": 0.02933843657385206
+          },
+          "geometry_width_change_after_known_motion_px": {
+            "count": 59,
+            "mean": 0.020561743184744356,
+            "p50": 0.017476592618614006,
+            "p95": 0.04918292370403026,
+            "p99": 0.070430907723687,
+            "max": 0.07087313014219632
+          },
+          "stages_ms": {
+            "stage_motion_ms": {
+              "count": 60,
+              "mean": 13.255046664077478,
+              "p50": 13.454600004479289,
+              "p95": 14.48589499341324,
+              "p99": 14.834113007527776,
+              "max": 14.839600014965981
+            },
+            "stage_observation_ms": {
+              "count": 60,
+              "mean": 5.9574016685170745,
+              "p50": 5.82865001342725,
+              "p95": 6.579535016498994,
+              "p99": 6.8917210018844335,
+              "max": 7.079400005750358
+            },
+            "stage_reacquire_ms": {
+              "count": 60,
+              "mean": 0.0,
+              "p50": 0.0,
+              "p95": 0.0,
+              "p99": 0.0,
+              "max": 0.0
+            },
+            "stage_total_ms": {
+              "count": 60,
+              "mean": 29.46446833278363,
+              "p50": 29.49449999141507,
+              "p95": 31.705060006061103,
+              "p99": 32.44358500436647,
+              "max": 32.65510001801886
+            },
+            "stage_visibility_ms": {
+              "count": 60,
+              "mean": 8.896846666175406,
+              "p50": 8.786699996562675,
+              "p95": 10.248614987358451,
+              "p99": 10.6644919863902,
+              "max": 11.12539999303408
+            }
+          },
+          "synthetic_gt_metrics": {
+            "visible_tp": 1771210,
+            "visible_fp": 1805,
+            "visible_fn": 3362,
+            "visible_micro_iou": 0.9970912706030308,
+            "visible_micro_precision": 0.9989819601075005,
+            "visible_micro_recall": 0.9981054586683437,
+            "visible_iou_on_nonempty_gt": {
+              "count": 60,
+              "mean": 0.9970912270342461,
+              "p50": 0.9970910996956515,
+              "p95": 0.9973501353643737,
+              "p99": 0.9974799425632237,
+              "max": 0.9975078975078975
+            },
+            "gt_visible_frames": 60,
+            "missing_output_on_gt_visible_frames": 0,
+            "gt_empty_frames": 0,
+            "false_positive_frames_on_empty_gt": 0,
+            "false_positive_pixels_on_empty_gt": 0
+          }
+        }
+      },
+      "methods": {
+        "frozen_stage12": {
+          "class": "white_line.baselines.stage12.tracker.TemporalLineTracker",
+          "constructor_defaults": {
+            "detector": null,
+            "observer": null,
+            "max_motion_edge": 640,
+            "max_gap_ms": 250.0,
+            "max_prediction_ms": 160.0,
+            "reacquire_interval_ms": 250.0,
+            "min_confidence": 0.35,
+            "max_reacquire_edge": 640,
+            "association_angle_deg": 25.0,
+            "association_distance_px": 8.0,
+            "association_width_ratio": 2.0,
+            "max_search_age_ms": 300.0,
+            "reacquire_search_radius_px": 12.0
+          },
+          "requested_visibility_mode": "frozen_hard",
+          "frames_jsonl": "runs/synthetic/pan_zoom/auto/frozen_stage12/frames.jsonl"
+        },
+        "new_soft": {
+          "class": "white_line.tracker.TemporalLineTracker",
+          "constructor_defaults": {
+            "detector": null,
+            "observer": null,
+            "max_motion_edge": 640,
+            "max_gap_ms": 250.0,
+            "max_prediction_ms": 160.0,
+            "reacquire_interval_ms": 250.0,
+            "min_confidence": 0.35,
+            "max_reacquire_edge": 640,
+            "association_angle_deg": 25.0,
+            "association_distance_px": 8.0,
+            "association_width_ratio": 2.0,
+            "max_search_age_ms": 300.0,
+            "reacquire_search_radius_px": 12.0,
+            "visibility_mode": "soft",
+            "visibility_estimator": null,
+            "pixel_history_ms": 90.0,
+            "pixel_on_threshold": 0.58,
+            "pixel_off_threshold": 0.42,
+            "pixel_max_weak_ms": 100.0
+          },
+          "requested_visibility_mode": "soft",
+          "frames_jsonl": "runs/synthetic/pan_zoom/auto/new_soft/frames.jsonl"
+        },
+        "new_soft_spatial": {
+          "class": "white_line.tracker.TemporalLineTracker",
+          "constructor_defaults": {
+            "detector": null,
+            "observer": null,
+            "max_motion_edge": 640,
+            "max_gap_ms": 250.0,
+            "max_prediction_ms": 160.0,
+            "reacquire_interval_ms": 250.0,
+            "min_confidence": 0.35,
+            "max_reacquire_edge": 640,
+            "association_angle_deg": 25.0,
+            "association_distance_px": 8.0,
+            "association_width_ratio": 2.0,
+            "max_search_age_ms": 300.0,
+            "reacquire_search_radius_px": 12.0,
+            "visibility_mode": "soft",
+            "visibility_estimator": null,
+            "pixel_history_ms": 90.0,
+            "pixel_on_threshold": 0.58,
+            "pixel_off_threshold": 0.42,
+            "pixel_max_weak_ms": 100.0
+          },
+          "requested_visibility_mode": "soft_spatial",
+          "frames_jsonl": "runs/synthetic/pan_zoom/auto/new_soft_spatial/frames.jsonl"
+        }
+      },
+      "geometry_control": {
+        "new_soft": {
+          "geometry_presence_mismatch_frames": 0,
+          "geometry_band_changed_pixels": 0,
+          "max_geometry_delta_px": 0,
+          "all_geometry_identical": true,
+          "frames": [
+            {
+              "frame_id": 0,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 1,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 2,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 3,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 4,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 5,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 6,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 7,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 8,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 9,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 10,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 11,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 12,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 13,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 14,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 15,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 16,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 17,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 18,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 19,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 20,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 21,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 22,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 23,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 24,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 25,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 26,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 27,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 28,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 29,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 30,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 31,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 32,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 33,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 34,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 35,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 36,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 37,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 38,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 39,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 40,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 41,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 42,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 43,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 44,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 45,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 46,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 47,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 48,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 49,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 50,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 51,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 52,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 53,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 54,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 55,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 56,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 57,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 58,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 59,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            }
+          ]
+        },
+        "new_soft_spatial": {
+          "geometry_presence_mismatch_frames": 0,
+          "geometry_band_changed_pixels": 0,
+          "max_geometry_delta_px": 0,
+          "all_geometry_identical": true,
+          "frames": [
+            {
+              "frame_id": 0,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 1,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 2,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 3,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 4,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 5,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 6,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 7,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 8,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 9,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 10,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 11,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 12,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 13,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 14,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 15,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 16,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 17,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 18,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 19,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 20,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 21,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 22,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 23,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 24,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 25,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 26,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 27,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 28,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 29,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 30,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 31,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 32,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 33,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 34,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 35,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 36,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 37,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 38,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 39,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 40,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 41,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 42,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 43,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 44,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 45,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 46,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 47,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 48,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 49,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 50,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 51,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 52,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 53,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 54,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 55,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 56,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 57,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 58,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 59,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            }
+          ]
+        }
+      },
+      "comparison_video": {
+        "path": "comparison.mp4",
+        "frames": 60,
+        "decoded_frames": 60,
+        "width": 1280,
+        "height": 536,
+        "fps": 30.0,
+        "codec": "mp4v"
+      }
+    }
+  },
+  "datasets": {
+    "synthetic/pan_zoom": {
+      "name": "synthetic/pan_zoom",
+      "kind": "synthetic",
+      "has_gt": true,
+      "cold_start_each_frame": false,
+      "fps": 30.0,
+      "seed": 20261024,
+      "initialization": "Exact generator geometry supplied on first frame only to every method",
+      "manifest": "inputs/synthetic/pan_zoom/manifest.json",
+      "frame_count": 60
+    }
+  },
+  "environment": {
+    "python": "3.12.14",
+    "opencv": "5.0.0",
+    "numpy": "2.5.2",
+    "platform": "Windows-11-10.0.26200-SP0"
+  },
+  "metric_definitions": {
+    "ground_truth": "Only existing synthetic generator visible masks are pixel ground truth; never detector output.",
+    "empty_masks": "Empty/empty IoU and undefined precision/recall are null. Missing outputs and false-positive pixels/frames reported explicitly.",
+    "temporal_domain": "Valid known previous-to-current H, no cut. Synthetic: current GT visible intersect warped previous GT visible and common image support. Derived stills: common transformed original-image support; no pixel labels. Real video: no GT motion, so aligned change is not scored.",
+    "temporal_scores": "XOR/domain fraction and XOR/foreground-union, conditional on both predictions nonempty in domain. Empty prediction pairs excluded from change averages and counted as missing output; eligible/scored counts disclosed.",
+    "geometry_control": "Geometry estimation is intended to be unchanged. Independent replay compares frozen/new geometry and raw bands frame by frame; any mismatch is disclosed rather than assumed zero.",
+    "timing": "Only tracker.process wall time, including visibility; excludes construction, input decode, scoring, validation, overlays, encoding and file writes. Independent sequential method replays; single OpenCV thread; first frames retained. Small-sample P99 is descriptive.",
+    "static_timing": "One cold-start process call per original image and method, no warmup or repeats. The default seven-image timing distribution describes this small image set, not steady-state latency.",
+    "stage_timing": "Tracker-provided stage values are preserved. The total stage includes its children and must not be added to them.",
+    "confidence": "16-bit PNG stores rounded confidence*65535; optional .npy retains float32. Appearance confidence is neither calibrated probability nor compositing alpha."
+  },
+  "assistance": {
+    "static_and_derived": "Each original image cold starts independently, no line hint or GT. Derived sequences start without a hint.",
+    "synthetic_auto": "Same exact generator geometry given to every method on first frame only. No motion, occlusion or cut oracle is supplied.",
+    "known_motion_diagnostic": "Optional separate replay receives exact generator H when valid; still no cut/occlusion oracle. This is additional assistance, not the primary comparison."
+  },
+  "limitations": [
+    "Transformed photographs are controlled derivatives, not independent real footage.",
+    "Synthetic pixel metrics support only the generated scenes, not real-football accuracy or alpha quality.",
+    "Low temporal change is insufficient without coverage, recall and false-positive diagnostics.",
+    "One target per tracker; the benchmark does not establish multi-target production throughput.",
+    "One synthetic case is materialized by the existing generator at a time, then released before replay; large cases still require generator memory.",
+    "Lossless PNG inputs/masks are evidence; encoded videos are lossy previews."
+  ],
+  "source_sha256": {
+    "white_line/__init__.py": "cc7adb894151e8b343a5817e4047942d81959152cc86ca2471e12f1204c578ae",
+    "white_line/baseline.py": "be961eb5f8545849b9cb50a7cf50b2e41c9e7c9415d4191e5f88bb5259a2ed62",
+    "white_line/benchmark.py": "bff22688ad8f7e90c159cc4b92c935d7d6b4a0e6d093df9c92df4a8969d6a472",
+    "white_line/compare.py": "cc2fc812dc2a23462a2f18701ce0404a5e1765121341d1977210689dbdcd65e7",
+    "white_line/evaluate_synthetic.py": "fc5bc455e6c2d0d9c1f423e48670192ef6ce2dc38ab0af417d0545237cef6295",
+    "white_line/evaluate_video.py": "5e86b372b7c7d3a6faa60a16e756deed737116ab9e798d2e064923a66375e53d",
+    "white_line/evaluate_visibility.py": "ba806fff0982d4d7613646cbe5642cac4aee70b0083a4b5aa005809cace7c956",
+    "white_line/fixed.py": "2fdbea139aeb85ecb1fa68baefe6df50c3b24ff1d4987653c32403d2463d5a11",
+    "white_line/integration.py": "0f6a4ae6721852728ff497f09607dd026f90813fd0acb23c0126ba4464a476e6",
+    "white_line/local_evidence.py": "3011f5d3b3b2212af441245e9a4cdbfda87d59435e389f548972b139fac66628",
+    "white_line/motion.py": "9b9daf95877681d164687919a7fdb3b6dfe4732f68f560d03bd440cdeb26b1fe",
+    "white_line/observations.py": "c26897ee55965c9c602caf4b12c6b6d2fa59a6fc9426d01b61b5d1d4da5cefcd",
+    "white_line/pixel_temporal.py": "5f49f057db77e08d63d7a3c68d9121b7bbd4ec748d1244a693b7c29d4c4f03f4",
+    "white_line/profiling.py": "c9ff6ef3019bd86088b818df50f7e4d6bee1472c792059939ea36c20cf6c9d82",
+    "white_line/soft_visibility.py": "8d6c209caa4d6e74272188172dfedbf83e82ff50b470a71d7761566e72d80032",
+    "white_line/tracker.py": "49b1877da4c4acacefb762e984b4d4b71d60b01b397f5b1290fbe24cf7ac2255",
+    "white_line/legacy/__init__.py": "c22a339f9e788a314a34d7f3a21f7b56862a41ba38fbbca95e8def9968243926",
+    "white_line/legacy/lsd.py": "8c72b2c7f5cdd46b84146d892a9f9212a0104749fbdb7451d6667ca73bce0a96",
+    "white_line/legacy/segment_utils.py": "8205b6649894148659e5cb917608913a254cdb3ecec4c0384d6509b3fe02e43d",
+    "run_visibility_compare.py": "5d9a3d6b2dd8f15896e62f7657839bf51d721b077e29642d033fec09d6be5091",
+    "run_visibility_stress.py": "0b435f2f2fff8b529aea2d447439abc8aa3bd4ff2750b3ac1f6cb7522de121aa",
+    "white_line/baselines/stage12/SNAPSHOT.json": "7586b000640e2b113f9c9e403d79044087eaefaecda29213e5d6ee30cfed7f15",
+    "white_line/baselines/stage12/config.json": "128783c629c209cbeb4ada1c5c776d7d6ef1d275b6dac118d867eca077e5531b"
+  },
+  "paths": {
+    "html": "E:\\dev\\virtualAds\\white_line_segmentation\\outputs\\visibility_1080p_final_v2\\index.html",
+    "report": "E:\\dev\\virtualAds\\white_line_segmentation\\outputs\\visibility_1080p_final_v2\\report.json",
+    "frames_csv": "E:\\dev\\virtualAds\\white_line_segmentation\\outputs\\visibility_1080p_final_v2\\frames.csv"
+  }
+}

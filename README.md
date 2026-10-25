@@ -1,0 +1,162 @@
+# White Line Segmentation
+
+virtualAds 内独立的足球白直线检测/分割优化子项目，来自[原始讨论](https://chatgpt.com/c/6adb4360-3e00-83ec-8c27-b344f1ff12b8)。已实现前两阶段：确定性缺陷修复、独立瓶颈计时、局部自适应观测、运动补偿和单目标时序跟踪。原始附件与基线接口保留不变。
+
+## 独立仓库快速开始
+
+不需要父项目 `virtualAds` 或 GPU。使用 Python 3.10+；本次验证环境和 CI 使用 Python 3.12。在已认证 GitHub 账号的 PowerShell 中执行：
+
+```powershell
+git clone https://github.com/adshhzy/virtualads-white-line-segmentation.git white_line_segmentation
+cd white_line_segmentation
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -e ".[visual-report]"
+.\.venv\Scripts\python.exe -m unittest discover -s tests -v
+.\.venv\Scripts\python.exe run_compare.py --repeats 3 --warmup 1 --profile-repeats 1 --output outputs/compare_fresh
+```
+
+Linux/macOS 可用 `python3 -m venv .venv` 创建环境，并将上述 Python 路径换成 `.venv/bin/python`。`run_compare.py` 对比原始 ADV、修复 ADV 和修复 STD；当前可见像素与两份冻结 tracker 的对比用 `run_visibility_compare.py`，详见[版本和复现说明](docs/REPOSITORY_HISTORY.md)。每次评估应指定新的输出目录。
+
+默认样本、配置和测试数据来自本仓库；评测应在源码 checkout 中使用 editable 安装。单独安装 wheel 不包含根目录脚本、样本和文档。中文展示脚本需要可用的中文字体；Windows 默认使用微软雅黑，其他系统请通过 `--font` 指定本机字体文件。GitHub 上的 HTML 文件是报告源码，克隆后用浏览器打开本地文件查看。
+
+仓库保留原始附件、两份完整冻结源码及精选历史/当前报告；大体积派生帧和置信度缓存不全部纳入 Git。历史版本的导入方式、标签含义和产物边界见[仓库历史](docs/REPOSITORY_HISTORY.md)。
+
+## 当前实现
+
+**当前默认 tracker 使用扩展搜索区、几何软约束、局部线结构支持和运动对齐的像素融合。** 本轮修正弱线接纳过严的问题：实际亮度门槛直接对应进入分数；沿线与两侧图像证据支持弱线接纳；连续可靠证据可在至少 3 次观察、60 ms 后确认此前未显示的弱线。当前结构持续可续证，否则回到最多 100 ms 的弱证据滞回；暗处及已知遮挡立即清除。评分不是语义概率或合成 alpha。
+
+本轮接口、算法和实测见 [弱线恢复说明](docs/WEAK_LINE_RECOVERY.md)、[七图四列与局部对照](outputs/visibility_weak_v3_release/review/index.html) 和 [连续帧完整报告](outputs/visibility_weak_v3_release/index.html)。132 项测试通过。断裂有部分恢复，但六组有效派生序列相对上版抖动三组改善、三组回退，尚不能称为全面稳定。最早 hard 和上版 soft 分别冻结在 `white_line/baselines/stage12/`、`white_line/baselines/soft_v2/`，附源文件 SHA256。
+
+`visible_mask` 可以超出窄 `geometry_band`；后者仅供几何诊断，调用方不应再用它裁剪输出。`visibility_mode="soft_spatial"` 可关闭像素时序，`visibility_mode="legacy"` 可使用旧像素路径；正式性能对比使用完整冻结版本。配置为 `configs/visibility_soft.json`。上轮实现与历史结果保留在 [VISIBILITY_SOFT_TEMPORAL.md](docs/VISIBILITY_SOFT_TEMPORAL.md)。
+
+此前两个阶段的实现与实测结果见 [docs/IMPLEMENTATION_STAGE12.md](docs/IMPLEMENTATION_STAGE12.md)。本项目使用 CPU OpenCV；尚未加入学习模型、GPU 推理、语义遮挡或合成 alpha。合成序列验证不等于真实直播验收。
+
+前两阶段历史产物：[原图三版本对比](outputs/comparison/contact_sheet.jpg)、[时序合成对比](outputs/stage12_final/comparison.mp4)、[1080p 结果](outputs/stage12_1080p_final/report.json)、[ROI 视频回放](outputs/video_1080p_roi/comparison.mp4)。当时 66 项测试通过；1080p 单目标受控测试自动 tracker P95 为 27.26 ms，此数据不代表当前版本，真实比赛与多目标预算尚待验证。
+
+7 张原图的历史 hard-band 几何/可见 mask 展示见 [逐图浏览报告](outputs/seven_sample_masks/index.html)、[二值对照 1](outputs/seven_sample_masks/raw_page1.png)、[二值对照 2](outputs/seven_sample_masks/raw_page2.png) 和 [草地/模糊局部](outputs/seven_sample_masks/focus_damage_blur.png)。每图独立冷启动，无人工线或遮挡输入；6 张建立目标，模糊图 `2222222` 为 SEARCH/unknown，正式输出均为空。其候选剖面质量约 0.263，低于 0.35 接纳门限。其余图 visible 保留 geometry 像素约 78%–95%，并不代表对应准确率。球员附近局部未见实际覆盖目标线，不能代替遮挡验证。
+
+该展示可通过 `run_sample_panels.py --output <新目录>` 重建，需要 Pillow 和中文字体（本机已具备；可用 `--font` 指定）。`geometry_band/`、`visible_mask/` 保存原尺寸 0/255 PNG；`panels/` 保存原尺寸三列对照，`focus/` 为同坐标局部的 3× 最近邻放大，`report.json` 记录配置、状态、裁剪框及来源哈希。算法与阈值不因绘图而改变。
+
+## 已有 virtualAds 环境运行方式
+
+以下保留原开发环境的调用方式。独立克隆请使用上面的快速开始；已有 `E:\dev\virtualAds` 和 `env\court_detector` 环境时，在父目录 PowerShell 中执行：
+
+```powershell
+.\white_line_segmentation\run_benchmark.ps1
+```
+
+默认复用 `env\court_detector\Scripts\python.exe`，无需下载模型、安装新依赖或配置 GPU。也可直接运行：
+
+```powershell
+.\env\court_detector\Scripts\python.exe .\white_line_segmentation\run_benchmark.py
+```
+
+验证原始附件哈希、兼容层行为、7 张样例输出契约和 profiling 一致性：
+
+```powershell
+Push-Location .\white_line_segmentation
+..\env\court_detector\Scripts\python.exe -m unittest discover -s tests -v
+Pop-Location
+```
+
+独立环境使用 Python 3.10+，安装 `requirements.txt` 或 `pip install -e .`。`requirements-baseline.txt` 记录本次已有环境的精确包版本，不代表跨平台锁文件。`segment_utils.py` 保留供后续整帧集成参考，若直接导入它，还需 `pip install -e ".[legacy-integration]"` 安装 loguru；ROI 基线无需此依赖。
+
+## 输出和参数
+
+默认输出到项目内 `outputs/baseline/`：
+
+- `report.json`：运行环境、配置、逐图测量、阶段计时及文件来源。
+- `metrics.csv`：逐图耗时和 mask 统计。
+- `masks/`、`overlays/`：0/255 mask 与红色半透明叠加图。
+- `contact_sheet.jpg`：全部样例的原图/叠加对照。
+
+本机首次验证的测量与观察见 [docs/BASELINE_REPORT.md](docs/BASELINE_REPORT.md)，优化顺序见 [docs/OPTIMIZATION_PLAN.md](docs/OPTIMIZATION_PLAN.md)。
+
+针对 NVIDIA GPU、1080p 25/30 fps 的整体方案见 [docs/REALTIME_DESIGN.md](docs/REALTIME_DESIGN.md)；其中前两阶段现已实现，后续学习模型和直播集成仍是计划。
+
+默认每图预热 3 次、测量 30 次，复用检测器，OpenCV 单线程；读图、写图和额外 5 次阶段分析不计入正式总耗时。每次运行会更新指定输出目录，保留对比实验时请使用不同 `--output`。
+
+```powershell
+.\env\court_detector\Scripts\python.exe .\white_line_segmentation\run_benchmark.py --help
+.\env\court_detector\Scripts\python.exe .\white_line_segmentation\run_benchmark.py --input .\white_line_segmentation\data\samples\jpeg --output .\white_line_segmentation\outputs\trial01 --repeats 100
+```
+
+默认配置和样本路径相对子项目目录；显式指定的相对路径按当前工作目录解析。输出目录不能等于或包含输入目录，计划输出也不能覆盖原图或配置文件。`configs/baseline.json` 中 `detector: {}` 使用附件原始默认参数，后续实验可以填入构造参数；不要把原代码中暂时无效的 `use_upscale` 当作已修复开关。
+
+## 接口与目录
+
+```python
+from white_line.baseline import BaselineDetector
+
+detector = BaselineDetector()  # 每个处理实例复用
+mask = detector.detect(image_bgr)  # uint8 BGR (H,W,3) -> uint8 (H,W), 0/255
+```
+
+**上述原始基线接口的 mask 是几何线带，遮挡可见性未知。** 不等同于当前 tracker 的可见白线像素分割，也不是合成 alpha。现有 7 张图没有人工标签，因此不提供准确率、IoU 或 Dice。
+
+| 路径 | 用途 |
+|---|---|
+| `white_line/legacy/` | 原始附件，字节不变 |
+| `white_line/baseline.py` | OpenCV 4/5 线段形状适配、输入契约、独立 profiling |
+| `white_line/benchmark.py` | 可复用评测与命令行入口 |
+| `configs/baseline.json` | 检测参数和基准设置 |
+| `data/source/`、`data/samples/` | 原始压缩包及 ROI |
+| `data/manifest.json` | 样本哈希、尺寸及待补标注字段 |
+| `docs/provenance.json`、`docs/REFERENCE.md` | 来源校验与对话摘要 |
+| `docs/OPTIMIZATION_PLAN.md` | 已确认缺陷、迭代路线和验收标准 |
+| `tests/` | 基线兼容性和来源校验 |
+
+基线始终保留原行为，包括其缺陷。修复与跟踪入口如下；实际 K/w2c 数据尚未提供，投影封装已通过合成契约测试，仍待实际相机联调。
+
+## 修复版和连续帧对比
+
+以下示例沿用已有 `E:\dev\virtualAds` 开发环境路径；独立克隆时，在仓库根目录使用 `.\.venv\Scripts\python.exe`，并去掉脚本和参数路径中的 `white_line_segmentation\` 前缀：
+
+```powershell
+# 同一批原图：原始 ADV、修复 ADV、修复 STD，检测耗时与 profiling 分开运行
+.\env\court_detector\Scripts\python.exe .\white_line_segmentation\run_compare.py --repeats 10 --warmup 1 --profile-repeats 1
+
+# 合成运动、破损/遮挡、消失/切镜序列；输出必须是新目录或空目录
+.\env\court_detector\Scripts\python.exe .\white_line_segmentation\run_synthetic.py --include-legacy --output .\white_line_segmentation\outputs\synthetic_trial
+
+# 真实视频：ROI 使用 X Y W H；省略 ROI 则处理整帧中的单条候选线
+.\env\court_detector\Scripts\python.exe .\white_line_segmentation\run_video.py --input 'D:\clips\football.mp4' --roi 800 100 240 800 --max-frames 300 --config .\white_line_segmentation\configs\stage12.json --output .\white_line_segmentation\outputs\football_trial
+```
+
+`run_compare.py` 输出三版本掩码、叠加图、接触表、JSON/CSV；原图没有人工标签，报告中的 agreement 是预测之间的变化，不是准确率。`fixed_std` 显式采用 STD，算法与原始 ADV 存在差别，仍保留 `fixed_adv` 消融对照。
+
+`run_synthetic.py` 比较逐帧 Fixed、简单几何 EMA、自动运动跟踪、已知运动诊断和可选原始基线。两跟踪器仅首帧收到生成器几何先验；自动运动版本不接收后续真值运动或切镜。默认没有真值遮挡输入。`sequence.npz` 保存被测的精确像素，MP4 仅供有损回放。
+
+`run_video.py` 逐帧处理，不跳帧；支持 `--initial-line X0 Y0 X1 Y1 --initial-width 6` 指定首帧整帧坐标先验，支持 `--include-legacy` 加原始对照。输出 `comparison.mp4`、逐帧 JSON/CSV 与汇总。文件回放按源 FPS 构造时间戳，适用于恒帧率输入；真实流接入应直接传入采集时间戳。所有耗时排除解码、编码、可视化和文件 I/O，不能当作端到端直播时延。
+
+## 跟踪接口
+
+在子项目目录运行，或安装本地包后导入：
+
+```python
+from white_line.fixed import FixedDetector
+from white_line.tracker import TemporalLineTracker
+
+tracker = TemporalLineTracker(detector=FixedDetector(lsd_refine="STD"))
+for frame_id, timestamp_ms, frame_bgr in stream:
+    result = tracker.process(
+        frame_bgr, frame_id=frame_id, timestamp_ms=timestamp_ms,
+        roi_bbox=(800, 100, 1040, 900),  # 整帧 xyxy，右下端不包含
+        # motion_h=H_previous_to_current,  # 可选：可靠的前帧到当前帧 3x3 投影
+        # motion_mask=valid_background,    # 可选：非零为可用于背景运动的像素
+        # occlusion_mask=foreground,       # 可选：同帧、非零为遮挡像素
+        # force_cut=shot_changed,
+    )
+    band = result.geometry_band
+    visible = result.visible_mask
+```
+
+每个流/目标复用一个 tracker，按时间顺序调用，禁止并发调用同一实例。`frame_id` 和毫秒时间戳必须严格递增；正常视频帧差、超过 250 ms 的间断、画面尺寸变化、切镜均有明确处理。ROI 可移动，几何始终保存于整帧坐标。默认背景运动是 LK + RANSAC 相似变换，不能代替大视角变化所需的可靠相机单应矩阵。多个目标宜共享外部运动估计，不能把三个独立 tracker 的成本当成一次。
+
+`TRACKING` 表示当前观测支持，`DEGRADED` 表示可靠运动下短时预测（默认最多距上次有效观测 160 ms），`LOST/SEARCH` 不输出有效线带。短期搜索记忆仅用于重新寻找当前观测，不能生成几何输出。`visible_mask` 只在本帧可靠局部观测成立时生成，并排除传入的遮挡；否则全零且 `visibility_status="unknown"`，不能解释成已证明没有白漆。它仍是启发式，不保证辨别白衣、浅色泥土和真实白漆。不要把它或 `confidence` 直接当作 alpha。
+
+自动切镜判断是启发式，接入端已知切镜时应传 `force_cut=True`。搜索记忆过期后的自动重捕是重新初始化；没有稳定场线 ID/投影约束时，不保证长期遮挡后仍是原来那条场线。
+
+新增实现：`fixed.py` / `profiling.py` / `integration.py`、`observations.py` / `local_evidence.py`、`motion.py` / `tracker.py`，以及三个评测入口。安全的相机投影封装位于 `white_line.integration`，要求调用方复用检测器，实际 K/w2c 联调仍待真实数据。
+
+版本标签、原始附件、冻结基线和精选评测资料的关系见[仓库历史与复现](docs/REPOSITORY_HISTORY.md)。

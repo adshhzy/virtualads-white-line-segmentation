@@ -1,0 +1,211 @@
+{
+  "schema_version": 1,
+  "created_at_utc": "2026-10-24T09:24:17.498809+00:00",
+  "scope": "One target line, one sequential tracker instance, fixed ROI or full frame. No ground-truth labels.",
+  "limitations": "This run does not establish full-frame 1080p multi-target real-time performance or detection quality.",
+  "source": {
+    "path": "E:\\dev\\virtualAds\\white_line_segmentation\\outputs\\stage12_1080p_final\\pan_zoom\\input.mp4",
+    "sha256": "44963c75c67d332ab9e6a6dc2d9aa49971332c8028d2d092679103e0226fe7c5",
+    "fps": 30.0,
+    "reported_frame_count": 60,
+    "width": 1920,
+    "height": 1080
+  },
+  "sequence": {
+    "start_frame": 0,
+    "processed_frames": 60,
+    "frame_stride": 1,
+    "first_timestamp_ms": 0.0,
+    "last_timestamp_ms": 1966.6666666666667,
+    "stop_reason": "requested_max_frames",
+    "timestamp_source": "frame_id * 1000 / source FPS; decoder timestamps retained separately; assumes constant-rate input"
+  },
+  "settings": {
+    "roi_bbox_xyxy_exclusive": [
+      800,
+      0,
+      1280,
+      1080
+    ],
+    "max_frames": 60,
+    "threads": 1,
+    "initial_line_full_frame": null,
+    "initial_width": 6.0,
+    "include_legacy": false,
+    "ema_alpha": 0.25,
+    "ema_hold_ms": 160.0,
+    "codec": "mp4v"
+  },
+  "detector": {
+    "version": "stage1-v1",
+    "effective_parameters": {
+      "step": 1,
+      "field_hsv_range_inside": [
+        [
+          15,
+          20,
+          30
+        ],
+        [
+          85,
+          220,
+          255
+        ]
+      ],
+      "white_v_min": null,
+      "white_s_max": 120,
+      "ransac_residual_threshold": 4,
+      "n_pts_per_pix": 0.15625,
+      "min_seg_length": 6,
+      "frame_border": 2,
+      "mask_half_width": null,
+      "use_upscale": true,
+      "min_short_edge": 120,
+      "use_hough_fallback": true,
+      "hough_min_lines": 3,
+      "top_k_dirs": 4,
+      "ang_tol": 10.0,
+      "min_inlier_len": 20,
+      "ransac_iters": 40,
+      "band_n_samples": 12,
+      "band_step": 3,
+      "lsd_refine": "STD"
+    }
+  },
+  "tracker": {
+    "effective_parameters": {
+      "max_motion_edge": 640,
+      "max_gap_ms": 250.0,
+      "max_prediction_ms": 160.0,
+      "reacquire_interval_ms": 250.0,
+      "min_confidence": 0.35,
+      "max_reacquire_edge": 640,
+      "association_angle_deg": 25.0,
+      "association_distance_px": 8.0,
+      "association_width_ratio": 2.0,
+      "max_search_age_ms": 300.0,
+      "reacquire_search_radius_px": 12.0
+    }
+  },
+  "legacy": null,
+  "config_path": "E:\\dev\\virtualAds\\white_line_segmentation\\configs\\stage12.json",
+  "source_config": {
+    "detector": {
+      "lsd_refine": "STD",
+      "use_hough_fallback": true
+    },
+    "tracker": {
+      "max_motion_edge": 640,
+      "max_reacquire_edge": 640,
+      "max_gap_ms": 250.0,
+      "max_prediction_ms": 160.0,
+      "max_search_age_ms": 300.0,
+      "reacquire_interval_ms": 250.0,
+      "reacquire_search_radius_px": 12.0,
+      "min_confidence": 0.35,
+      "association_angle_deg": 25.0,
+      "association_distance_px": 8.0,
+      "association_width_ratio": 2.0
+    }
+  },
+  "source_files_sha256": {
+    "white_line/__init__.py": "cc7adb894151e8b343a5817e4047942d81959152cc86ca2471e12f1204c578ae",
+    "white_line/baseline.py": "be961eb5f8545849b9cb50a7cf50b2e41c9e7c9415d4191e5f88bb5259a2ed62",
+    "white_line/benchmark.py": "bff22688ad8f7e90c159cc4b92c935d7d6b4a0e6d093df9c92df4a8969d6a472",
+    "white_line/compare.py": "cc2fc812dc2a23462a2f18701ce0404a5e1765121341d1977210689dbdcd65e7",
+    "white_line/evaluate_synthetic.py": "fc5bc455e6c2d0d9c1f423e48670192ef6ce2dc38ab0af417d0545237cef6295",
+    "white_line/evaluate_video.py": "5e86b372b7c7d3a6faa60a16e756deed737116ab9e798d2e064923a66375e53d",
+    "white_line/fixed.py": "2fdbea139aeb85ecb1fa68baefe6df50c3b24ff1d4987653c32403d2463d5a11",
+    "white_line/integration.py": "0f6a4ae6721852728ff497f09607dd026f90813fd0acb23c0126ba4464a476e6",
+    "white_line/local_evidence.py": "3011f5d3b3b2212af441245e9a4cdbfda87d59435e389f548972b139fac66628",
+    "white_line/motion.py": "9b9daf95877681d164687919a7fdb3b6dfe4732f68f560d03bd440cdeb26b1fe",
+    "white_line/observations.py": "c26897ee55965c9c602caf4b12c6b6d2fa59a6fc9426d01b61b5d1d4da5cefcd",
+    "white_line/profiling.py": "c9ff6ef3019bd86088b818df50f7e4d6bee1472c792059939ea36c20cf6c9d82",
+    "white_line/tracker.py": "f9bae546d4242a1c03afb3cc83f0bce697ae6e27a7e93180f7fd39b894833b26",
+    "white_line/legacy/__init__.py": "c22a339f9e788a314a34d7f3a21f7b56862a41ba38fbbca95e8def9968243926",
+    "white_line/legacy/lsd.py": "8c72b2c7f5cdd46b84146d892a9f9212a0104749fbdb7451d6667ca73bce0a96",
+    "white_line/legacy/segment_utils.py": "8205b6649894148659e5cb917608913a254cdb3ecec4c0384d6509b3fe02e43d"
+  },
+  "environment": {
+    "python": "3.12.14",
+    "platform": "Windows-11-10.0.26200-SP0",
+    "opencv": "5.0.0",
+    "numpy": "2.5.2",
+    "opencv_threads": 1
+  },
+  "measurement": {
+    "no_warmup": "All consecutive frames, including initialization/reacquisition, are retained in timing statistics.",
+    "timed_scope": "Algorithm calls only; excludes video decoding/encoding, overlays, file I/O and validation.",
+    "fixed_geometry_ms": "Extraction and translation of a line geometry from the corrected detector mask.",
+    "single_frame_ms": "fixed_detect_ms + fixed_geometry_ms",
+    "ema_total_ms": "single_frame_ms + EMA geometry update/band rendering; reuses the same fixed observation.",
+    "tracker_total_ms": "Complete TemporalLineTracker.process wall time, including motion and local observation.",
+    "ema_note": "Simple EMA has no camera-motion compensation or identity tracking; absent observations expire after ema_hold_ms."
+  },
+  "summary": {
+    "latency_ms": {
+      "fixed_detect_ms": {
+        "count": 60,
+        "mean": 41.2652,
+        "median": 40.8574,
+        "p95": 43.71219,
+        "min": 38.4196,
+        "max": 44.727
+      },
+      "fixed_geometry_ms": {
+        "count": 60,
+        "mean": 1.3503716666666667,
+        "median": 1.3388499999999999,
+        "p95": 1.4714500000000001,
+        "min": 1.2523,
+        "max": 1.5426
+      },
+      "single_frame_ms": {
+        "count": 60,
+        "mean": 42.615571666666675,
+        "median": 42.216350000000006,
+        "p95": 45.127155,
+        "min": 39.737700000000004,
+        "max": 46.1121
+      },
+      "ema_update_ms": {
+        "count": 60,
+        "mean": 0.38677999999999996,
+        "median": 0.378,
+        "p95": 0.445715,
+        "min": 0.2762,
+        "max": 0.5955
+      },
+      "ema_total_ms": {
+        "count": 60,
+        "mean": 43.00235166666667,
+        "median": 42.583200000000005,
+        "p95": 45.52763,
+        "min": 40.102900000000005,
+        "max": 46.4737
+      },
+      "tracker_total_ms": {
+        "count": 60,
+        "mean": 24.75663166666666,
+        "median": 24.6199,
+        "p95": 25.970705,
+        "min": 23.3346,
+        "max": 27.6785
+      }
+    },
+    "tracker_status_counts": {
+      "TRACKING": 60
+    }
+  },
+  "output_video": {
+    "width": 1920,
+    "height": 424,
+    "fps": 30.0
+  },
+  "paths": {
+    "video": "E:\\dev\\virtualAds\\white_line_segmentation\\outputs\\video_1080p_roi\\comparison.mp4",
+    "frames_json": "E:\\dev\\virtualAds\\white_line_segmentation\\outputs\\video_1080p_roi\\frames.json",
+    "frames_csv": "E:\\dev\\virtualAds\\white_line_segmentation\\outputs\\video_1080p_roi\\frames.csv",
+    "report": "E:\\dev\\virtualAds\\white_line_segmentation\\outputs\\video_1080p_roi\\report.json"
+  }
+}

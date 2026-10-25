@@ -1,0 +1,2087 @@
+{
+  "schema": "white_line_visibility_comparison_v2",
+  "created_at_utc": "2026-10-24T18:56:49.266107+00:00",
+  "settings": {
+    "suites": [
+      "synthetic"
+    ],
+    "cases": [
+      "pan_zoom"
+    ],
+    "frames": 60,
+    "width": 1920,
+    "height": 1080,
+    "fps": 30.0,
+    "seed": 20261024,
+    "opencv_threads": 1,
+    "method_order": [
+      "frozen_stage12",
+      "frozen_soft_v2",
+      "new_soft",
+      "new_soft_spatial"
+    ],
+    "known_motion_diagnostic": false,
+    "save_float32_confidence": true
+  },
+  "frozen_baseline": {
+    "name": "stage12_hard_band_visibility",
+    "frozen_date": "2026-10-24",
+    "description": "Exact pre-soft-visibility Python sources; includes motion tracker and hard-clipped visible_mask.",
+    "sha256": {
+      "__init__.py": "cc7adb894151e8b343a5817e4047942d81959152cc86ca2471e12f1204c578ae",
+      "baseline.py": "be961eb5f8545849b9cb50a7cf50b2e41c9e7c9415d4191e5f88bb5259a2ed62",
+      "benchmark.py": "bff22688ad8f7e90c159cc4b92c935d7d6b4a0e6d093df9c92df4a8969d6a472",
+      "compare.py": "cc2fc812dc2a23462a2f18701ce0404a5e1765121341d1977210689dbdcd65e7",
+      "evaluate_synthetic.py": "fc5bc455e6c2d0d9c1f423e48670192ef6ce2dc38ab0af417d0545237cef6295",
+      "evaluate_video.py": "5e86b372b7c7d3a6faa60a16e756deed737116ab9e798d2e064923a66375e53d",
+      "fixed.py": "2fdbea139aeb85ecb1fa68baefe6df50c3b24ff1d4987653c32403d2463d5a11",
+      "integration.py": "0f6a4ae6721852728ff497f09607dd026f90813fd0acb23c0126ba4464a476e6",
+      "legacy/__init__.py": "c22a339f9e788a314a34d7f3a21f7b56862a41ba38fbbca95e8def9968243926",
+      "legacy/lsd.py": "8c72b2c7f5cdd46b84146d892a9f9212a0104749fbdb7451d6667ca73bce0a96",
+      "legacy/segment_utils.py": "8205b6649894148659e5cb917608913a254cdb3ecec4c0384d6509b3fe02e43d",
+      "local_evidence.py": "3011f5d3b3b2212af441245e9a4cdbfda87d59435e389f548972b139fac66628",
+      "motion.py": "9b9daf95877681d164687919a7fdb3b6dfe4732f68f560d03bd440cdeb26b1fe",
+      "observations.py": "c26897ee55965c9c602caf4b12c6b6d2fa59a6fc9426d01b61b5d1d4da5cefcd",
+      "profiling.py": "c9ff6ef3019bd86088b818df50f7e4d6bee1472c792059939ea36c20cf6c9d82",
+      "tracker.py": "f9bae546d4242a1c03afb3cc83f0bce697ae6e27a7e93180f7fd39b894833b26"
+    }
+  },
+  "frozen_soft_v2_baseline": {
+    "name": "soft_v2_before_weak_line_recovery",
+    "frozen_date": "2026-10-25",
+    "description": "Exact current sources before weak-line continuity and evidence accumulation changes; tracker imports are self-contained.",
+    "sha256": {
+      "__init__.py": "cc7adb894151e8b343a5817e4047942d81959152cc86ca2471e12f1204c578ae",
+      "baseline.py": "be961eb5f8545849b9cb50a7cf50b2e41c9e7c9415d4191e5f88bb5259a2ed62",
+      "benchmark.py": "bff22688ad8f7e90c159cc4b92c935d7d6b4a0e6d093df9c92df4a8969d6a472",
+      "compare.py": "cc2fc812dc2a23462a2f18701ce0404a5e1765121341d1977210689dbdcd65e7",
+      "evaluate_synthetic.py": "fc5bc455e6c2d0d9c1f423e48670192ef6ce2dc38ab0af417d0545237cef6295",
+      "evaluate_video.py": "5e86b372b7c7d3a6faa60a16e756deed737116ab9e798d2e064923a66375e53d",
+      "evaluate_visibility.py": "ba806fff0982d4d7613646cbe5642cac4aee70b0083a4b5aa005809cace7c956",
+      "fixed.py": "2fdbea139aeb85ecb1fa68baefe6df50c3b24ff1d4987653c32403d2463d5a11",
+      "integration.py": "0f6a4ae6721852728ff497f09607dd026f90813fd0acb23c0126ba4464a476e6",
+      "legacy/__init__.py": "c22a339f9e788a314a34d7f3a21f7b56862a41ba38fbbca95e8def9968243926",
+      "legacy/lsd.py": "8c72b2c7f5cdd46b84146d892a9f9212a0104749fbdb7451d6667ca73bce0a96",
+      "legacy/segment_utils.py": "8205b6649894148659e5cb917608913a254cdb3ecec4c0384d6509b3fe02e43d",
+      "local_evidence.py": "3011f5d3b3b2212af441245e9a4cdbfda87d59435e389f548972b139fac66628",
+      "motion.py": "9b9daf95877681d164687919a7fdb3b6dfe4732f68f560d03bd440cdeb26b1fe",
+      "observations.py": "c26897ee55965c9c602caf4b12c6b6d2fa59a6fc9426d01b61b5d1d4da5cefcd",
+      "pixel_temporal.py": "5f49f057db77e08d63d7a3c68d9121b7bbd4ec748d1244a693b7c29d4c4f03f4",
+      "profiling.py": "c9ff6ef3019bd86088b818df50f7e4d6bee1472c792059939ea36c20cf6c9d82",
+      "soft_visibility.py": "8d6c209caa4d6e74272188172dfedbf83e82ff50b470a71d7761566e72d80032",
+      "tracker.py": "49b1877da4c4acacefb762e984b4d4b71d60b01b397f5b1290fbe24cf7ac2255",
+      "config.json": "63842203877f241c3916b92c4f03b1ff96c02e71856e2b021877b2f7119801ae"
+    }
+  },
+  "runs": {
+    "synthetic/pan_zoom/auto": {
+      "summary": {
+        "frozen_stage12": {
+          "frames": 60,
+          "latency_ms": {
+            "count": 60,
+            "mean": 25.330491666666664,
+            "p50": 25.41605,
+            "p95": 27.85259,
+            "p99": 28.563908999999995,
+            "max": 29.1627
+          },
+          "deadline_violations": 0,
+          "output_nonempty_frames": 60,
+          "output_frame_coverage": 1.0,
+          "output_pixel_fraction": {
+            "count": 60,
+            "mean": 0.014104930234053499,
+            "p50": 0.014104456018518518,
+            "p95": 0.014756245177469136,
+            "p99": 0.014813609182098767,
+            "max": 0.014827835648148149
+          },
+          "visible_outside_geometry_pixels": 0,
+          "status_counts": {
+            "TRACKING": 60
+          },
+          "visibility_status_counts": {
+            "appearance_supported": 60
+          },
+          "aligned_eligible_pairs": 59,
+          "aligned_pairs_with_missing_output": 0,
+          "aligned_scored_pairs": 59,
+          "aligned_changed_fraction": {
+            "count": 59,
+            "mean": 0.0012477018239376526,
+            "p50": 0.0008639883029275911,
+            "p95": 0.001687923224179886,
+            "p99": 0.0020194193465722537,
+            "max": 0.0024493030292115406
+          },
+          "aligned_xor_over_union": {
+            "count": 59,
+            "mean": 0.0012599426251765655,
+            "p50": 0.0008729519204942251,
+            "p95": 0.0017039820063448209,
+            "p99": 0.0020379650176715475,
+            "max": 0.0024706609017912293
+          },
+          "geometry_center_change_after_known_motion_px": {
+            "count": 59,
+            "mean": 0.012747452592795935,
+            "p50": 0.012336914347349626,
+            "p95": 0.026564551030065976,
+            "p99": 0.028534381896336537,
+            "max": 0.02933843657385206
+          },
+          "geometry_width_change_after_known_motion_px": {
+            "count": 59,
+            "mean": 0.020561743184744356,
+            "p50": 0.017476592618614006,
+            "p95": 0.04918292370403026,
+            "p99": 0.070430907723687,
+            "max": 0.07087313014219632
+          },
+          "stages_ms": {
+            "stage_motion_ms": {
+              "count": 60,
+              "mean": 13.604990000991771,
+              "p50": 13.836250000167638,
+              "p95": 14.597015021718107,
+              "p99": 16.370160013320845,
+              "max": 18.061100010527298
+            },
+            "stage_observation_ms": {
+              "count": 60,
+              "mean": 6.02534999876904,
+              "p50": 5.873949994565919,
+              "p95": 6.920664977224077,
+              "p99": 8.064012001559602,
+              "max": 8.231099986005574
+            },
+            "stage_reacquire_ms": {
+              "count": 60,
+              "mean": 0.0,
+              "p50": 0.0,
+              "p95": 0.0,
+              "p99": 0.0,
+              "max": 0.0
+            },
+            "stage_total_ms": {
+              "count": 60,
+              "mean": 25.168225001349736,
+              "p50": 25.225550009054132,
+              "p95": 27.69068999477895,
+              "p99": 28.4024420127389,
+              "max": 28.978400019695982
+            },
+            "stage_visibility_ms": {
+              "count": 60,
+              "mean": 4.534249998202237,
+              "p50": 4.493899992667139,
+              "p95": 5.025914996804204,
+              "p99": 5.1255270108231334,
+              "max": 5.22270001238212
+            }
+          },
+          "synthetic_gt_metrics": {
+            "visible_tp": 1754879,
+            "visible_fp": 0,
+            "visible_fn": 19693,
+            "visible_micro_iou": 0.9889026762509495,
+            "visible_micro_precision": 1.0,
+            "visible_micro_recall": 0.9889026762509495,
+            "visible_iou_on_nonempty_gt": {
+              "count": 60,
+              "mean": 0.9889032832217114,
+              "p50": 0.9888905774419254,
+              "p95": 0.9889312153939998,
+              "p99": 0.989255430257703,
+              "max": 0.9897002744217541
+            },
+            "gt_visible_frames": 60,
+            "missing_output_on_gt_visible_frames": 0,
+            "gt_empty_frames": 0,
+            "false_positive_frames_on_empty_gt": 0,
+            "false_positive_pixels_on_empty_gt": 0
+          },
+          "along_line": {
+            "gt_along_coverage_fraction": {
+              "count": 60,
+              "mean": 0.98371518357204,
+              "p50": 0.9838420107719928,
+              "p95": 0.9847396768402155,
+              "p99": 0.9851077199281867,
+              "max": 0.9856373429084381
+            },
+            "gt_along_gap_runs": {
+              "count": 60,
+              "mean": 2.0,
+              "p50": 2.0,
+              "p95": 2.0,
+              "p99": 2.0,
+              "max": 2.0
+            },
+            "gt_along_longest_gap_px": {
+              "count": 60,
+              "mean": 9.433333333333334,
+              "p50": 9.0,
+              "p95": 10.0,
+              "p99": 10.0,
+              "max": 10.0
+            },
+            "output_along_coverage_fraction": {
+              "count": 0,
+              "mean": null,
+              "p50": null,
+              "p95": null,
+              "p99": null,
+              "max": null
+            },
+            "output_along_gap_runs": {
+              "count": 0,
+              "mean": null,
+              "p50": null,
+              "p95": null,
+              "p99": null,
+              "max": null
+            },
+            "output_along_longest_gap_px": {
+              "count": 0,
+              "mean": null,
+              "p50": null,
+              "p95": null,
+              "p99": null,
+              "max": null
+            }
+          }
+        },
+        "frozen_soft_v2": {
+          "frames": 60,
+          "latency_ms": {
+            "count": 60,
+            "mean": 34.29940166666666,
+            "p50": 34.5838,
+            "p95": 36.78892,
+            "p99": 37.89506599999999,
+            "max": 38.2801
+          },
+          "deadline_violations": 49,
+          "output_nonempty_frames": 60,
+          "output_frame_coverage": 1.0,
+          "output_pixel_fraction": {
+            "count": 60,
+            "mean": 0.014293515303497945,
+            "p50": 0.014296633873456789,
+            "p95": 0.01496508487654321,
+            "p99": 0.015027146026234568,
+            "max": 0.015046778549382717
+          },
+          "visible_outside_geometry_pixels": 3497,
+          "status_counts": {
+            "TRACKING": 60
+          },
+          "visibility_status_counts": {
+            "appearance_supported": 60
+          },
+          "aligned_eligible_pairs": 59,
+          "aligned_pairs_with_missing_output": 0,
+          "aligned_scored_pairs": 59,
+          "aligned_changed_fraction": {
+            "count": 59,
+            "mean": 0.0005943970856604381,
+            "p50": 0.0006141248720573184,
+            "p95": 0.0007770390138431646,
+            "p99": 0.0007996257776005264,
+            "max": 0.0008184762108110032
+          },
+          "aligned_xor_over_union": {
+            "count": 59,
+            "mean": 0.0005951602042101152,
+            "p50": 0.0006149221098660836,
+            "p95": 0.000777912633912856,
+            "p99": 0.0008005635714132932,
+            "max": 0.000819409312764972
+          },
+          "geometry_center_change_after_known_motion_px": {
+            "count": 59,
+            "mean": 0.012747452592795935,
+            "p50": 0.012336914347349626,
+            "p95": 0.026564551030065976,
+            "p99": 0.028534381896336537,
+            "max": 0.02933843657385206
+          },
+          "geometry_width_change_after_known_motion_px": {
+            "count": 59,
+            "mean": 0.020561743184744356,
+            "p50": 0.017476592618614006,
+            "p95": 0.04918292370403026,
+            "p99": 0.070430907723687,
+            "max": 0.07087313014219632
+          },
+          "stages_ms": {
+            "stage_motion_ms": {
+              "count": 60,
+              "mean": 13.548544997077746,
+              "p50": 13.740300011704676,
+              "p95": 14.67339498340152,
+              "p99": 15.449538980028588,
+              "max": 16.03239998803474
+            },
+            "stage_observation_ms": {
+              "count": 60,
+              "mean": 5.970976668565224,
+              "p50": 5.895700014661998,
+              "p95": 6.5025450006942265,
+              "p99": 7.118005992088,
+              "max": 7.293000002391636
+            },
+            "stage_reacquire_ms": {
+              "count": 60,
+              "mean": 0.0,
+              "p50": 0.0,
+              "p95": 0.0,
+              "p99": 0.0,
+              "max": 0.0
+            },
+            "stage_total_ms": {
+              "count": 60,
+              "mean": 33.93272333147858,
+              "p50": 34.213099992484786,
+              "p95": 36.34907000523526,
+              "p99": 37.43836199515499,
+              "max": 37.80900000128895
+            },
+            "stage_visibility_ms": {
+              "count": 60,
+              "mean": 13.085810000484344,
+              "p50": 13.029549998464063,
+              "p95": 14.624689999618566,
+              "p99": 15.400464998674579,
+              "max": 15.469200006918982
+            }
+          },
+          "synthetic_gt_metrics": {
+            "visible_tp": 1771210,
+            "visible_fp": 7132,
+            "visible_fn": 3362,
+            "visible_micro_iou": 0.9941101327717735,
+            "visible_micro_precision": 0.9959895228251934,
+            "visible_micro_recall": 0.9981054586683437,
+            "visible_iou_on_nonempty_gt": {
+              "count": 60,
+              "mean": 0.9941113846133918,
+              "p50": 0.9940659846921309,
+              "p95": 0.9955189860236215,
+              "p99": 0.9960933278713646,
+              "max": 0.996335953897051
+            },
+            "gt_visible_frames": 60,
+            "missing_output_on_gt_visible_frames": 0,
+            "gt_empty_frames": 0,
+            "false_positive_frames_on_empty_gt": 0,
+            "false_positive_pixels_on_empty_gt": 0
+          },
+          "along_line": {
+            "gt_along_coverage_fraction": {
+              "count": 60,
+              "mean": 0.9938091366035752,
+              "p50": 0.9937219730941704,
+              "p95": 0.9946140035906643,
+              "p99": 0.9946140035906643,
+              "max": 0.9946140035906643
+            },
+            "gt_along_gap_runs": {
+              "count": 60,
+              "mean": 2.0,
+              "p50": 2.0,
+              "p95": 2.0,
+              "p99": 2.0,
+              "max": 2.0
+            },
+            "gt_along_longest_gap_px": {
+              "count": 60,
+              "mean": 3.7666666666666666,
+              "p50": 4.0,
+              "p95": 4.0,
+              "p99": 4.0,
+              "max": 4.0
+            },
+            "output_along_coverage_fraction": {
+              "count": 0,
+              "mean": null,
+              "p50": null,
+              "p95": null,
+              "p99": null,
+              "max": null
+            },
+            "output_along_gap_runs": {
+              "count": 0,
+              "mean": null,
+              "p50": null,
+              "p95": null,
+              "p99": null,
+              "max": null
+            },
+            "output_along_longest_gap_px": {
+              "count": 0,
+              "mean": null,
+              "p50": null,
+              "p95": null,
+              "p99": null,
+              "max": null
+            }
+          }
+        },
+        "new_soft": {
+          "frames": 60,
+          "latency_ms": {
+            "count": 60,
+            "mean": 51.027765,
+            "p50": 51.18745,
+            "p95": 53.759114999999994,
+            "p99": 56.15194499999999,
+            "max": 57.7004
+          },
+          "deadline_violations": 59,
+          "output_nonempty_frames": 60,
+          "output_frame_coverage": 1.0,
+          "output_pixel_fraction": {
+            "count": 60,
+            "mean": 0.014328655478395062,
+            "p50": 0.014324845679012346,
+            "p95": 0.014997998649691358,
+            "p99": 0.015049898726851852,
+            "max": 0.015068962191358025
+          },
+          "visible_outside_geometry_pixels": 3942,
+          "status_counts": {
+            "TRACKING": 60
+          },
+          "visibility_status_counts": {
+            "appearance_supported": 60
+          },
+          "aligned_eligible_pairs": 59,
+          "aligned_pairs_with_missing_output": 0,
+          "aligned_scored_pairs": 59,
+          "aligned_changed_fraction": {
+            "count": 59,
+            "mean": 0.0005943970856604381,
+            "p50": 0.0006141248720573184,
+            "p95": 0.0007770390138431646,
+            "p99": 0.0007996257776005264,
+            "max": 0.0008184762108110032
+          },
+          "aligned_xor_over_union": {
+            "count": 59,
+            "mean": 0.0005951602042101152,
+            "p50": 0.0006149221098660836,
+            "p95": 0.000777912633912856,
+            "p99": 0.0008005635714132932,
+            "max": 0.000819409312764972
+          },
+          "geometry_center_change_after_known_motion_px": {
+            "count": 59,
+            "mean": 0.012747452592795935,
+            "p50": 0.012336914347349626,
+            "p95": 0.026564551030065976,
+            "p99": 0.028534381896336537,
+            "max": 0.02933843657385206
+          },
+          "geometry_width_change_after_known_motion_px": {
+            "count": 59,
+            "mean": 0.020561743184744356,
+            "p50": 0.017476592618614006,
+            "p95": 0.04918292370403026,
+            "p99": 0.070430907723687,
+            "max": 0.07087313014219632
+          },
+          "stages_ms": {
+            "stage_motion_ms": {
+              "count": 60,
+              "mean": 13.381035002142502,
+              "p50": 13.59230000525713,
+              "p95": 14.51492499327287,
+              "p99": 14.995738996949513,
+              "max": 15.14790000510402
+            },
+            "stage_observation_ms": {
+              "count": 60,
+              "mean": 5.9046516655750265,
+              "p50": 5.715399995096959,
+              "p95": 6.678359999204985,
+              "p99": 8.329384992248368,
+              "max": 10.021800000686198
+            },
+            "stage_reacquire_ms": {
+              "count": 60,
+              "mean": 0.0,
+              "p50": 0.0,
+              "p95": 0.0,
+              "p99": 0.0,
+              "max": 0.0
+            },
+            "stage_total_ms": {
+              "count": 60,
+              "mean": 50.41867833594248,
+              "p50": 50.56779998994898,
+              "p95": 53.072020001127385,
+              "p99": 55.61625698930583,
+              "max": 56.96009998791851
+            },
+            "stage_visibility_ms": {
+              "count": 60,
+              "mean": 29.453349998705864,
+              "p50": 29.602949987747706,
+              "p95": 31.05380998022156,
+              "p99": 32.28898899193155,
+              "max": 32.44999999878928
+            }
+          },
+          "synthetic_gt_metrics": {
+            "visible_tp": 1771210,
+            "visible_fp": 11504,
+            "visible_fn": 3362,
+            "visible_micro_iou": 0.9916767259623891,
+            "visible_micro_precision": 0.9935469177893931,
+            "visible_micro_recall": 0.9981054586683437,
+            "visible_iou_on_nonempty_gt": {
+              "count": 60,
+              "mean": 0.9916795969752938,
+              "p50": 0.9916501015977817,
+              "p95": 0.9927420798642135,
+              "p99": 0.9929980683999208,
+              "max": 0.9932263692655058
+            },
+            "gt_visible_frames": 60,
+            "missing_output_on_gt_visible_frames": 0,
+            "gt_empty_frames": 0,
+            "false_positive_frames_on_empty_gt": 0,
+            "false_positive_pixels_on_empty_gt": 0
+          },
+          "along_line": {
+            "gt_along_coverage_fraction": {
+              "count": 60,
+              "mean": 0.9938091366035752,
+              "p50": 0.9937219730941704,
+              "p95": 0.9946140035906643,
+              "p99": 0.9946140035906643,
+              "max": 0.9946140035906643
+            },
+            "gt_along_gap_runs": {
+              "count": 60,
+              "mean": 2.0,
+              "p50": 2.0,
+              "p95": 2.0,
+              "p99": 2.0,
+              "max": 2.0
+            },
+            "gt_along_longest_gap_px": {
+              "count": 60,
+              "mean": 3.7666666666666666,
+              "p50": 4.0,
+              "p95": 4.0,
+              "p99": 4.0,
+              "max": 4.0
+            },
+            "output_along_coverage_fraction": {
+              "count": 0,
+              "mean": null,
+              "p50": null,
+              "p95": null,
+              "p99": null,
+              "max": null
+            },
+            "output_along_gap_runs": {
+              "count": 0,
+              "mean": null,
+              "p50": null,
+              "p95": null,
+              "p99": null,
+              "max": null
+            },
+            "output_along_longest_gap_px": {
+              "count": 0,
+              "mean": null,
+              "p50": null,
+              "p95": null,
+              "p99": null,
+              "max": null
+            }
+          }
+        },
+        "new_soft_spatial": {
+          "frames": 60,
+          "latency_ms": {
+            "count": 60,
+            "mean": 47.08179166666666,
+            "p50": 47.200100000000006,
+            "p95": 49.61621,
+            "p99": 49.921292,
+            "max": 50.0105
+          },
+          "deadline_violations": 59,
+          "output_nonempty_frames": 60,
+          "output_frame_coverage": 1.0,
+          "output_pixel_fraction": {
+            "count": 60,
+            "mean": 0.014294970100308642,
+            "p50": 0.014288435570987655,
+            "p95": 0.014951533564814814,
+            "p99": 0.01500412326388889,
+            "max": 0.01501977237654321
+          },
+          "visible_outside_geometry_pixels": 1508,
+          "status_counts": {
+            "TRACKING": 60
+          },
+          "visibility_status_counts": {
+            "appearance_supported": 60
+          },
+          "aligned_eligible_pairs": 59,
+          "aligned_pairs_with_missing_output": 0,
+          "aligned_scored_pairs": 59,
+          "aligned_changed_fraction": {
+            "count": 59,
+            "mean": 0.0005943970856604381,
+            "p50": 0.0006141248720573184,
+            "p95": 0.0007770390138431646,
+            "p99": 0.0007996257776005264,
+            "max": 0.0008184762108110032
+          },
+          "aligned_xor_over_union": {
+            "count": 59,
+            "mean": 0.0005951602042101152,
+            "p50": 0.0006149221098660836,
+            "p95": 0.000777912633912856,
+            "p99": 0.0008005635714132932,
+            "max": 0.000819409312764972
+          },
+          "geometry_center_change_after_known_motion_px": {
+            "count": 59,
+            "mean": 0.012747452592795935,
+            "p50": 0.012336914347349626,
+            "p95": 0.026564551030065976,
+            "p99": 0.028534381896336537,
+            "max": 0.02933843657385206
+          },
+          "geometry_width_change_after_known_motion_px": {
+            "count": 59,
+            "mean": 0.020561743184744356,
+            "p50": 0.017476592618614006,
+            "p95": 0.04918292370403026,
+            "p99": 0.070430907723687,
+            "max": 0.07087313014219632
+          },
+          "stages_ms": {
+            "stage_motion_ms": {
+              "count": 60,
+              "mean": 13.314443331910297,
+              "p50": 13.538550003431737,
+              "p95": 14.239124990126584,
+              "p99": 14.424173990555573,
+              "max": 14.46040000882931
+            },
+            "stage_observation_ms": {
+              "count": 60,
+              "mean": 5.954401666046276,
+              "p50": 5.821799990371801,
+              "p95": 6.670199983636849,
+              "p99": 6.857527989486698,
+              "max": 6.881599983898923
+            },
+            "stage_reacquire_ms": {
+              "count": 60,
+              "mean": 0.0,
+              "p50": 0.0,
+              "p95": 0.0,
+              "p99": 0.0,
+              "max": 0.0
+            },
+            "stage_total_ms": {
+              "count": 60,
+              "mean": 46.75517833190194,
+              "p50": 46.871500002453104,
+              "p95": 49.30429998203181,
+              "p99": 49.59661800501635,
+              "max": 49.66140000033192
+            },
+            "stage_visibility_ms": {
+              "count": 60,
+              "mean": 25.53872999997111,
+              "p50": 25.596499996026978,
+              "p95": 27.52777999994578,
+              "p99": 27.839677992451467,
+              "max": 28.202999994391575
+            }
+          },
+          "synthetic_gt_metrics": {
+            "visible_tp": 1771210,
+            "visible_fp": 7313,
+            "visible_fn": 3362,
+            "visible_micro_iou": 0.9940091532281825,
+            "visible_micro_precision": 0.9958881611314557,
+            "visible_micro_recall": 0.9981054586683437,
+            "visible_iou_on_nonempty_gt": {
+              "count": 60,
+              "mean": 0.994008728901892,
+              "p50": 0.9940295509051158,
+              "p95": 0.9946135026099677,
+              "p99": 0.9946982650246123,
+              "max": 0.9947017060506517
+            },
+            "gt_visible_frames": 60,
+            "missing_output_on_gt_visible_frames": 0,
+            "gt_empty_frames": 0,
+            "false_positive_frames_on_empty_gt": 0,
+            "false_positive_pixels_on_empty_gt": 0
+          },
+          "along_line": {
+            "gt_along_coverage_fraction": {
+              "count": 60,
+              "mean": 0.9938091366035752,
+              "p50": 0.9937219730941704,
+              "p95": 0.9946140035906643,
+              "p99": 0.9946140035906643,
+              "max": 0.9946140035906643
+            },
+            "gt_along_gap_runs": {
+              "count": 60,
+              "mean": 2.0,
+              "p50": 2.0,
+              "p95": 2.0,
+              "p99": 2.0,
+              "max": 2.0
+            },
+            "gt_along_longest_gap_px": {
+              "count": 60,
+              "mean": 3.7666666666666666,
+              "p50": 4.0,
+              "p95": 4.0,
+              "p99": 4.0,
+              "max": 4.0
+            },
+            "output_along_coverage_fraction": {
+              "count": 0,
+              "mean": null,
+              "p50": null,
+              "p95": null,
+              "p99": null,
+              "max": null
+            },
+            "output_along_gap_runs": {
+              "count": 0,
+              "mean": null,
+              "p50": null,
+              "p95": null,
+              "p99": null,
+              "max": null
+            },
+            "output_along_longest_gap_px": {
+              "count": 0,
+              "mean": null,
+              "p50": null,
+              "p95": null,
+              "p99": null,
+              "max": null
+            }
+          }
+        }
+      },
+      "methods": {
+        "frozen_stage12": {
+          "class": "white_line.baselines.stage12.tracker.TemporalLineTracker",
+          "constructor_defaults": {
+            "detector": null,
+            "observer": null,
+            "max_motion_edge": 640,
+            "max_gap_ms": 250.0,
+            "max_prediction_ms": 160.0,
+            "reacquire_interval_ms": 250.0,
+            "min_confidence": 0.35,
+            "max_reacquire_edge": 640,
+            "association_angle_deg": 25.0,
+            "association_distance_px": 8.0,
+            "association_width_ratio": 2.0,
+            "max_search_age_ms": 300.0,
+            "reacquire_search_radius_px": 12.0
+          },
+          "requested_visibility_mode": "frozen_hard",
+          "frames_jsonl": "runs/synthetic/pan_zoom/auto/frozen_stage12/frames.jsonl"
+        },
+        "frozen_soft_v2": {
+          "class": "white_line.baselines.soft_v2.tracker.TemporalLineTracker",
+          "constructor_defaults": {
+            "detector": null,
+            "observer": null,
+            "max_motion_edge": 640,
+            "max_gap_ms": 250.0,
+            "max_prediction_ms": 160.0,
+            "reacquire_interval_ms": 250.0,
+            "min_confidence": 0.35,
+            "max_reacquire_edge": 640,
+            "association_angle_deg": 25.0,
+            "association_distance_px": 8.0,
+            "association_width_ratio": 2.0,
+            "max_search_age_ms": 300.0,
+            "reacquire_search_radius_px": 12.0,
+            "visibility_mode": "soft",
+            "visibility_estimator": null,
+            "pixel_history_ms": 90.0,
+            "pixel_on_threshold": 0.58,
+            "pixel_off_threshold": 0.42,
+            "pixel_max_weak_ms": 100.0
+          },
+          "requested_visibility_mode": "frozen_soft_v2",
+          "frames_jsonl": "runs/synthetic/pan_zoom/auto/frozen_soft_v2/frames.jsonl"
+        },
+        "new_soft": {
+          "class": "white_line.tracker.TemporalLineTracker",
+          "constructor_defaults": {
+            "detector": null,
+            "observer": null,
+            "max_motion_edge": 640,
+            "max_gap_ms": 250.0,
+            "max_prediction_ms": 160.0,
+            "reacquire_interval_ms": 250.0,
+            "min_confidence": 0.35,
+            "max_reacquire_edge": 640,
+            "association_angle_deg": 25.0,
+            "association_distance_px": 8.0,
+            "association_width_ratio": 2.0,
+            "max_search_age_ms": 300.0,
+            "reacquire_search_radius_px": 12.0,
+            "visibility_mode": "soft",
+            "visibility_estimator": null,
+            "pixel_history_ms": 90.0,
+            "pixel_on_threshold": 0.58,
+            "pixel_off_threshold": 0.42,
+            "pixel_max_weak_ms": 100.0,
+            "pixel_pending_confirm_ms": 60.0,
+            "pixel_pending_min_motion_quality": 0.65
+          },
+          "requested_visibility_mode": "soft",
+          "frames_jsonl": "runs/synthetic/pan_zoom/auto/new_soft/frames.jsonl"
+        },
+        "new_soft_spatial": {
+          "class": "white_line.tracker.TemporalLineTracker",
+          "constructor_defaults": {
+            "detector": null,
+            "observer": null,
+            "max_motion_edge": 640,
+            "max_gap_ms": 250.0,
+            "max_prediction_ms": 160.0,
+            "reacquire_interval_ms": 250.0,
+            "min_confidence": 0.35,
+            "max_reacquire_edge": 640,
+            "association_angle_deg": 25.0,
+            "association_distance_px": 8.0,
+            "association_width_ratio": 2.0,
+            "max_search_age_ms": 300.0,
+            "reacquire_search_radius_px": 12.0,
+            "visibility_mode": "soft",
+            "visibility_estimator": null,
+            "pixel_history_ms": 90.0,
+            "pixel_on_threshold": 0.58,
+            "pixel_off_threshold": 0.42,
+            "pixel_max_weak_ms": 100.0,
+            "pixel_pending_confirm_ms": 60.0,
+            "pixel_pending_min_motion_quality": 0.65
+          },
+          "requested_visibility_mode": "soft_spatial",
+          "frames_jsonl": "runs/synthetic/pan_zoom/auto/new_soft_spatial/frames.jsonl"
+        }
+      },
+      "geometry_control": {
+        "frozen_soft_v2": {
+          "geometry_presence_mismatch_frames": 0,
+          "geometry_band_changed_pixels": 0,
+          "max_geometry_delta_px": 0,
+          "all_geometry_identical": true,
+          "frames": [
+            {
+              "frame_id": 0,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 1,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 2,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 3,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 4,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 5,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 6,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 7,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 8,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 9,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 10,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 11,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 12,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 13,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 14,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 15,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 16,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 17,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 18,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 19,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 20,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 21,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 22,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 23,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 24,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 25,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 26,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 27,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 28,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 29,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 30,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 31,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 32,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 33,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 34,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 35,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 36,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 37,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 38,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 39,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 40,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 41,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 42,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 43,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 44,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 45,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 46,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 47,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 48,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 49,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 50,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 51,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 52,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 53,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 54,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 55,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 56,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 57,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 58,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 59,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            }
+          ]
+        },
+        "new_soft": {
+          "geometry_presence_mismatch_frames": 0,
+          "geometry_band_changed_pixels": 0,
+          "max_geometry_delta_px": 0,
+          "all_geometry_identical": true,
+          "frames": [
+            {
+              "frame_id": 0,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 1,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 2,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 3,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 4,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 5,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 6,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 7,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 8,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 9,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 10,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 11,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 12,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 13,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 14,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 15,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 16,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 17,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 18,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 19,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 20,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 21,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 22,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 23,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 24,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 25,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 26,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 27,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 28,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 29,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 30,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 31,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 32,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 33,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 34,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 35,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 36,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 37,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 38,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 39,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 40,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 41,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 42,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 43,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 44,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 45,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 46,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 47,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 48,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 49,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 50,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 51,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 52,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 53,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 54,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 55,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 56,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 57,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 58,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 59,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            }
+          ]
+        },
+        "new_soft_spatial": {
+          "geometry_presence_mismatch_frames": 0,
+          "geometry_band_changed_pixels": 0,
+          "max_geometry_delta_px": 0,
+          "all_geometry_identical": true,
+          "frames": [
+            {
+              "frame_id": 0,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 1,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 2,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 3,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 4,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 5,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 6,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 7,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 8,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 9,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 10,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 11,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 12,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 13,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 14,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 15,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 16,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 17,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 18,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 19,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 20,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 21,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 22,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 23,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 24,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 25,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 26,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 27,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 28,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 29,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 30,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 31,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 32,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 33,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 34,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 35,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 36,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 37,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 38,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 39,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 40,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 41,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 42,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 43,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 44,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 45,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 46,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 47,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 48,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 49,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 50,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 51,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 52,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 53,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 54,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 55,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 56,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 57,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 58,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            },
+            {
+              "frame_id": 59,
+              "geometry_presence_mismatch": false,
+              "geometry_max_absolute_delta_px": 0.0,
+              "geometry_band_changed_pixels": 0
+            }
+          ]
+        }
+      },
+      "comparison_video": {
+        "path": "comparison.mp4",
+        "frames": 60,
+        "decoded_frames": 60,
+        "width": 1600,
+        "height": 536,
+        "fps": 30.0,
+        "codec": "mp4v"
+      }
+    }
+  },
+  "datasets": {
+    "synthetic/pan_zoom": {
+      "name": "synthetic/pan_zoom",
+      "kind": "synthetic",
+      "has_gt": true,
+      "cold_start_each_frame": false,
+      "fps": 30.0,
+      "seed": 20261024,
+      "initialization": "Exact generator geometry supplied on first frame only to every method",
+      "manifest": "inputs/synthetic/pan_zoom/manifest.json",
+      "frame_count": 60
+    }
+  },
+  "environment": {
+    "python": "3.12.14",
+    "opencv": "5.0.0",
+    "numpy": "2.5.2",
+    "platform": "Windows-11-10.0.26200-SP0"
+  },
+  "metric_definitions": {
+    "ground_truth": "Only synthetic/weak generator visible masks are pixel ground truth; never detector output.",
+    "along_line": "One-pixel longitudinal bins projected onto truth geometry when labeled, otherwise diagnostic estimated geometry. GT bin recovered if >=50% of its visible pixels are true positives; absent GT bins reset missing-run lengths so real paint holes/occlusion are not counted as errors. No-GT output bin covered if any prediction lies inside geometry band; its coverage/gaps are descriptions, never accuracy. Missing geometry/support yields null.",
+    "empty_masks": "Empty/empty IoU and undefined precision/recall are null. Missing outputs and false-positive pixels/frames reported explicitly.",
+    "temporal_domain": "Valid known previous-to-current H, no cut. Synthetic: current GT visible intersect warped previous GT visible and common image support. Derived stills: common transformed original-image support; no pixel labels. Real video: no GT motion, so aligned change is not scored.",
+    "temporal_scores": "XOR/domain fraction and XOR/foreground-union, conditional on both predictions nonempty in domain. Empty prediction pairs excluded from change averages and counted as missing output; eligible/scored counts disclosed.",
+    "geometry_control": "Geometry estimation is intended to be unchanged. Independent replay compares frozen/new geometry and raw bands frame by frame; any mismatch is disclosed rather than assumed zero.",
+    "timing": "Only tracker.process wall time, including visibility; excludes construction, input decode, scoring, validation, overlays, encoding and file writes. Independent sequential method replays; single OpenCV thread; first frames retained. Small-sample P99 is descriptive.",
+    "static_timing": "One cold-start process call per original image and method, no warmup or repeats. The default seven-image timing distribution describes this small image set, not steady-state latency.",
+    "stage_timing": "Tracker-provided stage values are preserved. The total stage includes its children and must not be added to them.",
+    "confidence": "16-bit PNG stores rounded confidence*65535; optional .npy retains float32. Appearance confidence is neither calibrated probability nor compositing alpha."
+  },
+  "assistance": {
+    "static_and_derived": "Each original image cold starts independently, no line hint or GT. Derived sequences start without a hint.",
+    "synthetic_auto": "Same exact generator geometry given to every method on first frame only. No motion, occlusion or cut oracle is supplied.",
+    "known_motion_diagnostic": "Optional separate replay receives exact generator H when valid; still no cut/occlusion oracle. This is additional assistance, not the primary comparison."
+  },
+  "limitations": [
+    "Transformed photographs are controlled derivatives, not independent real footage.",
+    "Synthetic pixel metrics support only the generated scenes, not real-football accuracy or alpha quality.",
+    "Low temporal change is insufficient without coverage, recall and false-positive diagnostics.",
+    "One target per tracker; the benchmark does not establish multi-target production throughput.",
+    "One synthetic case is materialized by the existing generator at a time, then released before replay; large cases still require generator memory.",
+    "Lossless PNG inputs/masks are evidence; encoded videos are lossy previews."
+  ],
+  "source_sha256": {
+    "white_line/__init__.py": "cc7adb894151e8b343a5817e4047942d81959152cc86ca2471e12f1204c578ae",
+    "white_line/baseline.py": "be961eb5f8545849b9cb50a7cf50b2e41c9e7c9415d4191e5f88bb5259a2ed62",
+    "white_line/benchmark.py": "bff22688ad8f7e90c159cc4b92c935d7d6b4a0e6d093df9c92df4a8969d6a472",
+    "white_line/compare.py": "cc2fc812dc2a23462a2f18701ce0404a5e1765121341d1977210689dbdcd65e7",
+    "white_line/evaluate_synthetic.py": "fc5bc455e6c2d0d9c1f423e48670192ef6ce2dc38ab0af417d0545237cef6295",
+    "white_line/evaluate_video.py": "5e86b372b7c7d3a6faa60a16e756deed737116ab9e798d2e064923a66375e53d",
+    "white_line/evaluate_visibility.py": "0211ad471c70442c053f47fc90376d803cbcf0ce26a03e48fc4b50a614dc22fa",
+    "white_line/fixed.py": "2fdbea139aeb85ecb1fa68baefe6df50c3b24ff1d4987653c32403d2463d5a11",
+    "white_line/integration.py": "0f6a4ae6721852728ff497f09607dd026f90813fd0acb23c0126ba4464a476e6",
+    "white_line/local_evidence.py": "3011f5d3b3b2212af441245e9a4cdbfda87d59435e389f548972b139fac66628",
+    "white_line/motion.py": "9b9daf95877681d164687919a7fdb3b6dfe4732f68f560d03bd440cdeb26b1fe",
+    "white_line/observations.py": "c26897ee55965c9c602caf4b12c6b6d2fa59a6fc9426d01b61b5d1d4da5cefcd",
+    "white_line/pixel_temporal.py": "6a47ba1291e511caf985c4172e7f5f592236ec884f00a722c0f18e9f38cf778d",
+    "white_line/profiling.py": "c9ff6ef3019bd86088b818df50f7e4d6bee1472c792059939ea36c20cf6c9d82",
+    "white_line/soft_visibility.py": "2b8d70a3168085ed210fece6478f9e2f508f0b268567f26b4c7e389b7a64489b",
+    "white_line/tracker.py": "56bc1b97fcdbc1c01ce950ca88675457c05af88479009c0b3b6a7f9a67c5c80b",
+    "white_line/weak_visibility_scene.py": "5277a3e14914fc23bd9bb62c874228c2afc5d4e33f088e83d97f07a40e278261",
+    "white_line/legacy/__init__.py": "c22a339f9e788a314a34d7f3a21f7b56862a41ba38fbbca95e8def9968243926",
+    "white_line/legacy/lsd.py": "8c72b2c7f5cdd46b84146d892a9f9212a0104749fbdb7451d6667ca73bce0a96",
+    "white_line/legacy/segment_utils.py": "8205b6649894148659e5cb917608913a254cdb3ecec4c0384d6509b3fe02e43d",
+    "run_visibility_compare.py": "5d9a3d6b2dd8f15896e62f7657839bf51d721b077e29642d033fec09d6be5091",
+    "run_visibility_stress.py": "4822f65539622c15f8f7f81dbd4558fedcf12126a7e1255313d07fc5d950fc2c",
+    "white_line/baselines/stage12/SNAPSHOT.json": "7586b000640e2b113f9c9e403d79044087eaefaecda29213e5d6ee30cfed7f15",
+    "white_line/baselines/stage12/config.json": "128783c629c209cbeb4ada1c5c776d7d6ef1d275b6dac118d867eca077e5531b",
+    "white_line/baselines/soft_v2/SNAPSHOT.json": "55e5d17f12cb1bd73e35a4a50e9919fc0a15a797088565024d71e4c75b37d5f8",
+    "white_line/baselines/soft_v2/config.json": "63842203877f241c3916b92c4f03b1ff96c02e71856e2b021877b2f7119801ae",
+    "render_visibility_focus.py": "4fb35712e29a9c804f33e11c55e26bc48bbfaae14abc7231082de21bb4ea757f"
+  },
+  "paths": {
+    "html": "E:\\dev\\virtualAds\\white_line_segmentation\\outputs\\visibility_weak_1080p_v3_release\\index.html",
+    "report": "E:\\dev\\virtualAds\\white_line_segmentation\\outputs\\visibility_weak_1080p_v3_release\\report.json",
+    "frames_csv": "E:\\dev\\virtualAds\\white_line_segmentation\\outputs\\visibility_weak_1080p_v3_release\\frames.csv"
+  }
+}

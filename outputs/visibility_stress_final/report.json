@@ -1,0 +1,44 @@
+{
+  "description": "Controlled injected measurement jitter, not real-football or end-to-end timing.",
+  "shape": [
+    384,
+    512
+  ],
+  "frames": 60,
+  "fps": 30,
+  "seed": 20261024,
+  "perturbation": {
+    "center_amplitude_px": 1.6,
+    "angle_amplitude_deg": 0.22,
+    "width_amplitude_px": 2.3
+  },
+  "truth_raster_aligned_xor_over_union_mean": 0.04553110780503505,
+  "known_motion_for_fusion": true,
+  "no_oracle_occlusion": true,
+  "methods": {
+    "frozen_hard": {
+      "iou_mean": 0.875817853512186,
+      "recall_mean": 0.9077891391868493,
+      "precision_mean": 0.9662442699958494,
+      "aligned_xor_over_union_mean": 0.2282556542575503,
+      "pixel_ms_mean": 0.6919716640065113,
+      "pixel_ms_p95": 0.8603849943028762
+    },
+    "soft_spatial": {
+      "iou_mean": 0.9937182968443821,
+      "recall_mean": 0.9973436314829276,
+      "precision_mean": 0.9963555164574712,
+      "aligned_xor_over_union_mean": 0.05157892251122327,
+      "pixel_ms_mean": 1.7430299999735628,
+      "pixel_ms_p95": 1.935129988123662
+    },
+    "soft_temporal": {
+      "iou_mean": 0.9838378519677131,
+      "recall_mean": 0.9973436314829276,
+      "precision_mean": 0.9864223921885437,
+      "aligned_xor_over_union_mean": 0.048870253283281526,
+      "pixel_ms_mean": 2.2165283327922225,
+      "pixel_ms_p95": 2.698399988003075
+    }
+  }
+}
