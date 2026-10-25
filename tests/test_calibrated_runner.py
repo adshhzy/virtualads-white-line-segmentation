@@ -79,7 +79,9 @@ class CalibratedRunnerTests(unittest.TestCase):
             root = Path(folder)
             path, payload, image = self._manifest(root)
             _, rows = load_manifest(path)
-            self.assertEqual(rows[0]["resolved_image_path"], root / "image.png")
+            # Windows CI TEMP can use RUNNER~1 while the loader returns the
+            # canonical long path; compare canonical paths on both sides.
+            self.assertEqual(rows[0]["resolved_image_path"], (root / "image.png").resolve())
             changed = image.copy()
             changed[1, 2] = 255
             _write_image(root / "image.png", changed)
