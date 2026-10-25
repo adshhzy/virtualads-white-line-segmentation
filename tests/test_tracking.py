@@ -4,7 +4,10 @@ These checks establish implementation behavior, not football-video accuracy or
 real-time throughput. No legacy ADV-LSD workload is needed for these tests.
 """
 
+import json
+from pathlib import Path
 import unittest
+from unittest.mock import patch
 
 import cv2
 import numpy as np
@@ -43,6 +46,42 @@ class TrackingTests(unittest.TestCase):
 
     def tracker(self, **kwargs):
         return TemporalLineTracker(detector=NoDetection(), **kwargs)
+
+    def test_background_mode_defaults_to_v3_spatial_and_robust_is_opt_in(self):
+        default = self.tracker()
+        robust = self.tracker(visibility_background_mode="robust_weak")
+        self.assertEqual(default.visibility_background_mode, "v3")
+        self.assertEqual(default.visibility_estimator.background_mode, "v3")
+        self.assertEqual(robust.visibility_estimator.background_mode, "robust_weak")
+        self.assertEqual(default.pixel_history_ms, 90.)
+        self.assertEqual(robust.pixel_history_ms, 90.)
+        self.assertEqual(default.pixel_off_threshold, .42)
+        self.assertEqual(robust.pixel_off_threshold, .42)
+
+    def test_background_mode_preserves_custom_estimator_and_legacy_visibility(self):
+        custom = object()
+        tracker = self.tracker(visibility_estimator=custom,
+                               visibility_background_mode="robust_weak")
+        self.assertIs(tracker.visibility_estimator, custom)
+        with patch("white_line.soft_visibility.SoftVisibilityEstimator",
+                   side_effect=AssertionError("Legacy visibility must not construct a soft estimator")):
+            legacy = self.tracker(visibility_mode="legacy", visibility_background_mode="robust_weak")
+        self.assertIsNone(legacy.visibility_estimator)
+        for mode in ("adaptive", "legacy", "", None):
+            with self.subTest(mode=mode), self.assertRaisesRegex(ValueError, "visibility_background_mode"):
+                self.tracker(visibility_background_mode=mode, visibility_estimator=custom)
+
+    def test_visibility_configs_only_opt_in_to_different_spatial_backgrounds(self):
+        root = Path(__file__).resolve().parents[1]
+        configs = [json.loads((root / "configs" / filename).read_text(encoding="utf-8"))
+                   for filename in ("visibility_soft.json", "visibility_robust_weak.json")]
+        self.assertEqual(configs[0]["tracker"]["visibility_background_mode"], "v3")
+        self.assertEqual(configs[1]["tracker"]["visibility_background_mode"], "robust_weak")
+        for config in configs:
+            tracker = self.tracker(**config["tracker"])
+            self.assertEqual(tracker.visibility_estimator.background_mode,
+                             config["tracker"].pop("visibility_background_mode"))
+        self.assertEqual(configs[0], configs[1])
 
     def test_external_pan_and_zoom_follow_current_coordinates(self):
         tracker = self.tracker()

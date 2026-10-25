@@ -279,6 +279,68 @@ class PixelTemporalTests(unittest.TestCase):
                                            np.float32(.58), atol=1e-7, rtol=0)
                 self.assertTrue(np.all(result.visible_mask[30, x:x + 2] == 255))
 
+    def test_half_pixel_weak_edges_are_independent_of_coordinate_parity(self):
+        # Nearest-neighbour tie rounding can drop both samples of an odd-column
+        # one-pixel line, yet duplicate an even-column line under the same warp.
+        for x in (70, 71):
+            with self.subTest(x=x):
+                tracker, estimator, _ = self.make_tracker()
+                estimator.confidence[30:34, x] = .9
+                tracker.process(frame(), 0, 0., initial_geometry=geometry())
+                estimator.confidence[:] = 0
+                estimator.confidence[30:34, x:x + 2] = .5
+                motion = np.array([[1., 0., .5], [0., 1., 0.], [0., 0., 1.]])
+                result = tracker.process(frame(), 1, 33., motion_h=motion)
+                self.assertTrue(np.all(result.visible_mask[30:34, x:x + 2] == 255))
+                self.assertEqual(np.count_nonzero(result.visible_mask), 8)
+                self.assertEqual(result.visibility_diagnostics['fractional_history_pixels'], 8)
+
+    def test_less_than_half_visible_coverage_cannot_expand_weak_edges(self):
+        tracker, estimator, _ = self.make_tracker()
+        estimator.confidence[30:34, 71] = .9
+        tracker.process(frame(), 0, 0., initial_geometry=geometry())
+        estimator.confidence[:] = 0
+        estimator.confidence[30:34, 71:73] = .5
+        motion = np.array([[1., 0., .25], [0., 1., 0.], [0., 0., 1.]])
+        result = tracker.process(frame(), 1, 33., motion_h=motion)
+        self.assertTrue(result.visible_mask[30:34, 71].all())
+        self.assertFalse(result.visible_mask[30:34, 72].any())
+        self.assertEqual(np.count_nonzero(result.visible_mask), 4)
+
+    def test_diagonal_corner_preserves_nearest_support_below_half_coverage(self):
+        tracker, estimator, _ = self.make_tracker()
+        estimator.confidence[30, 71] = .9
+        tracker.process(frame(), 0, 0., initial_geometry=geometry())
+        estimator.confidence[:] = 0
+        estimator.confidence[30:32, 71:73] = .5
+        # The nearest sample at (30,71) still selects the old paint pixel,
+        # while its bilinear contribution is only (1-.40625)^2 ~= .353.
+        # Requiring >=.5 everywhere would erode this diagonal corner. The
+        # other three pixels have neither nearest nor half-footprint support.
+        motion = np.array([[1., 0., .4], [0., 1., .4], [0., 0., 1.]])
+        result = tracker.process(frame(), 1, 33., motion_h=motion)
+        self.assertEqual(result.visible_mask[30, 71], 255)
+        self.assertEqual(np.count_nonzero(result.visible_mask), 1)
+        self.assertEqual(result.visibility_diagnostics['history_pixels'], 1)
+        self.assertEqual(result.visibility_diagnostics['fractional_history_pixels'], 1)
+
+    def test_half_pixel_weak_age_is_not_diluted_by_zero_neighbors(self):
+        from white_line.pixel_temporal import fuse_confidence
+        shape = (4, 5)
+        current = np.zeros(shape, np.float32)
+        current[1:3, 2:4] = .5
+        evidence = ControlledEvidence(current, np.full(shape, 255, np.uint8),
+                                      current > 0, {})
+        previous = np.zeros(shape, np.float32)
+        previous[1:3, 2] = .9
+        mask = np.where(previous > 0, 255, 0).astype(np.uint8)
+        age = np.where(previous > 0, 80., 0.).astype(np.float32)
+        motion = np.array([[1., 0., .5], [0., 1., 0.], [0., 0., 1.]])
+        _, result, details, _ = fuse_confidence(evidence, previous_confidence=previous,
+            previous_mask=mask, previous_weak_age=age, motion_h=motion, dt_ms=33.)
+        self.assertFalse(result.any())
+        self.assertEqual(details['weak_expired_pixels'], 4)
+
     def test_search_support_outside_fitted_geometry_is_preserved(self):
         tracker, estimator, _ = self.make_tracker()
         outside = (40, 80)  # Fitted half-width is six pixels around x=70.
@@ -642,6 +704,96 @@ class PixelTemporalTests(unittest.TestCase):
             result = tracker.process(frame(), offset + 2, (offset + 2) * 33., motion_h=np.eye(3))
             self.assertFalse(tracker._pixel_pending.observations.any())
             self.assertEqual(bool(result.visible_mask[MARKER].all()), offset <= 3)
+
+    def test_mature_weak_line_survives_repeated_subpixel_round_trips(self):
+        tracker, estimator, _ = self.make_tracker()
+        self.set_structured_weak_marker(estimator)
+        estimator.confidence[:] = 0
+        estimator.structural_support[:] = 0
+        estimator.confidence[30:34, 71] = .5
+        estimator.structural_support[30:34, 71] = 1.
+        for index in range(3):
+            result = tracker.process(frame(), index, index * 33.,
+                                     initial_geometry=geometry() if index == 0 else None,
+                                     motion_h=None if index == 0 else np.eye(3))
+        self.assertEqual(np.count_nonzero(result.visible_mask), 4)
+        for index in range(3, 15):
+            half_shift = index % 2 == 1
+            width = 2 if half_shift else 1
+            estimator.confidence[:] = 0
+            estimator.structural_support[:] = 0
+            estimator.confidence[30:34, 71:71 + width] = .5
+            estimator.structural_support[30:34, 71:71 + width] = 1.
+            motion = np.array([[1., 0., .5 if half_shift else -.5],
+                               [0., 1., 0.], [0., 0., 1.]])
+            result = tracker.process(frame(), index, index * 33., motion_h=motion)
+            self.assertEqual(np.count_nonzero(result.visible_mask), 4 * width)
+            self.assertTrue(np.all(tracker._pixel_pending.observations[30:34, 71:71 + width] == 3))
+            self.assertFalse(tracker._pixel_weak_age.any())
+
+    def test_mature_weak_confirmation_tolerates_small_renewed_evidence_dips(self):
+        for varying_field in ('structure', 'score'):
+            with self.subTest(varying_field=varying_field):
+                tracker, estimator, _ = self.make_tracker()
+                self.set_structured_weak_marker(estimator)
+                for index in range(15):
+                    if index >= 3:
+                        if varying_field == 'structure':
+                            estimator.structural_support[MARKER] = .59 if index % 2 else .61
+                        else:
+                            estimator.confidence[MARKER] = .41 if index % 2 else .5
+                    result = tracker.process(frame(), index, index * 33.,
+                        initial_geometry=geometry() if index == 0 else None,
+                        motion_h=None if index == 0 else np.eye(3))
+                    self.assertEqual(bool(result.visible_mask[MARKER].all()), index >= 2)
+                    if tracker._pixel_pending.lapse_ms is not None:
+                        self.assertTrue(np.all(tracker._pixel_pending.lapse_ms[MARKER] <= 33.))
+
+    def test_mature_evidence_dip_expires_without_new_strong_structure(self):
+        for varying_field in ('structure', 'score'):
+            with self.subTest(varying_field=varying_field):
+                tracker, estimator, _ = self.make_tracker()
+                self.set_structured_weak_marker(estimator)
+                for index in range(3):
+                    tracker.process(frame(), index, index * 33.,
+                        initial_geometry=geometry() if index == 0 else None,
+                        motion_h=None if index == 0 else np.eye(3))
+                if varying_field == 'structure':
+                    estimator.structural_support[MARKER] = .59
+                else:
+                    estimator.confidence[MARKER] = .41
+                for offset in range(1, 8):
+                    result = tracker.process(frame(), offset + 2, (offset + 2) * 33.,
+                                             motion_h=np.eye(3))
+                    self.assertEqual(bool(result.visible_mask[MARKER].all()), offset <= 3)
+                self.assertFalse(tracker._pixel_pending.observations.any())
+                self.assertIsNone(tracker._pixel_pending.lapse_ms)
+
+    def test_occlusion_clears_lapse_before_subpixel_pending_interpolation(self):
+        tracker, estimator, _ = self.make_tracker()
+        self.set_structured_weak_marker(estimator)
+        for index in range(3):
+            tracker.process(frame(), index, index * 33.,
+                initial_geometry=geometry() if index == 0 else None,
+                motion_h=None if index == 0 else np.eye(3))
+        estimator.structural_support[MARKER] = .59
+        occlusion = np.zeros(SHAPE, np.uint8)
+        occlusion[30:34, 70:72] = 255
+        tracker.process(frame(), 3, 99., motion_h=np.eye(3), occlusion_mask=occlusion)
+        prior = tracker._pixel_pending
+        self.assertFalse(prior.observations[occlusion != 0].any())
+        self.assertFalse(prior.age_ms[occlusion != 0].any())
+        self.assertFalse(prior.lapse_ms[occlusion != 0].any())
+        np.testing.assert_array_equal(prior.lapse_ms[30:34, 72], 33.)
+        saved_lapse = prior.lapse_ms.copy()
+        motion = np.array([[1., 0., .5], [0., 1., 0.], [0., 0., 1.]])
+        result = tracker.process(frame(), 4, 132., motion_h=motion)
+        self.assertTrue(result.visible_mask[30:34, 72].all())
+        # This sample contains half a surviving pixel and half an occluded
+        # pixel. Occluded lapse must contribute zero to its normalized age.
+        np.testing.assert_array_equal(tracker._pixel_pending.lapse_ms[30:34, 72], 66.)
+        np.testing.assert_array_equal(prior.lapse_ms, saved_lapse)
+        self.assertFalse(np.shares_memory(tracker._pixel_pending.lapse_ms, prior.lapse_ms))
 
     def test_zero_current_score_clears_confirmed_pixels_even_if_eligible_is_true(self):
         tracker, estimator, _ = self.make_tracker()

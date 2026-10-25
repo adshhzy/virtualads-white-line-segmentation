@@ -53,7 +53,7 @@ class TemporalLineTracker:
                  visibility_mode="soft", visibility_estimator=None,
                  pixel_history_ms=90., pixel_on_threshold=.58, pixel_off_threshold=.42,
                  pixel_max_weak_ms=100., pixel_pending_confirm_ms=60.,
-                 pixel_pending_min_motion_quality=.65):
+                 pixel_pending_min_motion_quality=.65, visibility_background_mode="v3"):
         if detector is None:
             from .fixed import FixedDetector
             detector = FixedDetector()
@@ -61,6 +61,8 @@ class TemporalLineTracker:
         self.observer = observer if observer is not None else LocalLineObserver()
         if visibility_mode not in ("soft", "legacy", "soft_spatial"):
             raise ValueError("visibility_mode must be soft, legacy or soft_spatial")
+        if visibility_background_mode not in ("v3", "robust_weak"):
+            raise ValueError("visibility_background_mode must be v3 or robust_weak")
         if (not math.isfinite(pixel_history_ms) or pixel_history_ms <= 0
                 or not math.isfinite(pixel_max_weak_ms) or pixel_max_weak_ms <= 0
                 or not math.isfinite(pixel_pending_confirm_ms) or pixel_pending_confirm_ms <= 0
@@ -69,8 +71,11 @@ class TemporalLineTracker:
             raise ValueError("Pixel history and hysteresis thresholds are invalid")
         if visibility_estimator is None and visibility_mode != "legacy":
             from .soft_visibility import SoftVisibilityEstimator
-            visibility_estimator = SoftVisibilityEstimator()
+            visibility_estimator = SoftVisibilityEstimator(background_mode=visibility_background_mode)
         self.visibility_mode = visibility_mode
+        # Selects the built-in spatial estimator only; an injected estimator
+        # keeps its own configuration and the legacy visibility path is intact.
+        self.visibility_background_mode = visibility_background_mode
         self.visibility_estimator = visibility_estimator
         self.pixel_history_ms = float(pixel_history_ms)
         self.pixel_on_threshold = float(pixel_on_threshold)
@@ -455,6 +460,8 @@ class TemporalLineTracker:
                         if pending is not None:
                             pending.age_ms[pixel_occlusion != 0] = 0
                             pending.observations[pixel_occlusion != 0] = 0
+                            if pending.lapse_ms is not None:
+                                pending.lapse_ms[pixel_occlusion != 0] = 0
                     if self.visibility_mode == "soft":
                         # Local fusion arrays are fresh and only copied into the
                         # public full-frame result, so private history needs no

@@ -2,18 +2,19 @@
 
 本仓库于 2026-10-25 将 `virtualAds/white_line_segmentation` 子项目整理为独立仓库。整理前没有可供迁移的原生 Git 提交历史；本次根据现存原始附件、冻结快照和当前源码分阶段导入。提交日期表示这次导入发生的时间，冻结清单和历史报告中的日期表示原实验或快照的时间，两者不应混用。
 
-## 四个阶段
+## 版本节点
 
 | 标签 | 保留内容 | main 中的对应路径 |
 |---|---|---|
 | `baseline-original` | 用户提供的原始检测和集成代码、七张 ROI 及来源记录 | `white_line/legacy/`、`data/source/`、`data/samples/`、`docs/provenance.json` |
 | `baseline-stage12` | 修复版检测、性能拆分、运动补偿和时序跟踪；窄几何条带硬裁剪的可见 mask | `white_line/baselines/stage12/` |
 | `baseline-soft-v2` | 扩展搜索区、几何软约束、稳健背景估计和运动对齐像素融合；弱线恢复前的版本 | `white_line/baselines/soft_v2/` |
-| `weak-line-v3` | 当前弱线结构支持、门槛校准、跨帧弱证据确认，以及对应测试和报告 | `white_line/`、`tests/`、`configs/visibility_soft.json` |
+| `weak-line-v3` | 弱线结构支持、门槛校准、跨帧弱证据确认，以及对应测试和报告；标签保持原提交 | `white_line/baselines/weak_v3/`，来源提交见 `SNAPSHOT.json` |
+| `continuity-v4` | 默认时序修复与可选弱线背景增强、六方法对照和回归测试 | `white_line/`、`tests/`、`configs/visibility_soft.json`、`configs/visibility_robust_weak.json` |
 
-这些标签标记本次整理时导入各阶段内容的提交，不还原不存在的逐步开发提交。历史标签保留原始代码和冻结包在 main 中的同名路径，不将历史代码重写到主 `white_line/` 实现中。main 同时保存全部必要基线，做版本对比无需切换标签。包内 `__version__` 不是上述实验阶段标签。
+前四个标签标记最初整理时导入各阶段内容的提交，不还原不存在的逐步开发提交。`continuity-v4` 及后续提交记录独立仓库建立后的实际改动。早期历史标签保留原始代码和冻结包，不将历史代码重写到主 `white_line/` 实现中；`weak-line-v3` 标签可直接检出当时完整主实现。main 同时保存全部必要基线，做版本对比无需切换标签。包内 `__version__` 不是上述实验阶段标签。
 
-原始附件由 `docs/provenance.json` 记录 SHA256；两个冻结包各自包含 `SNAPSHOT.json` 和配置。保留文件字节和换行形式，避免来源校验失效。历史版本的已知缺陷也保留，修正只进入当前实现。
+原始附件由 `docs/provenance.json` 记录 SHA256；三个冻结包各自包含 `SNAPSHOT.json` 和配置。weak_v3 还记录来源 Git 标签和提交。保留文件字节和换行形式，避免来源校验失效。历史版本的已知缺陷也保留，修正只进入当前实现。
 
 ## 使用冻结版本
 
@@ -23,15 +24,18 @@
 from white_line.baseline import BaselineDetector as OriginalDetector
 from white_line.baselines.stage12.tracker import TemporalLineTracker as HardBandTracker
 from white_line.baselines.soft_v2.tracker import TemporalLineTracker as SoftV2Tracker
+from white_line.baselines.weak_v3.tracker import TemporalLineTracker as WeakV3Tracker
 from white_line.tracker import TemporalLineTracker as CurrentTracker
 
 original = OriginalDetector()  # 原始检测器的 OpenCV 形状兼容包装
 hard = HardBandTracker()
 soft_v2 = SoftV2Tracker()
+weak_v3 = WeakV3Tracker()
 current = CurrentTracker()
+robust_weak = CurrentTracker(visibility_background_mode="robust_weak")
 ```
 
-`OriginalDetector.detect()` 输出原始几何线带，不与 tracker 的 `visible_mask` 混为同一语义。冻结 tracker 可供统一评估入口导入；冻结目录中的历史 CLI 含有当时的相对目录约定，不直接运行那些 CLI。main 的 `run_compare.py` 比较原始和修复检测器，`run_visibility_compare.py` 比较 hard、soft_v2、当前空间判定和当前时序判定。
+`OriginalDetector.detect()` 输出原始几何线带，不与 tracker 的 `visible_mask` 混为同一语义。冻结 tracker 可供统一评估入口导入；冻结目录中的历史 CLI 含有当时的相对目录约定，不直接运行那些 CLI。main 的 `run_compare.py` 比较原始和修复检测器，`run_visibility_compare.py` 同场比较 hard、soft_v2、weak_v3、默认时序修复、默认空间消融和可选弱线增强。
 
 下面在仓库根目录执行。`python` 表示已激活的虚拟环境解释器；也可显式替换为 Windows 的 `.\.venv\Scripts\python.exe` 或 Linux/macOS 的 `.venv/bin/python`：
 
@@ -44,15 +48,15 @@ python run_visibility_stress.py --output outputs/stress_reproduced --frames 60
 python run_weak_holdout.py --output outputs/weak_holdout_reproduced
 ```
 
-评估输出使用新的目录；不要覆盖随仓库保留的历史证据。七张实拍 ROI 没有人工像素标注，其派生连续帧不能代替真实直播验收。合成真值、抖动指标和耗时边界见[当前改进说明](WEAK_LINE_RECOVERY.md)及[上一版说明](VISIBILITY_SOFT_TEMPORAL.md)。不同机器或依赖版本的时间、数值结果可能不同；`requirements-baseline.txt` 记录原测量环境，并非跨平台锁文件。
+评估输出使用新的目录；不要覆盖随仓库保留的历史证据。七张实拍 ROI 没有人工像素标注，其派生连续帧不能代替真实直播验收。合成真值、抖动指标和耗时边界见[当前改进说明](CONTINUITY_V4.md)及[v3 说明](WEAK_LINE_RECOVERY.md)。不同机器或依赖版本的时间、数值结果可能不同；`requirements-baseline.txt` 记录原测量环境，并非跨平台锁文件。
 
 ## 保留与重建的评测资料
 
-本地开发输出累计约 8.8 GB。本次只纳入约 85 MB 的精选历史与当前评测资料，包括文档和 HTML 报告需要的关联文件、图像/回放、最终汇总报告及测试日志。原始七图、压缩包、源码、配置和必要历史基线完整保留。
+本地完整开发输出为数 GB。仓库只纳入精选历史与当前评测资料，包括文档和 HTML 报告需要的关联文件、图像/回放、最终汇总报告及测试日志；当前文件数、总大小和逐文件 SHA256 以 [repository_artifacts.json](repository_artifacts.json) 为准。原始七图、压缩包、源码、配置和必要历史基线完整保留。
 
 未展示的派生逐帧图像、置信度数组和部分中间试验缓存没有全部纳入 Git。一些 JSON 中记录的逐帧或缓存路径仍指向当时完整运行的产物；这些字段保留原记录，不能据此假定克隆后每个缓存文件均存在。需要完整逐帧证据时，用上述命令在新目录重建。HTML 报告应在克隆后本地打开；GitHub 文件页本身不执行 HTML。
 
-本次整理不修改算法，不将历史输出包装成新的验证结果。源码和对应结果的限制以各阶段文档为准。
+最初的仓库导入不修改算法；v4 开始记录导入后的实际改进及新评估，不将历史输出包装成新的验证结果。源码和对应结果的限制以各阶段文档为准。
 
 ## 持续集成
 

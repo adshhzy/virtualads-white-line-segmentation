@@ -5,6 +5,9 @@ or alpha. Geometry bounds a finite search neighbourhood but does not clip the
 output to the narrow predicted band. Caller-supplied occlusion masks use nonzero
 for excluded pixels, including background samples and interpolation footprints.
 Weak paint needs current positive contrast and image-supported line structure.
+The default background mode preserves weak-line-v3 pixel evidence exactly.
+The opt-in robust_weak mode smooths weak background evidence and keeps the
+post-cap soft geometry penalty; its real-photo stability is not uniformly better.
 The score maps its actual acceptance threshold to .58 explicitly. It never
 fills a dark/occluded hole just because the neighbouring line is continuous.
 """
@@ -58,7 +61,10 @@ class SoftVisibilityEstimator:
                  min_background_samples=4, min_contrast=8., noise_gain=2.,
                  weak_contrast_ratio=.6, weak_min_contrast=4.2,
                  max_noise_threshold=24., structure_weak_cap=7.,
-                 structure_contrast_ratio=.45):
+                 structure_contrast_ratio=.45, background_mode="v3"):
+        if background_mode not in ("v3", "robust_weak"):
+            raise ValueError('background_mode must be v3 or robust_weak')
+        self.background_mode = background_mode
         positive = (search_margin_px, max_search_margin_px, background_step_px,
                     background_guard_px, min_contrast, noise_gain, weak_min_contrast,
                     max_noise_threshold, structure_weak_cap)
@@ -146,7 +152,7 @@ class SoftVisibilityEstimator:
         empty = np.zeros(shape, np.uint8)
         margin = min(self.max_search_margin_px,
                      self.search_margin_px + self.uncertainty_gain * uncertainty_px)
-        diagnostics = dict(score_is_calibrated_probability=False,
+        diagnostics = dict(background_mode=self.background_mode, score_is_calibrated_probability=False,
                            semantics='current_local_appearance_not_semantic_segmentation',
                            search_margin_px=float(margin), search_pixels=0,
                            background_valid_fraction=0., eligible_fraction=0.,
@@ -296,11 +302,30 @@ class SoftVisibilityEstimator:
         # All samples are observed pixels, never synthetic closing/filling.
         along_offsets_structure = np.array([-6., -4., -2., 2., 4., 6.], np.float32)
         along_points = active_points[:, None, :] + along_offsets_structure[None, :, None] * direction
-        projected = active_points - ((active_points - line.p0) @ normal)[:, None] * normal
-        side_radius = local_half[active] + margin + self.background_guard_px
-        side_radii = side_radius[:, None] + np.array([0., 2., 4.])
-        side_points = (projected[:, None, None, :] + np.array([-1., 1.])[None, :, None, None]
-                       * side_radii[:, None, :, None] * normal)
+        dense_count = 0
+        unresolved = np.empty(0, np.intp)
+        strong_context = np.zeros(active.size, bool)
+        if self.background_mode == "v3":
+            projected = active_points - ((active_points - line.p0) @ normal)[:, None] * normal
+            side_radius = local_half[active] + margin + self.background_guard_px
+            side_radii = side_radius[:, None] + np.array([0., 2., 4.])
+            side_points = (projected[:, None, None, :] + np.array([-1., 1.])[None, :, None, None]
+                           * side_radii[:, None, :, None] * normal)
+        else:
+            # Background sides depend on along-line position, not on each candidate
+            # pixel's transverse position. Sample them once at <=2px spacing and
+            # robustly combine a 3x3 neighbourhood on each side. This avoids repeated
+            # sampling across the line width and suppresses isolated background
+            # texture without smoothing a short broad bright patch into distant turf.
+            dense_count = max(8, int(np.ceil(line.length / 2.)) + 1) if active.size else 0
+            dense_fraction = np.linspace(0., 1., dense_count)
+            dense_centers = line.p0 + dense_fraction[:, None] * (line.p1 - line.p0)
+            side_radii = (line.widths_at(dense_centers)[:, None] * .5 + margin
+                          + self.background_guard_px + np.array([0., 2., 4.]))
+            side_points = (dense_centers[:, None, None, None, :]
+                           + np.array([-1., 1.])[None, :, None, None, None]
+                           * side_radii[:, None, None, :, None] * normal
+                           + np.array([-2., 0., 2.])[None, None, :, None, None] * direction)
 
         def sample_points(sample_points):
             result = np.empty(sample_points.shape[:-1], np.float32)
@@ -323,11 +348,64 @@ class SoftVisibilityEstimator:
             return result, observed
 
         along_values, along_observed = sample_points(along_points)
-        side_shape = side_points.shape[:-1]
-        side_values, side_observed = sample_points(side_points.reshape(-1, 6, 2))
-        side_values, side_observed = side_values.reshape(side_shape), side_observed.reshape(side_shape)
-        side_values, side_counts = _masked_median_three(side_values, side_observed)
-        side_observed = side_counts >= 2
+        if self.background_mode == "v3":
+            side_shape = side_points.shape[:-1]
+            side_values, side_observed = sample_points(side_points.reshape(-1, 6, 2))
+            side_values, side_observed = side_values.reshape(side_shape), side_observed.reshape(side_shape)
+            side_values, side_counts = _masked_median_three(side_values, side_observed)
+            side_observed = side_counts >= 2
+        else:
+            side_values, side_observed = sample_points(side_points.reshape(-1, 9, 2))
+            side_values, side_counts = _masked_median(side_values, side_observed)
+            side_values, side_observed = side_values.reshape(-1, 2), (side_counts >= 4).reshape(-1, 2)
+            dense_index = np.clip(along[active] * ((dense_count - 1) / line.length), 0, dense_count - 1)
+            dense_lower = np.floor(dense_index).astype(np.intp)
+            dense_upper = np.minimum(dense_lower + 1, dense_count - 1)
+            dense_weight = (dense_index - dense_lower)[:, None]
+            side_valid_here = side_observed[dense_lower] & side_observed[dense_upper]
+            side_valid_here |= (dense_weight < 1e-7) & side_observed[dense_lower]
+            side_lower, side_upper = side_values[dense_lower], side_values[dense_upper]
+            side_values = side_lower * (1. - dense_weight) + side_upper * dense_weight
+            # Interpolating a sharp turf/highlight boundary downwards can fabricate
+            # positive contrast at the boundary of a broad illuminated patch. Keep
+            # the observed upper envelope across a strong side-background edge.
+            observed_edge = (side_observed[dense_lower] & side_observed[dense_upper]
+                             & (np.abs(side_upper - side_lower) > self.min_contrast))
+            side_values = np.where(observed_edge,
+                                   np.maximum(side_lower, side_upper), side_values)
+            side_observed = side_valid_here
+            # A two-pixel profile grid can straddle an explicit occlusion edge even
+            # when this candidate's own transverse samples are unoccluded. Resolve
+            # only those unknown cases at the exact current position; never borrow
+            # an observed value across a missing/occluded profile.
+            # Strong paint and its partially covered edge pixels keep the original
+            # exact transverse check. Only weak contexts use background smoothing,
+            # preventing strong paint neighbours from creating a faint outer halo.
+            context_contrast = np.sum(np.where(along_observed,
+                np.maximum(along_values - local_background[active, None], 0.), 0.), axis=1)
+            context_contrast /= np.maximum(along_observed.sum(axis=1), 1)
+            # Blend continuously: weak context uses dense medians; context at twice
+            # the strong gate uses exact samples. Smoothstep avoids a hard method
+            # switch near a single contrast ratio across consecutive frames.
+            transition = np.clip(context_contrast / threshold[active] - 1., 0., 1.)
+            exact_blend = transition * transition * (3. - 2. * transition)
+            strong_context = exact_blend == 1.
+            unresolved = np.flatnonzero(~side_observed.all(axis=1) | (exact_blend > 0.))
+            if unresolved.size:
+                projected = active_points[unresolved] - ((active_points[unresolved] - line.p0) @ normal)[:, None] * normal
+                exact_radius = local_half[active[unresolved]] + margin + self.background_guard_px
+                exact_points = (projected[:, None, None, :]
+                                + np.array([-1., 1.])[None, :, None, None]
+                                * (exact_radius[:, None, None, None] + np.array([0., 2., 4.])[None, None, :, None]) * normal)
+                exact_values, exact_observed = sample_points(exact_points.reshape(-1, 6, 2))
+                exact_values, exact_counts = _masked_median_three(exact_values.reshape(-1, 2, 3), exact_observed.reshape(-1, 2, 3))
+                dense_valid = side_observed[unresolved]
+                exact_valid = exact_counts >= 2
+                mixing = exact_blend[unresolved, None]
+                blended_values = (1. - mixing) * side_values[unresolved] + mixing * exact_values
+                side_values[unresolved] = np.where(dense_valid, blended_values, exact_values)
+                side_observed[unresolved] = ((dense_valid & ((mixing == 0.) | exact_valid))
+                                            | (~dense_valid & exact_valid))
         # Background changes only slowly over six pixels; use the same robust
         # local baseline for symmetry. Do not infer support across a masked gap.
         along_positive = along_observed & (along_values - local_background[active, None]
@@ -364,7 +442,15 @@ class SoftVisibilityEstimator:
         structure_threshold = np.minimum(self.structure_weak_cap,
                                           np.maximum(self.weak_min_contrast,
                                                      self.structure_contrast_ratio * threshold))
-        effective_threshold = np.where(structured, structure_threshold, threshold)
+        if self.background_mode == "v3":
+            effective_threshold = np.where(structured, structure_threshold, threshold)
+        else:
+            # Capping the weak appearance gate must not erase the smooth geometric
+            # penalty already used by the strong gate. Apply it after the cap so
+            # weak off-centre turf receives a modest penalty, while observed paint
+            # can still extend beyond an underestimated geometry band.
+            effective_threshold = np.where(structured,
+                structure_threshold * (1. + .35 * outside_fraction ** 2), threshold)
         effective_threshold *= np.where(interpolate(reliability) < 1, 1.1, 1.)
         # Retain the original configurable weak gate for unsupported evidence;
         # structured weak paint has its own explicit positive-contrast floor.
@@ -405,6 +491,9 @@ class SoftVisibilityEstimator:
             structure_contrast_ratio=self.structure_contrast_ratio,
             structure_weak_cap=self.structure_weak_cap,
             structure_sampled_pixels=int(active.size),
+            dense_side_profile_count=int(dense_count),
+            exact_side_fallback_pixels=int(unresolved.size),
+            strong_context_exact_pixels=int(np.count_nonzero(strong_context)),
             threshold_statistics_domain={
                 'strong': 'all_background_valid_search_pixels',
                 'weak_and_effective': 'background_valid_positive_unoccluded_candidates'},

@@ -1,5 +1,9 @@
 """Behaviour checks for current-pixel evidence, independent of temporal fusion."""
 import unittest
+import json
+from pathlib import Path
+
+import cv2
 
 import numpy as np
 
@@ -27,6 +31,16 @@ class SoftVisibilityTests(unittest.TestCase):
         self.assertTrue(evidence.eligible[60, 85])
         self.assertGreaterEqual(float(evidence.confidence[60, 85]), .58)
         self.assertFalse(evidence.eligible[60, 88])
+
+    def test_weak_gate_cap_retains_continuous_soft_geometry_penalty(self):
+        self.estimator = SoftVisibilityEstimator(background_mode="robust_weak")
+        image = np.full((120, 160, 3), 70, np.uint8)
+        image[:, 74:87] = 76
+        narrow = LineGeometry([80, 0], [80, 119], 4, 4)
+        result = self.estimator.compute(image, narrow)
+        self.assertLess(float(result.confidence[60, 86]), float(result.confidence[60, 80]))
+        self.assertGreaterEqual(float(result.confidence[60, 86]), .58)
+        self.assertEqual(render_band(image.shape, narrow)[60, 86], 0)
 
     def test_one_pixel_geometry_jitter_changes_less_than_old_hard_clip(self):
         image, _ = self.scene()
@@ -133,6 +147,71 @@ class SoftVisibilityTests(unittest.TestCase):
         evidence = estimator.compute(image, geometry)
         self.assertAlmostEqual(float(evidence.confidence[40, 50]), .58, places=6)
         self.assertTrue(evidence.confidence[40, 50] >= .58)
+
+    def test_robust_dense_sides_resist_a_single_background_texture_row(self):
+        self.estimator = SoftVisibilityEstimator(background_mode="robust_weak")
+        image = np.full((120, 160, 3), 70, np.uint8)
+        image[:, 78:83] = 78
+        line = LineGeometry([80, 0], [80, 119], 6, 6)
+        reference = self.estimator.compute(image, line)
+        image[40, 91:96] = 100
+        image[40, 65:70] = 100
+        contaminated = self.estimator.compute(image, line)
+        self.assertAlmostEqual(float(reference.confidence[40, 80]),
+                               float(contaminated.confidence[40, 80]), places=6)
+        self.assertGreaterEqual(float(contaminated.confidence[40, 80]), .58)
+
+    def test_strong_context_keeps_exact_transverse_rejection(self):
+        self.estimator = SoftVisibilityEstimator(background_mode="robust_weak")
+        image = np.full((120, 160, 3), 70, np.uint8)
+        image[:, 78:83] = 150
+        # Even when a dense background median would hide this one bright row,
+        # current transverse evidence remains authoritative on strong paint.
+        image[40, 65:70] = 160
+        image[40, 91:96] = 160
+        line = LineGeometry([80, 0], [80, 119], 6, 6)
+        result = self.estimator.compute(image, line)
+        self.assertLess(float(result.confidence[40, 80]), .58)
+        self.assertGreater(result.diagnostics['strong_context_exact_pixels'], 0)
+
+    def test_short_broad_highlight_is_not_lost_between_background_profiles(self):
+        self.estimator = SoftVisibilityEstimator(background_mode="robust_weak")
+        # A coarse 64-profile background can skip a short highlight on a long
+        # line. Dense side sampling must still see its full transverse width.
+        image = np.full((1080, 160, 3), 70, np.uint8)
+        image[501:517, 60:101] = 110
+        line = LineGeometry([80, 0], [80, 1079], 4, 4)
+        result = self.estimator.compute(image, line)
+        self.assertFalse((result.confidence >= .58).any())
+        self.assertGreaterEqual(result.diagnostics['dense_side_profile_count'], 540)
+
+    def test_unoccluded_bright_paint_border_uses_exact_side_fallback(self):
+        self.estimator = SoftVisibilityEstimator(background_mode="robust_weak")
+        image, line = self.scene(width=6)
+        occlusion = np.zeros(image.shape[:2], np.uint8)
+        occlusion[42:59] = 255
+        image[occlusion != 0] = 250
+        result = self.estimator.compute(image, line, occlusion)
+        self.assertGreaterEqual(float(result.confidence[41, 80]), .58)
+        self.assertGreaterEqual(float(result.confidence[59, 80]), .58)
+        self.assertFalse(result.confidence[occlusion != 0].any())
+        self.assertGreater(result.diagnostics['exact_side_fallback_pixels'], 0)
+
+    def test_invalid_next_side_profile_cannot_raise_an_observed_anchor(self):
+        self.estimator = SoftVisibilityEstimator(background_mode="robust_weak")
+        image = np.full((119, 160, 3), 70, np.uint8)
+        image[:, 78:83] = 78
+        image[40, 78:83] = 95
+        image[40, 65:70] = 100
+        image[40, 91:96] = 100
+        occlusion = np.zeros(image.shape[:2], np.uint8)
+        occlusion[42:59] = 255
+        image[occlusion != 0] = 250
+        line = LineGeometry([80, 0], [80, 118], 6, 6)
+        result = self.estimator.compute(image, line, occlusion)
+        self.assertTrue(result.eligible[40, 80])
+        self.assertGreaterEqual(float(result.confidence[40, 80]), .58)
+        self.assertGreater(float(result.structural_support[40, 80]), 0.)
 
     def test_structured_subthreshold_evidence_remains_available_for_accumulation(self):
         shape = (128, 160)
@@ -263,6 +342,41 @@ class SoftVisibilityTests(unittest.TestCase):
         self.assertFalse(empty.search_mask.any())
         self.assertFalse(empty.eligible.any())
 
+    def test_modes_preserve_dark_holes_occlusion_and_unknown_background(self):
+        for mode in ("v3", "robust_weak"):
+            with self.subTest(mode=mode):
+                self.estimator = SoftVisibilityEstimator(background_mode=mode)
+                self.test_nonzero_occlusion_excludes_current_pixels()
+                self.test_unknown_background_cannot_support_unoccluded_paint()
+                self.test_current_dark_absent_subfloor_or_occluded_pixels_remain_ineligible()
+                self.test_real_bright_segment_endpoint_is_kept_without_filling_dark_hole()
+                self.test_noisy_grass_and_real_holes_are_not_filled_by_geometry()
+                self.test_processing_bounds_preserve_full_frame_evidence()
+                image, line = self.scene()
+                self.assertEqual(self.estimator.compute(image, line).diagnostics['background_mode'], mode)
+                self.assertEqual(self.estimator.compute(image, None).diagnostics['background_mode'], mode)
+
+    def test_default_and_explicit_v3_match_frozen_arrays_on_all_seven_images(self):
+        from white_line.baselines.weak_v3.soft_visibility import SoftVisibilityEstimator as FrozenEstimator
+        from white_line.baselines.weak_v3.tracker import TemporalLineTracker as FrozenTracker
+        root = Path(__file__).resolve().parents[1]
+        samples = json.loads((root / 'data/manifest.json').read_text())['samples']
+        self.assertEqual(len(samples), 7)
+        frozen = FrozenEstimator()
+        candidates = (SoftVisibilityEstimator(), SoftVisibilityEstimator(background_mode="v3"))
+        for sample in samples:
+            image = cv2.imdecode(np.frombuffer((root / sample['image']).read_bytes(), np.uint8), cv2.IMREAD_COLOR)
+            old_line = FrozenTracker().process(image, 0, 0.).geometry
+            line = (None if old_line is None else
+                    LineGeometry(old_line.p0, old_line.p1, old_line.width0, old_line.width1))
+            for uncertainty in (0., 1.5, 5.):
+                with self.subTest(sample=sample['id'], uncertainty=uncertainty):
+                    expected = frozen.compute(image, old_line, uncertainty_px=uncertainty)
+                    for estimator in candidates:
+                        actual = estimator.compute(image, line, uncertainty_px=uncertainty)
+                        for name in ('confidence', 'search_mask', 'eligible', 'structural_support'):
+                            np.testing.assert_array_equal(getattr(actual, name), getattr(expected, name))
+
     def test_invalid_arguments_fail_explicitly(self):
         image, truth = self.scene()
         for uncertainty in [-1, np.inf, np.nan]:
@@ -274,6 +388,9 @@ class SoftVisibilityTests(unittest.TestCase):
             self.estimator.compute(image.astype(float), truth)
         with self.assertRaises(ValueError):
             SoftVisibilityEstimator(min_background_samples=13)
+        for mode in ("legacy", "unknown", None, 1):
+            with self.assertRaises(ValueError):
+                SoftVisibilityEstimator(background_mode=mode)
         for ratio in (0, -1, 1.01, np.inf, np.nan):
             with self.assertRaises(ValueError):
                 SoftVisibilityEstimator(weak_contrast_ratio=ratio)

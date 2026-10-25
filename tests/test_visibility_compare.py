@@ -2,6 +2,7 @@
 
 from contextlib import redirect_stdout
 from io import StringIO
+import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
@@ -9,23 +10,69 @@ import unittest
 from unittest.mock import patch
 
 import numpy as np
+import cv2
 
 from white_line.benchmark import _write_image
 from white_line.evaluate_visibility import (aligned_mask_change, evaluate_visibility, visibility_metrics,
                                           along_line_metrics, _make_tracker, _verify_frozen_snapshot,
-                                          FROZEN_ROOT, FROZEN_SOFT_ROOT, METHODS)
+                                          FROZEN_ROOT, FROZEN_SOFT_ROOT, FROZEN_WEAK_ROOT, METHODS,
+                                          _visibility_source_hashes, _geometry)
 from white_line.observations import LineGeometry
 from white_line.weak_visibility_scene import generate_weak_sequence
 
 
 class VisibilityComparisonTests(unittest.TestCase):
-    def test_frozen_sources_verified_and_four_methods_have_separate_classes(self):
-        for root in (FROZEN_ROOT, FROZEN_SOFT_ROOT):
+    def test_frozen_sources_verified_and_six_methods_have_independent_baselines(self):
+        for root in (FROZEN_ROOT, FROZEN_SOFT_ROOT, FROZEN_WEAK_ROOT):
             self.assertIn("sha256", _verify_frozen_snapshot(root))
-        self.assertEqual(len(METHODS), 4)
+        self.assertEqual(len(METHODS), 6)
         self.assertIn("baselines.stage12", type(_make_tracker("frozen_stage12")).__module__)
         self.assertIn("baselines.soft_v2", type(_make_tracker("frozen_soft_v2")).__module__)
+        self.assertIn("baselines.weak_v3", type(_make_tracker("frozen_weak_v3")).__module__)
         self.assertEqual(type(_make_tracker("new_soft")).__module__, "white_line.tracker")
+        self.assertEqual(len({type(_make_tracker(method)) for method in METHODS}), 4)
+        self.assertEqual(_make_tracker("new_soft").visibility_estimator.background_mode, "v3")
+        self.assertEqual(_make_tracker("new_soft_spatial").visibility_estimator.background_mode, "v3")
+        self.assertEqual(_make_tracker("new_robust").visibility_estimator.background_mode, "robust_weak")
+        geometry = _geometry(dict(p0=[1, 0], p1=[1, 10], width0=2, width1=2), "frozen_weak_v3")
+        self.assertEqual(type(geometry).__module__, "white_line.baselines.weak_v3.observations")
+
+    def test_frozen_v3_has_source_identity_and_matches_seven_release_masks_exactly(self):
+        snapshot = _verify_frozen_snapshot(FROZEN_WEAK_ROOT)
+        self.assertEqual(snapshot["source_git_tag"], "weak-line-v3")
+        self.assertEqual(snapshot["source_git_commit"], "a878b69182c8a82303a67b3a1b42d23668edbe31")
+        root = Path(__file__).resolve().parents[1]
+        review = root / "outputs/visibility_weak_v3_release/review"
+        records = json.loads((review / "review.json").read_text(encoding="utf-8"))["images"]
+        self.assertEqual(len(records), 7)
+        previous_threads = cv2.getNumThreads()
+        cv2.setNumThreads(1)
+        try:
+            for record in records:
+                with self.subTest(image=record["source_name"]):
+                    image = cv2.imdecode(np.frombuffer((review / record["copies"]["image"]).read_bytes(), np.uint8), cv2.IMREAD_COLOR)
+                    expected = cv2.imdecode(np.frombuffer((review / record["copies"]["new_soft"]).read_bytes(), np.uint8), cv2.IMREAD_GRAYSCALE)
+                    cv2.setRNGSeed(20261024)
+                    actual = _make_tracker("frozen_weak_v3").process(image, record["frame_id"], 0.).visible_mask
+                    np.testing.assert_array_equal(actual, expected)
+                    for method in ("new_soft", "new_soft_spatial"):
+                        cv2.setRNGSeed(20261024)
+                        default = _make_tracker(method).process(image, record["frame_id"], 0.).visible_mask
+                        np.testing.assert_array_equal(default, expected)
+        finally:
+            cv2.setNumThreads(previous_threads)
+
+    def test_source_hashes_cover_baseline_implementations_and_all_evaluation_entrypoints(self):
+        hashes = _visibility_source_hashes()
+        for root in (FROZEN_ROOT, FROZEN_SOFT_ROOT, FROZEN_WEAK_ROOT):
+            for relative in ("SNAPSHOT.json", "config.json", "tracker.py", "soft_visibility.py", "pixel_temporal.py"):
+                if (root / relative).is_file():
+                    key = (root / relative).relative_to(Path(__file__).resolve().parents[1]).as_posix()
+                    self.assertEqual(len(hashes[key]), 64)
+        for path in ("run_visibility_compare.py", "run_visibility_stress.py", "run_weak_holdout.py", "render_visibility_focus.py"):
+            self.assertEqual(len(hashes[path]), 64)
+        for path in (Path(__file__).resolve().parents[1] / "configs").rglob("*.json"):
+            self.assertEqual(len(hashes[path.relative_to(Path(__file__).resolve().parents[1]).as_posix()]), 64)
 
     def test_along_line_true_holes_reset_missed_runs(self):
         geometry = LineGeometry([8, 0], [8, 15], 3, 3)
@@ -128,6 +175,10 @@ class VisibilityComparisonTests(unittest.TestCase):
                     self.assertEqual(summary["along_line"]["gt_along_coverage_fraction"]["count"], 0)
                 self.assertEqual(tuple(run["summary"]), METHODS)
             self.assertTrue((root / "output" / "index.html").is_file())
+            self.assertEqual(report["frozen_weak_v3_baseline"]["source_git_tag"], "weak-line-v3")
+            self.assertEqual(report["settings"]["method_order"], list(METHODS))
+            for run in report["runs"].values():
+                self.assertEqual(set(run["methods"]), set(METHODS))
             for path in ("white_line/soft_visibility.py", "white_line/pixel_temporal.py",
                          "white_line/tracker.py", "white_line/evaluate_visibility.py",
                          "run_visibility_compare.py", "run_visibility_stress.py"):

@@ -6,17 +6,21 @@ football feed. Thresholds are not fitted by this script.
 """
 from pathlib import Path
 import argparse
-import hashlib
 import json
+from time import perf_counter_ns
 
 import cv2
 import numpy as np
 
 from white_line.observations import LineGeometry
-from white_line.local_evidence import LocalLineObserver
+from white_line.baselines.stage12.local_evidence import LocalLineObserver
 from white_line.soft_visibility import SoftVisibilityEstimator
 from white_line.baselines.soft_v2.soft_visibility import SoftVisibilityEstimator as OldEstimator
 from white_line.baselines.soft_v2.observations import LineGeometry as OldGeometry
+from white_line.baselines.weak_v3.soft_visibility import SoftVisibilityEstimator as WeakV3Estimator
+from white_line.baselines.weak_v3.observations import LineGeometry as WeakV3Geometry
+from white_line.evaluate_visibility import (FROZEN_ROOT, FROZEN_SOFT_ROOT, FROZEN_WEAK_ROOT,
+    _verify_frozen_snapshot, _visibility_source_hashes, _statistics)
 
 
 def scene(seed, contrast, noise, orientation, absent=False):
@@ -56,21 +60,21 @@ def scene(seed, contrast, noise, orientation, absent=False):
     return image, truth, hole & ~occlusion, speck & ~occlusion, occlusion.astype(np.uint8), measured
 
 
-def main():
+def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output', type=Path, required=True)
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     out = args.output.resolve()
     if out.exists() and any(out.iterdir()):
         raise FileExistsError('Use a new or empty output directory')
     out.mkdir(parents=True, exist_ok=True)
-    root = Path(__file__).resolve().parent
-    sources = ['run_weak_holdout.py', 'white_line/soft_visibility.py', 'white_line/local_evidence.py',
-               'white_line/observations.py', 'white_line/baselines/soft_v2/SNAPSHOT.json',
-               'white_line/baselines/soft_v2/soft_visibility.py']
-    source_hashes = {p: hashlib.sha256((root / p).read_bytes()).hexdigest() for p in sources}
+    snapshots = {name: _verify_frozen_snapshot(root) for name, root in (
+        ('frozen_stage12', FROZEN_ROOT), ('frozen_soft_v2', FROZEN_SOFT_ROOT), ('frozen_weak_v3', FROZEN_WEAK_ROOT))}
+    source_hashes = _visibility_source_hashes()
     cv2.setNumThreads(1)
-    methods = {'hard_stage12': LocalLineObserver(), 'soft_v2': OldEstimator(), 'revised_spatial': SoftVisibilityEstimator()}
+    methods = {'frozen_stage12': LocalLineObserver(), 'frozen_soft_v2': OldEstimator(),
+               'frozen_weak_v3': WeakV3Estimator(), 'new_soft_spatial': SoftVisibilityEstimator(),
+               'new_robust_spatial': SoftVisibilityEstimator(background_mode='robust_weak')}
     rows = []
     for seed in (918173, 918181):
         for orientation in ('vertical', 'diagonal'):
@@ -78,16 +82,20 @@ def main():
                 for contrast in (0., 6., 9., 15., 25.):
                     image, truth, hole, speck, occ, geom = scene(seed, contrast, noise, orientation, absent=contrast == 0)
                     for name, method in methods.items():
-                        if name == 'hard_stage12':
+                        started = perf_counter_ns()
+                        if name == 'frozen_stage12':
                             mask = method.visible_mask(image, geom, occ) != 0
                         else:
-                            line = OldGeometry(geom.p0, geom.p1, geom.width0, geom.width1) if name == 'soft_v2' else geom
+                            geometry_class = (OldGeometry if name == 'frozen_soft_v2' else
+                                              WeakV3Geometry if name == 'frozen_weak_v3' else LineGeometry)
+                            line = geometry_class(geom.p0, geom.p1, geom.width0, geom.width1)
                             mask = method.compute(image, line, occ).confidence >= .58
+                        elapsed_ms = (perf_counter_ns() - started) / 1e6
                         tp = int(np.count_nonzero(mask & truth))
                         fp = int(np.count_nonzero(mask & ~truth))
                         fn = int(np.count_nonzero(~mask & truth))
                         rows.append(dict(seed=seed, orientation=orientation, noise=noise, contrast=contrast,
-                                         method=name, tp=tp, fp=fp, fn=fn, truth_pixels=int(truth.sum()),
+                                         method=name, pixel_stage_ms=elapsed_ms, tp=tp, fp=fp, fn=fn, truth_pixels=int(truth.sum()),
                                          hole_fp=int(np.count_nonzero(mask & hole)), hole_pixels=int(hole.sum()),
                                          distractor_fp=int(np.count_nonzero(mask & speck)),
                                          occlusion_fp=int(np.count_nonzero(mask & (occ != 0)))))
@@ -99,10 +107,15 @@ def main():
             sums = {key: sum(r[key] for r in selected) for key in ('tp', 'fp', 'fn', 'truth_pixels', 'hole_fp', 'hole_pixels', 'distractor_fp', 'occlusion_fp')}
             summaries[name][str(contrast)] = dict(**sums, recall=sums['tp'] / sums['truth_pixels'] if sums['truth_pixels'] else None,
                 precision=sums['tp'] / (sums['tp'] + sums['fp']) if sums['tp'] + sums['fp'] else None,
-                hole_false_fraction=sums['hole_fp'] / sums['hole_pixels'])
-    if source_hashes != {p: hashlib.sha256((root / p).read_bytes()).hexdigest() for p in sources}:
+                hole_false_fraction=sums['hole_fp'] / sums['hole_pixels'],
+                pixel_stage_ms=_statistics([r['pixel_stage_ms'] for r in selected]))
+    if source_hashes != _visibility_source_hashes():
         raise RuntimeError('Source changed during evaluation; rerun in a new directory')
+    for root in (FROZEN_ROOT, FROZEN_SOFT_ROOT, FROZEN_WEAK_ROOT):
+        _verify_frozen_snapshot(root)
     report = dict(description=__doc__, trials=len(rows) // len(methods), methods=summaries, rows=rows,
+                  frozen_baselines=snapshots,
+                  timing='Pixel estimator only, single OpenCV thread; no temporal tracking in this independent-frame holdout.',
                   source_sha256=source_hashes)
     (out / 'report.json').write_text(json.dumps(report, indent=2), encoding='utf-8')
     print(json.dumps(summaries))

@@ -32,9 +32,10 @@ from .weak_visibility_scene import generate_weak_sequence
 from .observations import LineGeometry
 
 
-METHODS = ("frozen_stage12", "frozen_soft_v2", "new_soft", "new_soft_spatial")
+METHODS = ("frozen_stage12", "frozen_soft_v2", "frozen_weak_v3", "new_soft", "new_soft_spatial", "new_robust")
 FROZEN_ROOT = PROJECT_ROOT / "white_line" / "baselines" / "stage12"
 FROZEN_SOFT_ROOT = PROJECT_ROOT / "white_line" / "baselines" / "soft_v2"
+FROZEN_WEAK_ROOT = PROJECT_ROOT / "white_line" / "baselines" / "weak_v3"
 
 
 def _jsonable(value):
@@ -88,9 +89,18 @@ def _visibility_source_hashes():
         "white_line/baselines/stage12/config.json",
         "white_line/baselines/soft_v2/SNAPSHOT.json", "white_line/baselines/soft_v2/config.json",
         "white_line/weak_visibility_scene.py", "render_visibility_focus.py",
+        "run_weak_holdout.py", "compare_visibility_runs.py",
     )
     for relative in required:
         hashes[relative] = _sha256((PROJECT_ROOT / relative).read_bytes())
+    for path in sorted((PROJECT_ROOT / "configs").rglob("*.json")):
+        hashes[path.relative_to(PROJECT_ROOT).as_posix()] = _sha256(path.read_bytes())
+    # Hash the actual frozen implementation, not only its manifest, at both
+    # ends of the run. This catches any snapshot modification during a replay.
+    for root in (FROZEN_ROOT, FROZEN_SOFT_ROOT, FROZEN_WEAK_ROOT):
+        for path in sorted(root.rglob("*")):
+            if path.is_file() and path.suffix in (".py", ".json"):
+                hashes[path.relative_to(PROJECT_ROOT).as_posix()] = _sha256(path.read_bytes())
     return hashes
 
 
@@ -101,7 +111,12 @@ def _make_tracker(method):
     if method == "frozen_soft_v2":
         from .baselines.soft_v2.tracker import TemporalLineTracker
         return TemporalLineTracker()
+    if method == "frozen_weak_v3":
+        from .baselines.weak_v3.tracker import TemporalLineTracker
+        return TemporalLineTracker()
     from .tracker import TemporalLineTracker
+    if method == "new_robust":
+        return TemporalLineTracker(visibility_background_mode="robust_weak")
     mode = {"new_soft": "soft", "new_soft_spatial": "soft_spatial"}[method]
     return TemporalLineTracker(visibility_mode=mode)
 
@@ -110,7 +125,9 @@ def _geometry(value, frozen=False):
     if value is None:
         return None
     geometry_class = LineGeometry
-    if frozen == "frozen_soft_v2":
+    if frozen == "frozen_weak_v3":
+        from .baselines.weak_v3.observations import LineGeometry as geometry_class
+    elif frozen == "frozen_soft_v2":
         from .baselines.soft_v2.observations import LineGeometry as geometry_class
     elif frozen:
         from .baselines.stage12.observations import LineGeometry as geometry_class
@@ -452,7 +469,8 @@ def _replay_dataset(output, dataset, method, seed, known_motion=False, save_conf
     metadata = {"class": type(tracker).__module__ + "." + type(tracker).__qualname__,
                 "constructor_defaults": {name: _jsonable(item.default) for name, item in inspect.signature(type(tracker)).parameters.items()
                                          if item.default is not inspect.Parameter.empty},
-                "requested_visibility_mode": {"frozen_stage12": "frozen_hard", "frozen_soft_v2": "frozen_soft_v2", "new_soft": "soft", "new_soft_spatial": "soft_spatial"}[method],
+                "requested_visibility_mode": {"frozen_stage12": "frozen_hard", "frozen_soft_v2": "frozen_soft_v2", "frozen_weak_v3": "frozen_weak_v3", "new_soft": "soft", "new_soft_spatial": "soft_spatial", "new_robust": "soft"}[method],
+                "requested_background_mode": "robust_weak" if method == "new_robust" else ("v3" if method.startswith("new_") else "frozen"),
                 "frames_jsonl": (directory / "frames.jsonl").as_posix()}
     return rows, records, metadata
 
@@ -544,12 +562,22 @@ def _comparison_frame(output, dataset, records, index):
     top = [_panel(original, dataset["name"], f"frame {source['frame_id']} | original")]
     truth = (_read_png(output / source["visible_truth"]) if source["visible_truth"] else np.zeros(original.shape[:2], np.uint8))
     bottom = [_panel(truth, "Visible ground truth" if dataset["has_gt"] else "NO PIXEL GROUND TRUTH", "Raw PNG masks are authoritative; MP4 is a preview")]
-    for method in METHODS:
+    masks = {}
+    for method in ("frozen_weak_v3", "new_soft", "new_robust"):
         record = records[method][index]
         overlay = _read_png(output / record["paths"]["overlay"])
-        mask = _read_png(output / record["paths"]["visible_mask"])
+        masks[method] = _read_png(output / record["paths"]["visible_mask"])
         top.append(_panel(overlay, method, f"{record['status']} | {record['latency_ms']:.2f} ms"))
+    added = (masks["new_robust"] != 0) & (masks["frozen_weak_v3"] == 0)
+    removed = (masks["new_robust"] == 0) & (masks["frozen_weak_v3"] != 0)
+    difference = np.zeros_like(original)
+    difference[(masks["new_robust"] != 0) & (masks["frozen_weak_v3"] != 0)] = (180, 180, 180)
+    difference[added], difference[removed] = (40, 220, 40), (220, 40, 220)
+    for method in ("frozen_stage12", "frozen_soft_v2"):
+        record = records[method][index]
+        mask = _read_png(output / record["paths"]["visible_mask"])
         bottom.append(_panel(mask, method + " / raw visible", f"{record['output_visible_pixels']} px | outside band {record['visible_outside_geometry_pixels']}"))
+    bottom.append(_panel(difference, "Optional robust minus weak-line-v3", f"green +{added.sum()} | magenta -{removed.sum()} | not GT"))
     return np.concatenate([np.concatenate(top, axis=1), np.concatenate(bottom, axis=1)], axis=0)
 
 
@@ -560,10 +588,11 @@ def _html_report(output, report, previews):
     lines = ['<!doctype html><html lang="zh"><meta charset="utf-8"><title>Visibility comparison</title>',
              '<style>body{font:15px system-ui;margin:24px;color:#17212b}table{border-collapse:collapse;width:100%}th,td{border:1px solid #ccd3da;padding:8px;vertical-align:top}img{max-width:100%;height:auto}details{margin:18px 0}small{color:#52606d}code{background:#eef2f5}video{max-width:100%}</style>',
              '<h1>白线可见像素对比</h1><p>红色：可见像素预测；青色轮廓：诊断几何线带。soft confidence 是外观置信分数，并非校准概率或合成 alpha。</p>',
+             '<p>主对比上排：原图 / 冻结 weak-line-v3 / 当前默认 new_soft / 可选弱线增强 new_robust。默认使用 v3 空间分割并改进时序；new_robust 额外启用 robust_weak 背景估计。下排：GT（如有）/ stage12 / soft-v2 / 可选增强相对 v3 的像素差异（绿=新增、紫=移除、灰=共有，不代表正确与错误）。默认仅空间版本 new_soft_spatial 及全部方法的原始 mask、逐帧数据均保留。</p>',
              '<p>原始图片、静态图片派生序列和实拍视频没有像素 GT，不报告准确率。受控 synthetic 标签只评价该生成场景。空输出不计为零抖动；必须同时阅读覆盖率、漏输出与假阳性。</p>',
              '<p>沿线指标：有 GT 时每 1 像素纵向截面至少恢复 50% 真白线才算覆盖，真实缺损和遮挡会切断漏检段；无 GT 时只描述几何走廊中是否有输出，缺口可能是真实缺损，不能当作准确度。</p>',
              '<p>' + link('report.json', '完整 JSON 报告') + ' · ' + link('frames.csv', '逐帧 CSV') + '</p>',
-             '<table><tr><th>序列 / 方法</th><th>耗时 P50 / P95 / P99 ms</th><th>输出覆盖</th><th>有效/可评分时序对</th><th>仅 synthetic 的微 IoU / P / R</th><th>沿线覆盖 / 最长缺口均值 px</th></tr>']
+             '<table><tr><th>序列 / 方法</th><th>耗时 P50 / P95 / P99 ms</th><th>输出覆盖</th><th>可评分/有效时序对</th><th>运动对齐 XOR / union 均值</th><th>仅 synthetic 的微 IoU / P / R</th><th>沿线覆盖 / 最长缺口均值 px</th></tr>']
     for run_name, run in report["runs"].items():
         for method, summary in run["summary"].items():
             latency = summary["latency_ms"]
@@ -576,9 +605,11 @@ def _html_report(output, report, previews):
             along = "—" if coverage is None else f'{coverage:.1%} / {gap:.1f}'
             if gt is None:
                 along += "（输出描述）"
+            jitter = summary["aligned_xor_over_union"]["mean"]
+            jitter_text = "—" if jitter is None else f"{jitter:.4f}"
             lines.append(f'<tr><td>{html.escape(run_name)}<br>{method}</td><td>{latency["p50"]:.2f} / {latency["p95"]:.2f} / {latency["p99"]:.2f}</td>'
                          f'<td>{summary["output_nonempty_frames"]}/{summary["frames"]}</td><td>{summary["aligned_scored_pairs"]}/{summary["aligned_eligible_pairs"]}; '
-                         f'缺输出 {summary["aligned_pairs_with_missing_output"]}</td><td>{quality}</td><td>{along}</td></tr>')
+                         f'缺输出 {summary["aligned_pairs_with_missing_output"]}</td><td>{jitter_text}</td><td>{quality}</td><td>{along}</td></tr>')
     lines.append('</table>')
     for preview in previews:
         lines.append(f'<details open><summary>{html.escape(preview["title"])}</summary>')
@@ -626,15 +657,17 @@ def evaluate_visibility(output_path, *, input_path=None, suites=("static", "synt
             raise ValueError("Output directory must not contain the video input")
     frozen = _verify_frozen_snapshot()
     frozen_soft = _verify_frozen_snapshot(FROZEN_SOFT_ROOT)
+    frozen_weak = _verify_frozen_snapshot(FROZEN_WEAK_ROOT)
     initial_hashes = _visibility_source_hashes()
     output.mkdir(parents=True, exist_ok=True)
     previous_threads = cv2.getNumThreads()
     cv2.setNumThreads(1)
-    report = {"schema": "white_line_visibility_comparison_v2", "created_at_utc": datetime.now(timezone.utc).isoformat(),
+    report = {"schema": "white_line_visibility_comparison_v3", "created_at_utc": datetime.now(timezone.utc).isoformat(),
               "settings": {"suites": list(suites), "cases": list(cases), "frames": frames, "width": width, "height": height,
                            "fps": fps, "seed": seed, "opencv_threads": 1, "method_order": list(METHODS),
                            "known_motion_diagnostic": known_motion_diagnostic, "save_float32_confidence": save_confidence},
-              "frozen_baseline": frozen, "frozen_soft_v2_baseline": frozen_soft, "runs": {}, "datasets": {},
+              "frozen_baseline": frozen, "frozen_soft_v2_baseline": frozen_soft,
+              "frozen_weak_v3_baseline": frozen_weak, "runs": {}, "datasets": {},
               "environment": {"python": platform.python_version(), "opencv": cv2.__version__, "numpy": np.__version__,
                               "platform": platform.platform()},
               "metric_definitions": {
@@ -722,6 +755,7 @@ def evaluate_visibility(output_path, *, input_path=None, suites=("static", "synt
         raise RuntimeError("Source changed during evaluation; partial results must not be used: " + ", ".join(changed))
     _verify_frozen_snapshot()
     _verify_frozen_snapshot(FROZEN_SOFT_ROOT)
+    _verify_frozen_snapshot(FROZEN_WEAK_ROOT)
     report["source_sha256"] = initial_hashes
     report["paths"] = {"html": str(output / "index.html"), "report": str(output / "report.json"), "frames_csv": str(output / "frames.csv")}
     _write_json(output / "report.json", report)

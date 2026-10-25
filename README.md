@@ -15,19 +15,19 @@ py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe run_compare.py --repeats 3 --warmup 1 --profile-repeats 1 --output outputs/compare_fresh
 ```
 
-Linux/macOS 可用 `python3 -m venv .venv` 创建环境，并将上述 Python 路径换成 `.venv/bin/python`。`run_compare.py` 对比原始 ADV、修复 ADV 和修复 STD；当前可见像素与两份冻结 tracker 的对比用 `run_visibility_compare.py`，详见[版本和复现说明](docs/REPOSITORY_HISTORY.md)。每次评估应指定新的输出目录。
+Linux/macOS 可用 `python3 -m venv .venv` 创建环境，并将上述 Python 路径换成 `.venv/bin/python`。`run_compare.py` 对比原始 ADV、修复 ADV 和修复 STD；当前可见像素与三份冻结 tracker 的对比用 `run_visibility_compare.py`，详见[版本和复现说明](docs/REPOSITORY_HISTORY.md)。每次评估应指定新的输出目录。
 
 默认样本、配置和测试数据来自本仓库；评测应在源码 checkout 中使用 editable 安装。单独安装 wheel 不包含根目录脚本、样本和文档。中文展示脚本需要可用的中文字体；Windows 默认使用微软雅黑，其他系统请通过 `--font` 指定本机字体文件。GitHub 上的 HTML 文件是报告源码，克隆后用浏览器打开本地文件查看。
 
-仓库保留原始附件、两份完整冻结源码及精选历史/当前报告；大体积派生帧和置信度缓存不全部纳入 Git。历史版本的导入方式、标签含义和产物边界见[仓库历史](docs/REPOSITORY_HISTORY.md)。
+仓库保留原始附件、三份完整冻结源码及精选历史/当前报告；大体积派生帧和置信度缓存不全部纳入 Git。历史版本的导入方式、标签含义和产物边界见[仓库历史](docs/REPOSITORY_HISTORY.md)。
 
 ## 当前实现
 
-**当前默认 tracker 使用扩展搜索区、几何软约束、局部线结构支持和运动对齐的像素融合。** 本轮修正弱线接纳过严的问题：实际亮度门槛直接对应进入分数；沿线与两侧图像证据支持弱线接纳；连续可靠证据可在至少 3 次观察、60 ms 后确认此前未显示的弱线。当前结构持续可续证，否则回到最多 100 ms 的弱证据滞回；暗处及已知遮挡立即清除。评分不是语义概率或合成 alpha。
+**当前默认 tracker 保留 weak-line-v3 的空间判定，改进运动对齐后的时序支持。** 默认背景模式为 `visibility_background_mode="v3"`，仍使用扩展搜索区和几何软约束。时序修复补偿半像素采样缺口、归一化有效历史年龄，并为成熟弱证据提供有时限的迟滞；当前暗处、未知背景、无测量和显式遮挡仍清除输出。评分不是语义概率或合成 alpha。
 
-本轮接口、算法和实测见 [弱线恢复说明](docs/WEAK_LINE_RECOVERY.md)、[七图四列与局部对照](outputs/visibility_weak_v3_release/review/index.html) 和 [连续帧完整报告](outputs/visibility_weak_v3_release/index.html)。132 项测试通过。断裂有部分恢复，但六组有效派生序列相对上版抖动三组改善、三组回退，尚不能称为全面稳定。最早 hard 和上版 soft 分别冻结在 `white_line/baselines/stage12/`、`white_line/baselines/soft_v2/`，附源文件 SHA256。
+可选的 `visibility_background_mode="robust_weak"` 使用稳健密集侧背景、强弱上下文的连续混合和弱门槛后的几何软约束，面向弱线恢复。它在部分场景会增加抖动，因此没有设为默认。两种模式的实现、收益和回退见 [v4 对照说明](docs/CONTINUITY_V4.md)、[七图与局部对照](outputs/continuity_v4/main/review/index.html) 和 [连续帧报告](outputs/continuity_v4/main/index.html)。原始代码、stage12、soft_v2 和 weak_v3 都独立保留；`weak-line-v3` 标签不变，冻结源码位于 `white_line/baselines/weak_v3/`，附 SHA256 和来源提交。
 
-`visible_mask` 可以超出窄 `geometry_band`；后者仅供几何诊断，调用方不应再用它裁剪输出。`visibility_mode="soft_spatial"` 可关闭像素时序，`visibility_mode="legacy"` 可使用旧像素路径；正式性能对比使用完整冻结版本。配置为 `configs/visibility_soft.json`。上轮实现与历史结果保留在 [VISIBILITY_SOFT_TEMPORAL.md](docs/VISIBILITY_SOFT_TEMPORAL.md)。
+`visible_mask` 可以超出窄 `geometry_band`；后者仅供几何诊断，调用方不应再用它裁剪输出。`visibility_mode="soft_spatial"` 可关闭像素时序，`visibility_mode="legacy"` 是历史硬条带路径，与新背景参数 `"v3"` 不同。默认配置为 `configs/visibility_soft.json`，可选弱线增强配置为 `configs/visibility_robust_weak.json`。历史 v3 实现和原始结果保留在 [WEAK_LINE_RECOVERY.md](docs/WEAK_LINE_RECOVERY.md)，更早的软约束实现在 [VISIBILITY_SOFT_TEMPORAL.md](docs/VISIBILITY_SOFT_TEMPORAL.md)。
 
 此前两个阶段的实现与实测结果见 [docs/IMPLEMENTATION_STAGE12.md](docs/IMPLEMENTATION_STAGE12.md)。本项目使用 CPU OpenCV；尚未加入学习模型、GPU 推理、语义遮挡或合成 alpha。合成序列验证不等于真实直播验收。
 
