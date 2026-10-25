@@ -1,0 +1,754 @@
+{
+  "schema_version": "calibrated-roi-v1",
+  "dataset": "WorldCup2014-test-selected",
+  "world_coordinates": "centred 105 x 68 normalized metre chart; x length, y width, z=0",
+  "target_ids": [
+    "center_midline",
+    "left_penalty_front",
+    "right_penalty_front"
+  ],
+  "segments_world": [
+    [
+      [
+        0.0,
+        -9.18918918918919,
+        0.0
+      ],
+      [
+        0.0,
+        9.189189189189193,
+        0.0
+      ]
+    ],
+    [
+      [
+        -36.065217391304344,
+        -7.351351351351351,
+        0.0
+      ],
+      [
+        -36.065217391304344,
+        7.351351351351354,
+        0.0
+      ]
+    ],
+    [
+      [
+        36.065217391304344,
+        -7.351351351351351,
+        0.0
+      ],
+      [
+        36.065217391304344,
+        7.351351351351354,
+        0.0
+      ]
+    ]
+  ],
+  "source_template": {
+    "size_yards": [
+      115.0,
+      74.0
+    ],
+    "physical_size_metres": [
+      105.156,
+      67.6656
+    ],
+    "yard_to_metre": 0.9144,
+    "origin": "top-left corner",
+    "original_homography_direction": "image_pixels_to_yard_template",
+    "template_to_normalized_world": [
+      [
+        0.9130434782608695,
+        0.0,
+        -52.5
+      ],
+      [
+        0.0,
+        0.918918918918919,
+        -34.0
+      ],
+      [
+        0.0,
+        0.0,
+        1.0
+      ]
+    ],
+    "target_segments_template_yards": [
+      [
+        [
+          57.5,
+          27.0
+        ],
+        [
+          57.5,
+          47.0
+        ]
+      ],
+      [
+        [
+          18.0,
+          29.0
+        ],
+        [
+          18.0,
+          45.0
+        ]
+      ],
+      [
+        [
+          97.0,
+          29.0
+        ],
+        [
+          97.0,
+          45.0
+        ]
+      ]
+    ],
+    "conversion": "world_to_image = inverse(template_to_normalized_world @ original_image_to_template)",
+    "normalization_note": "105 x 68 is an explicit anisotropic coordinate normalization; both H and target endpoints use it. It is not a yard-to-metre conversion.",
+    "target_definition": "circle radius 10 yd; penalty front 18 yd, penalty spot 12 yd; arc intersection +/-sqrt(10^2-(18-12)^2)=8 yd"
+  },
+  "source_url": "https://nhoma.github.io/data/soccer_data.tar.gz",
+  "calibration_kind": "published_ground_plane_homography_annotation",
+  "camera_intrinsics_extrinsics_available": false,
+  "pixel_segmentation_ground_truth_available": false,
+  "redistribution": "Original broadcast images are local download cache, not bundled repository assets; consult upstream terms for other uses.",
+  "frames": [
+    {
+      "image_path": "../../outputs/datasets/wc14/11.jpg",
+      "image_size": [
+        1280,
+        720
+      ],
+      "image_sha256": "edda585736334113b51f9e4539a0d846261725b6b0fc1d48ced59116816d38af",
+      "world_to_image": [
+        [
+          32.133045343030695,
+          -5.039384436588319,
+          411.16805264733523
+        ],
+        [
+          -0.5095587837588095,
+          1.1634259494603207,
+          386.12232300685383
+        ],
+        [
+          0.0003139259981002707,
+          -0.012088472601115846,
+          1.0
+        ]
+      ],
+      "original_image_to_template": [
+        [
+          0.19299958,
+          0.64107042,
+          -18.758459
+        ],
+        [
+          0.025873543,
+          1.4114427,
+          -357.35398
+        ],
+        [
+          0.0001664311,
+          0.011111307,
+          1.0
+        ]
+      ],
+      "original_homography_sha256": "f1235d574c494a71a622a2b5a848e45e5e83369042ae8fd6aa61d5593a175acb",
+      "original_homography_path": "../../outputs/datasets/wc14/11.homographyMatrix",
+      "scene_id": "wc14_test_011",
+      "frame_id": 11,
+      "source_frame_id": "11",
+      "timestamp_ms": 0.0,
+      "calibration_source": "published_annotation_not_estimated_by_this_project",
+      "source_url": "https://nhoma.github.io/data/soccer_data.tar.gz",
+      "archive_image_member": "raw/test/11.jpg",
+      "archive_homography_member": "raw/test/11.homographyMatrix"
+    },
+    {
+      "image_path": "../../outputs/datasets/wc14/23.jpg",
+      "image_size": [
+        1280,
+        720
+      ],
+      "image_sha256": "5f1662fa80a47bf6e496e5354e6fc5f9dc256b5b396b68aa5a0bf7c19b87c800",
+      "world_to_image": [
+        [
+          50.581251797812264,
+          -7.482290663050256,
+          687.4983760493225
+        ],
+        [
+          0.2534525209049622,
+          3.383214022843332,
+          410.65284806037715
+        ],
+        [
+          -0.00013754229146574487,
+          -0.01120880059478107,
+          1.0
+        ]
+      ],
+      "original_image_to_template": [
+        [
+          0.049762746,
+          0.18733887,
+          23.327042
+        ],
+        [
+          -0.0024573392,
+          0.44018633,
+          -92.545774
+        ],
+        [
+          -1.3729709e-05,
+          0.0032826983,
+          1.0
+        ]
+      ],
+      "original_homography_sha256": "9978dc10e18e5bc67ae7071c4087a764850e46214c50392e87968293c5681933",
+      "original_homography_path": "../../outputs/datasets/wc14/23.homographyMatrix",
+      "scene_id": "wc14_test_023",
+      "frame_id": 23,
+      "source_frame_id": "23",
+      "timestamp_ms": 0.0,
+      "calibration_source": "published_annotation_not_estimated_by_this_project",
+      "source_url": "https://nhoma.github.io/data/soccer_data.tar.gz",
+      "archive_image_member": "raw/test/23.jpg",
+      "archive_homography_member": "raw/test/23.homographyMatrix"
+    },
+    {
+      "image_path": "../../outputs/datasets/wc14/68.jpg",
+      "image_size": [
+        1280,
+        720
+      ],
+      "image_sha256": "d3ed8fa6bfb35379620aebf6e2f2ab3a59a909ed9ab4ef5d5e2e87c670e35c2e",
+      "world_to_image": [
+        [
+          45.57717369844694,
+          -10.36322784707335,
+          833.2604050846817
+        ],
+        [
+          0.48255603422974724,
+          2.6245816109387947,
+          510.3278854818927
+        ],
+        [
+          -0.00028435582858652055,
+          -0.012851091749071893,
+          1.0
+        ]
+      ],
+      "original_image_to_template": [
+        [
+          0.078186479,
+          0.26857406,
+          -8.1992845
+        ],
+        [
+          -0.0071006052,
+          0.57483563,
+          -162.59598
+        ],
+        [
+          -4.3772876e-05,
+          0.0047235961,
+          1.0
+        ]
+      ],
+      "original_homography_sha256": "0006c311fa059bc1740cd766b289ab62d0deb08a645313ab010bd61b0a58d216",
+      "original_homography_path": "../../outputs/datasets/wc14/68.homographyMatrix",
+      "scene_id": "wc14_test_068",
+      "frame_id": 68,
+      "source_frame_id": "68",
+      "timestamp_ms": 0.0,
+      "calibration_source": "published_annotation_not_estimated_by_this_project",
+      "source_url": "https://nhoma.github.io/data/soccer_data.tar.gz",
+      "archive_image_member": "raw/test/68.jpg",
+      "archive_homography_member": "raw/test/68.homographyMatrix"
+    },
+    {
+      "image_path": "../../outputs/datasets/wc14/110.jpg",
+      "image_size": [
+        1280,
+        720
+      ],
+      "image_sha256": "97fd2f34a61b8e5794b2811fa47b269868c1aa05bd1fdb2457774293744f4127",
+      "world_to_image": [
+        [
+          40.25398221157352,
+          -6.1760366270536835,
+          620.9696375689676
+        ],
+        [
+          -0.02406271729506847,
+          3.695302388661778,
+          332.1782188215794
+        ],
+        [
+          5.8466970827588844e-05,
+          -0.010194818594754195,
+          1.0
+        ]
+      ],
+      "original_image_to_template": [
+        [
+          0.052206144,
+          0.15751361,
+          25.467188
+        ],
+        [
+          0.00032572706,
+          0.39661014,
+          -61.03093
+        ],
+        [
+          1.9691455e-07,
+          0.0027591882,
+          1.0
+        ]
+      ],
+      "original_homography_sha256": "6d0d489a47d573390b85c1c3863106bfb2d570ce9a1d77f9d7eaa8a686007047",
+      "original_homography_path": "../../outputs/datasets/wc14/110.homographyMatrix",
+      "scene_id": "wc14_test_110",
+      "frame_id": 110,
+      "source_frame_id": "110",
+      "timestamp_ms": 0.0,
+      "calibration_source": "published_annotation_not_estimated_by_this_project",
+      "source_url": "https://nhoma.github.io/data/soccer_data.tar.gz",
+      "archive_image_member": "raw/test/110.jpg",
+      "archive_homography_member": "raw/test/110.homographyMatrix"
+    },
+    {
+      "image_path": "../../outputs/datasets/wc14/16.jpg",
+      "image_size": [
+        1280,
+        720
+      ],
+      "image_sha256": "0ae054055d1bddc3b90973dd42c25c8138b651d363c1862dca7430d43487ec64",
+      "world_to_image": [
+        [
+          44.541088922080164,
+          -26.938022430080686,
+          2110.5243060173034
+        ],
+        [
+          1.764936015843751,
+          1.5189343360854983,
+          610.3425257828743
+        ],
+        [
+          -0.0012104409958448377,
+          -0.012040066412817735,
+          1.0
+        ]
+      ],
+      "original_image_to_template": [
+        [
+          0.074617647,
+          0.29847059,
+          -129.29286
+        ],
+        [
+          -0.0298862,
+          0.62761021,
+          -184.62034
+        ],
+        [
+          -0.00016850309,
+          0.0049382822,
+          1.0
+        ]
+      ],
+      "original_homography_sha256": "91099a8ddfd84952ed6ec938fc49b6d4b7d09bca3aec342f63cfebe6de9b5b7f",
+      "original_homography_path": "../../outputs/datasets/wc14/16.homographyMatrix",
+      "scene_id": "wc14_test_016",
+      "frame_id": 16,
+      "source_frame_id": "16",
+      "timestamp_ms": 0.0,
+      "calibration_source": "published_annotation_not_estimated_by_this_project",
+      "source_url": "https://nhoma.github.io/data/soccer_data.tar.gz",
+      "archive_image_member": "raw/test/16.jpg",
+      "archive_homography_member": "raw/test/16.homographyMatrix"
+    },
+    {
+      "image_path": "../../outputs/datasets/wc14/56.jpg",
+      "image_size": [
+        1280,
+        720
+      ],
+      "image_sha256": "a78ef7950b235655e03636d6440afc88a8de9727d124f74948fa49d4b1ebce99",
+      "world_to_image": [
+        [
+          31.522515148361222,
+          -26.630807921568646,
+          1834.1247756821542
+        ],
+        [
+          1.3240979546602019,
+          2.007640635783962,
+          404.1977482725105
+        ],
+        [
+          -0.004873612008810971,
+          -0.014229088280447982,
+          1.0
+        ]
+      ],
+      "original_image_to_template": [
+        [
+          0.080947871,
+          0.34335984,
+          -103.05397
+        ],
+        [
+          -0.039774951,
+          0.66393714,
+          -76.881107
+        ],
+        [
+          -9.1897091e-05,
+          0.0058684778,
+          1.0
+        ]
+      ],
+      "original_homography_sha256": "1bb0b1401e7c4a7379cb51a36585b9d2c24844e9e530aa05e5d4ba44efb8832a",
+      "original_homography_path": "../../outputs/datasets/wc14/56.homographyMatrix",
+      "scene_id": "wc14_test_056",
+      "frame_id": 56,
+      "source_frame_id": "56",
+      "timestamp_ms": 0.0,
+      "calibration_source": "published_annotation_not_estimated_by_this_project",
+      "source_url": "https://nhoma.github.io/data/soccer_data.tar.gz",
+      "archive_image_member": "raw/test/56.jpg",
+      "archive_homography_member": "raw/test/56.homographyMatrix"
+    },
+    {
+      "image_path": "../../outputs/datasets/wc14/93.jpg",
+      "image_size": [
+        1280,
+        720
+      ],
+      "image_sha256": "146d21a77bc0811037b5ae7580c37d157f47df8e64bc7574ef00c57fe38095d9",
+      "world_to_image": [
+        [
+          49.046522079145525,
+          -31.251416761437888,
+          2399.62722486331
+        ],
+        [
+          1.1014119413991383,
+          1.861262260986493,
+          639.9202170158565
+        ],
+        [
+          -0.004016993714445292,
+          -0.013426572323634409,
+          1.0
+        ]
+      ],
+      "original_image_to_template": [
+        [
+          0.08772894,
+          0.35020661,
+          -155.64861
+        ],
+        [
+          -0.033939385,
+          0.7388033,
+          -211.8206
+        ],
+        [
+          -5.8162113e-05,
+          0.0062371242,
+          1.0
+        ]
+      ],
+      "original_homography_sha256": "93ac583be5db09b5b40088fcab49d22fe6b9cb79c70928c4b175b10e24ab407c",
+      "original_homography_path": "../../outputs/datasets/wc14/93.homographyMatrix",
+      "scene_id": "wc14_test_093",
+      "frame_id": 93,
+      "source_frame_id": "93",
+      "timestamp_ms": 0.0,
+      "calibration_source": "published_annotation_not_estimated_by_this_project",
+      "source_url": "https://nhoma.github.io/data/soccer_data.tar.gz",
+      "archive_image_member": "raw/test/93.jpg",
+      "archive_homography_member": "raw/test/93.homographyMatrix"
+    },
+    {
+      "image_path": "../../outputs/datasets/wc14/150.jpg",
+      "image_size": [
+        1280,
+        720
+      ],
+      "image_sha256": "8b2c7ac16eb324c18de1fc4ae14f717553d41a7fac6d2bdcdc94a14370878462",
+      "world_to_image": [
+        [
+          30.944060329897443,
+          -24.80098580878588,
+          1700.3105961811068
+        ],
+        [
+          0.8761486906298604,
+          0.46228625633363984,
+          486.9858885742895
+        ],
+        [
+          -0.004111801619653044,
+          -0.01435864685765687,
+          1.0
+        ]
+      ],
+      "original_image_to_template": [
+        [
+          0.20954026,
+          0.88347421,
+          -333.48456
+        ],
+        [
+          -0.097897312,
+          1.7065773,
+          -373.10284
+        ],
+        [
+          -0.00029636932,
+          0.015160294,
+          1.0
+        ]
+      ],
+      "original_homography_sha256": "15d9a7794bfbb4b7b7dfec42c5e2b49e48f852d9e77659b17ea92879fae77d90",
+      "original_homography_path": "../../outputs/datasets/wc14/150.homographyMatrix",
+      "scene_id": "wc14_test_150",
+      "frame_id": 150,
+      "source_frame_id": "150",
+      "timestamp_ms": 0.0,
+      "calibration_source": "published_annotation_not_estimated_by_this_project",
+      "source_url": "https://nhoma.github.io/data/soccer_data.tar.gz",
+      "archive_image_member": "raw/test/150.jpg",
+      "archive_homography_member": "raw/test/150.homographyMatrix"
+    },
+    {
+      "image_path": "../../outputs/datasets/wc14/8.jpg",
+      "image_size": [
+        1280,
+        720
+      ],
+      "image_sha256": "fdba30a1a717996b33b03b1e45a3250a43f185ef1a96782244a631e8ffc021b4",
+      "world_to_image": [
+        [
+          46.70728073006487,
+          14.129171597999797,
+          -1142.667711058477
+        ],
+        [
+          -0.8162815898675978,
+          1.7993164020755599,
+          490.63772733757673
+        ],
+        [
+          0.008024445029129522,
+          -0.014296374131429064,
+          1.0
+        ]
+      ],
+      "original_image_to_template": [
+        [
+          0.099334547,
+          0.49523232,
+          160.50185
+        ],
+        [
+          0.05305128,
+          0.93862227,
+          -213.31082
+        ],
+        [
+          -2.8968468e-05,
+          0.0081729231,
+          1.0
+        ]
+      ],
+      "original_homography_sha256": "1164c42d276969b1ebf923b7e4d74f9d56e7879d4ade83a23b324d899d0685af",
+      "original_homography_path": "../../outputs/datasets/wc14/8.homographyMatrix",
+      "scene_id": "wc14_test_008",
+      "frame_id": 8,
+      "source_frame_id": "8",
+      "timestamp_ms": 0.0,
+      "calibration_source": "published_annotation_not_estimated_by_this_project",
+      "source_url": "https://nhoma.github.io/data/soccer_data.tar.gz",
+      "archive_image_member": "raw/test/8.jpg",
+      "archive_homography_member": "raw/test/8.homographyMatrix"
+    },
+    {
+      "image_path": "../../outputs/datasets/wc14/38.jpg",
+      "image_size": [
+        1280,
+        720
+      ],
+      "image_sha256": "638dcb4e9cc680dcd83925c48fd69f333556dec56c5ab175788fbe8a3d93c80a",
+      "world_to_image": [
+        [
+          42.52461823937731,
+          7.542231920307093,
+          -601.7965885037961
+        ],
+        [
+          -0.783481335782046,
+          1.1689685400806349,
+          454.58890613475637
+        ],
+        [
+          0.004638375308326917,
+          -0.012718731630789551,
+          1.0
+        ]
+      ],
+      "original_image_to_template": [
+        [
+          0.14156907,
+          0.59751874,
+          138.8682
+        ],
+        [
+          0.059607135,
+          1.2697182,
+          -332.00637
+        ],
+        [
+          8.1676454e-05,
+          0.010353323,
+          1.0
+        ]
+      ],
+      "original_homography_sha256": "98aa31b2ddff048565614fd4414090b2d2d119d273cff49dd1ab13cf781cc18e",
+      "original_homography_path": "../../outputs/datasets/wc14/38.homographyMatrix",
+      "scene_id": "wc14_test_038",
+      "frame_id": 38,
+      "source_frame_id": "38",
+      "timestamp_ms": 0.0,
+      "calibration_source": "published_annotation_not_estimated_by_this_project",
+      "source_url": "https://nhoma.github.io/data/soccer_data.tar.gz",
+      "archive_image_member": "raw/test/38.jpg",
+      "archive_homography_member": "raw/test/38.homographyMatrix"
+    },
+    {
+      "image_path": "../../outputs/datasets/wc14/88.jpg",
+      "image_size": [
+        1280,
+        720
+      ],
+      "image_sha256": "8dc64df0bb21f4af5a6a75337a8728ebd34c30a794bf13282a20f0c93bd8a6b4",
+      "world_to_image": [
+        [
+          40.911130762979866,
+          13.331436941813251,
+          -986.0363567043001
+        ],
+        [
+          -0.8477856406844846,
+          1.147043024525277,
+          515.0283744512029
+        ],
+        [
+          0.006691241720923674,
+          -0.01323227208040322,
+          1.0
+        ]
+      ],
+      "original_image_to_template": [
+        [
+          0.15325775,
+          0.61731599,
+          207.91849
+        ],
+        [
+          0.082500687,
+          1.2885548,
+          -341.15912
+        ],
+        [
+          6.0845737e-05,
+          0.01082881,
+          1.0
+        ]
+      ],
+      "original_homography_sha256": "1692680a34c91874c3d782ad706aa62b0966dd79b557abd45ef82d8f94a1789a",
+      "original_homography_path": "../../outputs/datasets/wc14/88.homographyMatrix",
+      "scene_id": "wc14_test_088",
+      "frame_id": 88,
+      "source_frame_id": "88",
+      "timestamp_ms": 0.0,
+      "calibration_source": "published_annotation_not_estimated_by_this_project",
+      "source_url": "https://nhoma.github.io/data/soccer_data.tar.gz",
+      "archive_image_member": "raw/test/88.jpg",
+      "archive_homography_member": "raw/test/88.homographyMatrix"
+    },
+    {
+      "image_path": "../../outputs/datasets/wc14/166.jpg",
+      "image_size": [
+        1280,
+        720
+      ],
+      "image_sha256": "2c6fd07adaed60b02f1817de2111554275bd9ba4a0bcf2e5a8962fc3bb3883c7",
+      "world_to_image": [
+        [
+          47.86772133737412,
+          14.164787019179066,
+          -1042.592141804081
+        ],
+        [
+          -1.345882736785044,
+          0.7686707706695818,
+          696.7360798336892
+        ],
+        [
+          0.0032887995507238574,
+          -0.011847725540305146,
+          1.0
+        ]
+      ],
+      "original_image_to_template": [
+        [
+          0.19073668,
+          0.59620476,
+          266.72036
+        ],
+        [
+          0.079749493,
+          1.4058696,
+          -585.4084
+        ],
+        [
+          0.00024020707,
+          0.010986815,
+          1.0
+        ]
+      ],
+      "original_homography_sha256": "55ce1f38023b074584bca4cb277bd35f0205022ec266bba226617908565fbf80",
+      "original_homography_path": "../../outputs/datasets/wc14/166.homographyMatrix",
+      "scene_id": "wc14_test_166",
+      "frame_id": 166,
+      "source_frame_id": "166",
+      "timestamp_ms": 0.0,
+      "calibration_source": "published_annotation_not_estimated_by_this_project",
+      "source_url": "https://nhoma.github.io/data/soccer_data.tar.gz",
+      "archive_image_member": "raw/test/166.jpg",
+      "archive_homography_member": "raw/test/166.homographyMatrix"
+    }
+  ],
+  "sequence_type": "independent_static_frames",
+  "archive_sha256": "d9cb55ce5fd1c41870c1e51c3913d3f8ca3d94d2645136f0f6cdfd8224652527",
+  "archive_bytes": 58788328,
+  "timing_source": "static_no_temporal_claim",
+  "selection": "Four examples per target across matches/viewpoints; chosen before segmentation, not an accuracy benchmark.",
+  "references": [
+    "https://nhoma.github.io/",
+    "https://github.com/MM4SPA/tvcalib/blob/main/scripts/write_per_sample_output_from_wc14_homography.py",
+    "https://theifab.com/laws/latest/the-field-of-play/"
+  ]
+}

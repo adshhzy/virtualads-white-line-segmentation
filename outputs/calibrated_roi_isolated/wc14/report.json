@@ -1,0 +1,3870 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-10-25T13:52:39.816069+00:00",
+  "dataset": "WorldCup2014-test-selected",
+  "input_manifest_sha256": "dbcd9a8817b0883a948c0a8e26c5b1e7b83595091d322f1382bbb2e4a19003fc",
+  "input_manifest_metadata": {
+    "schema_version": "calibrated-roi-v1",
+    "dataset": "WorldCup2014-test-selected",
+    "world_coordinates": "centred 105 x 68 normalized metre chart; x length, y width, z=0",
+    "target_ids": [
+      "center_midline",
+      "left_penalty_front",
+      "right_penalty_front"
+    ],
+    "segments_world": [
+      [
+        [
+          0.0,
+          -9.18918918918919,
+          0.0
+        ],
+        [
+          0.0,
+          9.189189189189193,
+          0.0
+        ]
+      ],
+      [
+        [
+          -36.065217391304344,
+          -7.351351351351351,
+          0.0
+        ],
+        [
+          -36.065217391304344,
+          7.351351351351354,
+          0.0
+        ]
+      ],
+      [
+        [
+          36.065217391304344,
+          -7.351351351351351,
+          0.0
+        ],
+        [
+          36.065217391304344,
+          7.351351351351354,
+          0.0
+        ]
+      ]
+    ],
+    "source_template": {
+      "size_yards": [
+        115.0,
+        74.0
+      ],
+      "physical_size_metres": [
+        105.156,
+        67.6656
+      ],
+      "yard_to_metre": 0.9144,
+      "origin": "top-left corner",
+      "original_homography_direction": "image_pixels_to_yard_template",
+      "template_to_normalized_world": [
+        [
+          0.9130434782608695,
+          0.0,
+          -52.5
+        ],
+        [
+          0.0,
+          0.918918918918919,
+          -34.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "target_segments_template_yards": [
+        [
+          [
+            57.5,
+            27.0
+          ],
+          [
+            57.5,
+            47.0
+          ]
+        ],
+        [
+          [
+            18.0,
+            29.0
+          ],
+          [
+            18.0,
+            45.0
+          ]
+        ],
+        [
+          [
+            97.0,
+            29.0
+          ],
+          [
+            97.0,
+            45.0
+          ]
+        ]
+      ],
+      "conversion": "world_to_image = inverse(template_to_normalized_world @ original_image_to_template)",
+      "normalization_note": "105 x 68 is an explicit anisotropic coordinate normalization; both H and target endpoints use it. It is not a yard-to-metre conversion.",
+      "target_definition": "circle radius 10 yd; penalty front 18 yd, penalty spot 12 yd; arc intersection +/-sqrt(10^2-(18-12)^2)=8 yd"
+    },
+    "source_url": "https://nhoma.github.io/data/soccer_data.tar.gz",
+    "calibration_kind": "published_ground_plane_homography_annotation",
+    "camera_intrinsics_extrinsics_available": false,
+    "pixel_segmentation_ground_truth_available": false,
+    "redistribution": "Original broadcast images are local download cache, not bundled repository assets; consult upstream terms for other uses.",
+    "sequence_type": "independent_static_frames",
+    "archive_sha256": "d9cb55ce5fd1c41870c1e51c3913d3f8ca3d94d2645136f0f6cdfd8224652527",
+    "archive_bytes": 58788328,
+    "timing_source": "static_no_temporal_claim",
+    "selection": "Four examples per target across matches/viewpoints; chosen before segmentation, not an accuracy benchmark.",
+    "references": [
+      "https://nhoma.github.io/",
+      "https://github.com/MM4SPA/tvcalib/blob/main/scripts/write_per_sample_output_from_wc14_homography.py",
+      "https://theifab.com/laws/latest/the-field-of-play/"
+    ]
+  },
+  "source_sha256": {
+    "configs/baseline.json": "5284754281c2aea1cba4dd4b012b593e3a59513bfdbe9de1e4249c91fb7e2f0e",
+    "configs/stage12.json": "128783c629c209cbeb4ada1c5c776d7d6ef1d275b6dac118d867eca077e5531b",
+    "configs/visibility_robust_weak.json": "1fc558aa6806437be7c03a779cb1cbfa29b272e1d045c87d1ae554748a398afb",
+    "configs/visibility_soft.json": "65260eec2f12f988d75bdf4446024e47bcb640fa4d6c7c8f83eea6dbb2c99073",
+    "run_calibrated_demo.py": "1bac8deab4a85d5e742d9317801aeb4711f038f0ae0a3daaddc17625c81c39f4",
+    "white_line/__init__.py": "cc7adb894151e8b343a5817e4047942d81959152cc86ca2471e12f1204c578ae",
+    "white_line/baseline.py": "be961eb5f8545849b9cb50a7cf50b2e41c9e7c9415d4191e5f88bb5259a2ed62",
+    "white_line/baselines/weak_v3/__init__.py": "cc7adb894151e8b343a5817e4047942d81959152cc86ca2471e12f1204c578ae",
+    "white_line/baselines/weak_v3/baseline.py": "be961eb5f8545849b9cb50a7cf50b2e41c9e7c9415d4191e5f88bb5259a2ed62",
+    "white_line/baselines/weak_v3/benchmark.py": "bff22688ad8f7e90c159cc4b92c935d7d6b4a0e6d093df9c92df4a8969d6a472",
+    "white_line/baselines/weak_v3/compare.py": "cc2fc812dc2a23462a2f18701ce0404a5e1765121341d1977210689dbdcd65e7",
+    "white_line/baselines/weak_v3/evaluate_synthetic.py": "fc5bc455e6c2d0d9c1f423e48670192ef6ce2dc38ab0af417d0545237cef6295",
+    "white_line/baselines/weak_v3/evaluate_video.py": "5e86b372b7c7d3a6faa60a16e756deed737116ab9e798d2e064923a66375e53d",
+    "white_line/baselines/weak_v3/evaluate_visibility.py": "0211ad471c70442c053f47fc90376d803cbcf0ce26a03e48fc4b50a614dc22fa",
+    "white_line/baselines/weak_v3/fixed.py": "2fdbea139aeb85ecb1fa68baefe6df50c3b24ff1d4987653c32403d2463d5a11",
+    "white_line/baselines/weak_v3/integration.py": "0f6a4ae6721852728ff497f09607dd026f90813fd0acb23c0126ba4464a476e6",
+    "white_line/baselines/weak_v3/legacy/__init__.py": "c22a339f9e788a314a34d7f3a21f7b56862a41ba38fbbca95e8def9968243926",
+    "white_line/baselines/weak_v3/legacy/lsd.py": "8c72b2c7f5cdd46b84146d892a9f9212a0104749fbdb7451d6667ca73bce0a96",
+    "white_line/baselines/weak_v3/legacy/segment_utils.py": "8205b6649894148659e5cb917608913a254cdb3ecec4c0384d6509b3fe02e43d",
+    "white_line/baselines/weak_v3/local_evidence.py": "3011f5d3b3b2212af441245e9a4cdbfda87d59435e389f548972b139fac66628",
+    "white_line/baselines/weak_v3/motion.py": "9b9daf95877681d164687919a7fdb3b6dfe4732f68f560d03bd440cdeb26b1fe",
+    "white_line/baselines/weak_v3/observations.py": "c26897ee55965c9c602caf4b12c6b6d2fa59a6fc9426d01b61b5d1d4da5cefcd",
+    "white_line/baselines/weak_v3/pixel_temporal.py": "6a47ba1291e511caf985c4172e7f5f592236ec884f00a722c0f18e9f38cf778d",
+    "white_line/baselines/weak_v3/profiling.py": "c9ff6ef3019bd86088b818df50f7e4d6bee1472c792059939ea36c20cf6c9d82",
+    "white_line/baselines/weak_v3/SNAPSHOT.json": "91ec0698c8759e5c34b6d02602d7dfba9836ba1fa89e876250e80f59bd9ebcc4",
+    "white_line/baselines/weak_v3/soft_visibility.py": "2b8d70a3168085ed210fece6478f9e2f508f0b268567f26b4c7e389b7a64489b",
+    "white_line/baselines/weak_v3/tracker.py": "56bc1b97fcdbc1c01ce950ca88675457c05af88479009c0b3b6a7f9a67c5c80b",
+    "white_line/baselines/weak_v3/weak_visibility_scene.py": "5277a3e14914fc23bd9bb62c874228c2afc5d4e33f088e83d97f07a40e278261",
+    "white_line/benchmark.py": "bff22688ad8f7e90c159cc4b92c935d7d6b4a0e6d093df9c92df4a8969d6a472",
+    "white_line/calibrated_data.py": "0f291a97cfc590f3164651f08d69e2b2b1a595d1ee9b30f3c5809c23d320f335",
+    "white_line/calibrated_pipeline.py": "1502d8231a017049779ae444cb1d88892a7314f229224db68590132180a679f9",
+    "white_line/compare.py": "cc2fc812dc2a23462a2f18701ce0404a5e1765121341d1977210689dbdcd65e7",
+    "white_line/evaluate_calibrated.py": "24ac2aa9291e53a1638180d84c19b1a580bac343f1f438006894b9c310bfa207",
+    "white_line/evaluate_synthetic.py": "fc5bc455e6c2d0d9c1f423e48670192ef6ce2dc38ab0af417d0545237cef6295",
+    "white_line/evaluate_video.py": "5e86b372b7c7d3a6faa60a16e756deed737116ab9e798d2e064923a66375e53d",
+    "white_line/evaluate_visibility.py": "51b68dbf495e2c83d44a74ca481cfb89e5572b5d650d6222e46b2f2bcb56789b",
+    "white_line/fixed.py": "2fdbea139aeb85ecb1fa68baefe6df50c3b24ff1d4987653c32403d2463d5a11",
+    "white_line/integration.py": "0f6a4ae6721852728ff497f09607dd026f90813fd0acb23c0126ba4464a476e6",
+    "white_line/local_evidence.py": "3011f5d3b3b2212af441245e9a4cdbfda87d59435e389f548972b139fac66628",
+    "white_line/motion.py": "9b9daf95877681d164687919a7fdb3b6dfe4732f68f560d03bd440cdeb26b1fe",
+    "white_line/observations.py": "c26897ee55965c9c602caf4b12c6b6d2fa59a6fc9426d01b61b5d1d4da5cefcd",
+    "white_line/pixel_temporal.py": "41fe765dce34e7726ca34ff29b9f91f8e5eca1c75c707efc7ed0cd70f41b7417",
+    "white_line/profiling.py": "c9ff6ef3019bd86088b818df50f7e4d6bee1472c792059939ea36c20cf6c9d82",
+    "white_line/projected_regions.py": "4a6ce9a5fb89110479b6c07fdb625f07fe22c47f1f1e89b71528dfb0b56b0d2b",
+    "white_line/soft_visibility.py": "ca736eee4ba5a2522c58e58612f18108aa146f7df9b7855e9fc06ac88653bf7e",
+    "white_line/tracker.py": "1f0743e0ee6459d5f714b6e9f9215182706c298b697f6e32380a9777501f77a3",
+    "white_line/weak_visibility_scene.py": "5277a3e14914fc23bd9bb62c874228c2afc5d4e33f088e83d97f07a40e278261"
+  },
+  "platform": "Windows-11-10.0.26200-SP0",
+  "opencv_version": "5.0.0",
+  "opencv_threads": 1,
+  "frame_count": 12,
+  "statistics": {
+    "pipeline_wall_ms": {
+      "count": 12,
+      "mean": 9.710633336605193,
+      "p50": 9.612799985916354,
+      "p95": 11.239590002514888,
+      "max": 11.659900017548352
+    },
+    "decode_ms": {
+      "count": 12,
+      "mean": 2.526858326746151,
+      "p50": 2.47204999323003,
+      "p95": 2.7682199783157557,
+      "max": 2.851599972927943
+    },
+    "composition_ms": {
+      "count": 12,
+      "mean": 0.16090000038578486,
+      "p50": 0.1566499995533377,
+      "p95": 0.20138500985922292,
+      "max": 0.20539999241009355
+    },
+    "weak_v3_auto_total_ms": {
+      "count": 12,
+      "mean": 14.181816669103378,
+      "p50": 13.689600003999658,
+      "p95": 16.716955020092428,
+      "max": 17.221800022525713
+    },
+    "statuses": {
+      "visible": 12,
+      "out_of_frame": 24
+    }
+  },
+  "resize": null,
+  "measurement_notes": [
+    "No pixel ground truth; output count, status and difference colors are not accuracy scores.",
+    "pipeline_wall_ms includes shared projection/motion and all three regions; excludes decode, visualization and file I/O.",
+    "Optional full-mask composition allocates one full-frame mask and is measured separately as composition_ms.",
+    "Single-pass timing includes first-frame initialization, not a repeatable production latency benchmark.",
+    "weak-v3 auto is an independent cold-start on each identical ROI, with no geometric prior and no temporal history; initialization is outside process_ms.",
+    "Independent photos have separate scene IDs; their slideshow is not a continuous video stability evaluation.",
+    "ROI arrays preserve processed-image resolution; comparison sheets are nearest-neighbor display previews.",
+    "Optional resize applies OpenCV half-pixel mapping to calibration and is excluded from pipeline time; upsampling is not native 1080p evidence."
+  ],
+  "frames": [
+    {
+      "image_path": "../../outputs/datasets/wc14/11.jpg",
+      "image_size": [
+        1280,
+        720
+      ],
+      "image_sha256": "edda585736334113b51f9e4539a0d846261725b6b0fc1d48ced59116816d38af",
+      "world_to_image": [
+        [
+          32.133045343030695,
+          -5.039384436588319,
+          411.16805264733523
+        ],
+        [
+          -0.5095587837588095,
+          1.1634259494603207,
+          386.12232300685383
+        ],
+        [
+          0.0003139259981002707,
+          -0.012088472601115846,
+          1.0
+        ]
+      ],
+      "original_image_to_template": [
+        [
+          0.19299958,
+          0.64107042,
+          -18.758459
+        ],
+        [
+          0.025873543,
+          1.4114427,
+          -357.35398
+        ],
+        [
+          0.0001664311,
+          0.011111307,
+          1.0
+        ]
+      ],
+      "original_homography_sha256": "f1235d574c494a71a622a2b5a848e45e5e83369042ae8fd6aa61d5593a175acb",
+      "original_homography_path": "../../outputs/datasets/wc14/11.homographyMatrix",
+      "scene_id": "wc14_test_011",
+      "frame_id": 11,
+      "source_frame_id": "11",
+      "timestamp_ms": 0.0,
+      "calibration_source": "published_annotation_not_estimated_by_this_project",
+      "source_url": "https://nhoma.github.io/data/soccer_data.tar.gz",
+      "archive_image_member": "raw/test/11.jpg",
+      "archive_homography_member": "raw/test/11.homographyMatrix",
+      "sequence_index": 0,
+      "scene_changed": true,
+      "pipeline_wall_ms": 11.659900017548352,
+      "decode_ms": 2.379999990807846,
+      "composition_ms": 0.16689999029040337,
+      "resize_ms": 0.0,
+      "timings_ms": {
+        "projection": 0.37009999505244195,
+        "camera_motion": 0.000400003045797348,
+        "refinement": 7.462399982614443,
+        "spatial": 3.010800021002069,
+        "fusion": 0.21949998335912824,
+        "region_outputs": 0.4999999946448952,
+        "total": 11.63059999817051
+      },
+      "diagnostics": {
+        "reset_reason": "first_frame",
+        "motion_source": "supplied_ground_plane_calibration",
+        "motion_h": null,
+        "motion_quality": 0.0,
+        "full_frame_history_copies": 0,
+        "active_rois": 1,
+        "processed_roi_pixels": 26500,
+        "upstream_calibration_time_included": false,
+        "composition_and_io_time_included": false
+      },
+      "regions": [
+        {
+          "region_id": "center_midline",
+          "status": "visible",
+          "bbox": [
+            358,
+            267,
+            464,
+            517
+          ],
+          "projected_endpoints": [
+            [
+              411.7386386649209,
+              337.896712854549
+            ],
+            [
+              410.45486034682426,
+              446.400936201052
+            ]
+          ],
+          "timings_ms": {
+            "refinement": 7.462399982614443,
+            "spatial": 3.010800021002069,
+            "fusion": 0.21949998335912824,
+            "outputs": 0.4999999946448952,
+            "total": 11.230800009798259
+          },
+          "diagnostics": {
+            "coordinate_system": "full_frame",
+            "padding": [
+              50.0,
+              70.0
+            ],
+            "physical_line_width": 0.12,
+            "projected_length_px": 108.51181765502699,
+            "visible_endpoints": [
+              [
+                411.7386386649209,
+                337.896712854549
+              ],
+              [
+                410.45486034682426,
+                446.400936201052
+              ]
+            ],
+            "partially_visible": false,
+            "observation": {
+              "reason": "finite_target_profiles",
+              "support": 0.9791666666666666,
+              "confidence": 0.8087590595549882,
+              "residual_px": 0.1420151690023987,
+              "endpoint_normal_offsets_px": [
+                0.11939035144896776,
+                -1.0299826848704385
+              ],
+              "observed_widths_px": [
+                6.815596700390105,
+                7.229947232061465
+              ]
+            },
+            "spatial": {
+              "background_mode": "v3",
+              "score_is_calibrated_probability": false,
+              "semantics": "current_local_appearance_not_semantic_segmentation",
+              "search_margin_px": 10.0,
+              "search_pixels": 6830,
+              "background_valid_fraction": 0.9960468521229868,
+              "eligible_fraction": 0.4269399707174231,
+              "weak_contrast_ratio": 0.6,
+              "weak_min_contrast": 4.2,
+              "background_profile_count": 64,
+              "reason": "ok",
+              "eligible_pixels": 2916,
+              "valid_background_profiles": 64,
+              "single_sided_background_profiles": 0,
+              "strong_eligible_pixels": 2585,
+              "weak_only_eligible_pixels": 331,
+              "contrast_threshold_p50": 8.973999348554647,
+              "contrast_threshold_p95": 15.872351478934975,
+              "strong_contrast_threshold_p50": 8.973999348554647,
+              "strong_contrast_threshold_p95": 15.872351478934975,
+              "weak_contrast_threshold_p50": 4.2,
+              "weak_contrast_threshold_p95": 6.642233364997306,
+              "score_entry_threshold": 0.58,
+              "max_noise_threshold": 24.0,
+              "structure_contrast_ratio": 0.45,
+              "structure_weak_cap": 7.0,
+              "structure_sampled_pixels": 3249,
+              "dense_side_profile_count": 0,
+              "exact_side_fallback_pixels": 0,
+              "strong_context_exact_pixels": 0,
+              "threshold_statistics_domain": {
+                "strong": "all_background_valid_search_pixels",
+                "weak_and_effective": "background_valid_positive_unoccluded_candidates"
+              },
+              "strong_endpoint_pixels": 9,
+              "structure_supported_pixels": 2532,
+              "structure_strong_pixels": 2522,
+              "structure_recovered_pixels": 58,
+              "effective_threshold_p50": 4.2,
+              "grayscale_crop_xyxy": [
+                30,
+                0,
+                78,
+                250
+              ]
+            },
+            "temporal": {
+              "history_used": false,
+              "history_pixels": 0,
+              "history_weight": 0.0,
+              "confidence_is_probability": false,
+              "temporal_alignment": "previous_to_current",
+              "weak_expired_pixels": 0,
+              "max_weak_ms": 100.0,
+              "pending_pixels": 2,
+              "pending_confirmed_pixels": 0,
+              "pending_newly_accepted_pixels": 0,
+              "pending_lapse_pixels": 0,
+              "fractional_history_pixels": 0,
+              "pending_confirm_ms": 60.0
+            },
+            "visible_pixels": 1184,
+            "roi_pixels": 26500,
+            "calibration_confidence": 1.0,
+            "geometry_source": "calibration_with_bounded_image_residual",
+            "requires_global_line_measurement": false,
+            "calibration_quality_is_probability": false
+          },
+          "visible_pixels": 1184,
+          "artifacts": {
+            "input": "frames/00000/region_0/input.png",
+            "geometry_band": "frames/00000/region_0/geometry_band.png",
+            "visible_mask": "frames/00000/region_0/visible_mask.png",
+            "confidence_u16": "frames/00000/region_0/confidence_u16.png",
+            "search_band": "frames/00000/region_0/search_band.png",
+            "target_extent": "frames/00000/region_0/target_extent.png",
+            "weak_v3_auto_mask": "frames/00000/region_0/weak_v3_auto_mask.png",
+            "comparison": "frames/00000/region_0/comparison.jpg"
+          },
+          "weak_v3_auto": {
+            "status": "TRACKING",
+            "process_ms": 12.975099991308525,
+            "visible_pixels": 2529
+          },
+          "roi_pixels": 26500
+        },
+        {
+          "region_id": "left_penalty_front",
+          "status": "out_of_frame",
+          "bbox": null,
+          "projected_endpoints": [
+            [
+              -659.5279634673675,
+              367.45285985469127
+            ],
+            [
+              -872.1420295553667,
+              459.0432406665758
+            ]
+          ],
+          "timings_ms": {
+            "refinement": 0.0,
+            "spatial": 0.0,
+            "fusion": 0.0,
+            "outputs": 0.0
+          },
+          "diagnostics": {
+            "coordinate_system": "full_frame",
+            "padding": [
+              50.0,
+              70.0
+            ],
+            "physical_line_width": 0.12,
+            "projected_length_px": 231.50278390494162,
+            "visible_endpoints": null
+          },
+          "visible_pixels": 0,
+          "artifacts": {}
+        },
+        {
+          "region_id": "right_penalty_front",
+          "status": "out_of_frame",
+          "bbox": null,
+          "projected_endpoints": [
+            [
+              1460.7494285298399,
+              326.482460319469
+            ],
+            [
+              1661.8769484341624,
+              407.9306264772505
+            ]
+          ],
+          "timings_ms": {
+            "refinement": 0.0,
+            "spatial": 0.0,
+            "fusion": 0.0,
+            "outputs": 0.0
+          },
+          "diagnostics": {
+            "coordinate_system": "full_frame",
+            "padding": [
+              50.0,
+              70.0
+            ],
+            "physical_line_width": 0.12,
+            "projected_length_px": 216.99327877454922,
+            "visible_endpoints": null
+          },
+          "visible_pixels": 0,
+          "artifacts": {}
+        }
+      ],
+      "artifacts": {
+        "input": "frames/00000/input.png",
+        "overlay": "frames/00000/overlay.jpg",
+        "full_mask": "frames/00000/full_mask.png"
+      },
+      "processed_image_size": [
+        1280,
+        720
+      ],
+      "resize_applied": false,
+      "weak_v3_auto_total_ms": 12.975099991308525
+    },
+    {
+      "image_path": "../../outputs/datasets/wc14/23.jpg",
+      "image_size": [
+        1280,
+        720
+      ],
+      "image_sha256": "5f1662fa80a47bf6e496e5354e6fc5f9dc256b5b396b68aa5a0bf7c19b87c800",
+      "world_to_image": [
+        [
+          50.581251797812264,
+          -7.482290663050256,
+          687.4983760493225
+        ],
+        [
+          0.2534525209049622,
+          3.383214022843332,
+          410.65284806037715
+        ],
+        [
+          -0.00013754229146574487,
+          -0.01120880059478107,
+          1.0
+        ]
+      ],
+      "original_image_to_template": [
+        [
+          0.049762746,
+          0.18733887,
+          23.327042
+        ],
+        [
+          -0.0024573392,
+          0.44018633,
+          -92.545774
+        ],
+        [
+          -1.3729709e-05,
+          0.0032826983,
+          1.0
+        ]
+      ],
+      "original_homography_sha256": "9978dc10e18e5bc67ae7071c4087a764850e46214c50392e87968293c5681933",
+      "original_homography_path": "../../outputs/datasets/wc14/23.homographyMatrix",
+      "scene_id": "wc14_test_023",
+      "frame_id": 23,
+      "source_frame_id": "23",
+      "timestamp_ms": 0.0,
+      "calibration_source": "published_annotation_not_estimated_by_this_project",
+      "source_url": "https://nhoma.github.io/data/soccer_data.tar.gz",
+      "archive_image_member": "raw/test/23.jpg",
+      "archive_homography_member": "raw/test/23.homographyMatrix",
+      "sequence_index": 1,
+      "scene_changed": true,
+      "pipeline_wall_ms": 8.47480000811629,
+      "decode_ms": 2.455299982102588,
+      "composition_ms": 0.14640000881627202,
+      "resize_ms": 0.0,
+      "timings_ms": {
+        "projection": 0.3271999885328114,
+        "camera_motion": 0.000600004568696022,
+        "refinement": 3.8212000217754394,
+        "spatial": 3.404200018849224,
+        "fusion": 0.28310000197961926,
+        "region_outputs": 0.5034999921917915,
+        "total": 8.407400018768385
+      },
+      "diagnostics": {
+        "reset_reason": "scene_changed",
+        "motion_source": "supplied_ground_plane_calibration",
+        "motion_h": null,
+        "motion_quality": 1.0,
+        "full_frame_history_copies": 0,
+        "active_rois": 1,
+        "processed_roi_pixels": 32368,
+        "upstream_calibration_time_included": false,
+        "composition_and_io_time_included": false
+      },
+      "regions": [
+        {
+          "region_id": "center_midline",
+          "status": "visible",
+          "bbox": [
+            632,
+            274,
+            744,
+            563
+          ],
+          "projected_endpoints": [
+            [
+              685.6343653839442,
+              344.11960730769397
+            ],
+            [
+              689.7904639958239,
+              492.46570568152697
+            ]
+          ],
+          "timings_ms": {
+            "refinement": 3.8212000217754394,
+            "spatial": 3.404200018849224,
+            "fusion": 0.28310000197961926,
+            "outputs": 0.5034999921917915,
+            "total": 8.044400019571185
+          },
+          "diagnostics": {
+            "coordinate_system": "full_frame",
+            "padding": [
+              50.0,
+              70.0
+            ],
+            "physical_line_width": 0.12,
+            "projected_length_px": 148.4043060642467,
+            "visible_endpoints": [
+              [
+                685.6343653839442,
+                344.11960730769397
+              ],
+              [
+                689.7904639958239,
+                492.46570568152697
+              ]
+            ],
+            "partially_visible": false,
+            "observation": {
+              "reason": "finite_target_profiles",
+              "support": 1.0,
+              "confidence": 0.8062734849726494,
+              "residual_px": 0.07811137783276195,
+              "endpoint_normal_offsets_px": [
+                5.884826794342788,
+                8.827156108703377
+              ],
+              "observed_widths_px": [
+                5.364912174135248,
+                6.655436851591076
+              ]
+            },
+            "spatial": {
+              "background_mode": "v3",
+              "score_is_calibrated_probability": false,
+              "semantics": "current_local_appearance_not_semantic_segmentation",
+              "search_margin_px": 10.0,
+              "search_pixels": 7522,
+              "background_valid_fraction": 0.9964105291145972,
+              "eligible_fraction": 0.40228662589736774,
+              "weak_contrast_ratio": 0.6,
+              "weak_min_contrast": 4.2,
+              "background_profile_count": 64,
+              "reason": "ok",
+              "eligible_pixels": 3026,
+              "valid_background_profiles": 64,
+              "single_sided_background_profiles": 0,
+              "strong_eligible_pixels": 2260,
+              "weak_only_eligible_pixels": 766,
+              "contrast_threshold_p50": 9.896036678096435,
+              "contrast_threshold_p95": 16.371118276329103,
+              "strong_contrast_threshold_p50": 9.896036678096435,
+              "strong_contrast_threshold_p95": 16.371118276329103,
+              "weak_contrast_threshold_p50": 4.2,
+              "weak_contrast_threshold_p95": 7.619264362450558,
+              "score_entry_threshold": 0.58,
+              "max_noise_threshold": 24.0,
+              "structure_contrast_ratio": 0.45,
+              "structure_weak_cap": 7.0,
+              "structure_sampled_pixels": 3805,
+              "dense_side_profile_count": 0,
+              "exact_side_fallback_pixels": 0,
+              "strong_context_exact_pixels": 0,
+              "threshold_statistics_domain": {
+                "strong": "all_background_valid_search_pixels",
+                "weak_and_effective": "background_valid_positive_unoccluded_candidates"
+              },
+              "strong_endpoint_pixels": 15,
+              "structure_supported_pixels": 2097,
+              "structure_strong_pixels": 2082,
+              "structure_recovered_pixels": 21,
+              "effective_threshold_p50": 4.802236816059596,
+              "grayscale_crop_xyxy": [
+                25,
+                0,
+                74,
+                289
+              ]
+            },
+            "temporal": {
+              "history_used": false,
+              "history_pixels": 0,
+              "history_weight": 0.0,
+              "confidence_is_probability": false,
+              "temporal_alignment": "previous_to_current",
+              "weak_expired_pixels": 0,
+              "max_weak_ms": 100.0,
+              "pending_pixels": 1,
+              "pending_confirmed_pixels": 0,
+              "pending_newly_accepted_pixels": 0,
+              "pending_lapse_pixels": 0,
+              "fractional_history_pixels": 0,
+              "pending_confirm_ms": 60.0
+            },
+            "visible_pixels": 1123,
+            "roi_pixels": 32368,
+            "calibration_confidence": 1.0,
+            "geometry_source": "calibration_with_bounded_image_residual",
+            "requires_global_line_measurement": false,
+            "calibration_quality_is_probability": false
+          },
+          "visible_pixels": 1123,
+          "artifacts": {
+            "input": "frames/00001/region_0/input.png",
+            "geometry_band": "frames/00001/region_0/geometry_band.png",
+            "visible_mask": "frames/00001/region_0/visible_mask.png",
+            "confidence_u16": "frames/00001/region_0/confidence_u16.png",
+            "search_band": "frames/00001/region_0/search_band.png",
+            "target_extent": "frames/00001/region_0/target_extent.png",
+            "weak_v3_auto_mask": "frames/00001/region_0/weak_v3_auto_mask.png",
+            "comparison": "frames/00001/region_0/comparison.jpg"
+          },
+          "weak_v3_auto": {
+            "status": "TRACKING",
+            "process_ms": 12.80689999111928,
+            "visible_pixels": 2098
+          },
+          "roi_pixels": 32368
+        },
+        {
+          "region_id": "left_penalty_front",
+          "status": "out_of_frame",
+          "bbox": null,
+          "projected_endpoints": [
+            [
+              -994.8133056440236,
+              346.38088634397104
+            ],
+            [
+              -1291.7637436813898,
+              462.173644169853
+            ]
+          ],
+          "timings_ms": {
+            "refinement": 0.0,
+            "spatial": 0.0,
+            "fusion": 0.0,
+            "outputs": 0.0
+          },
+          "diagnostics": {
+            "coordinate_system": "full_frame",
+            "padding": [
+              50.0,
+              70.0
+            ],
+            "physical_line_width": 0.12,
+            "projected_length_px": 318.72798028335546,
+            "visible_endpoints": null
+          },
+          "visible_pixels": 0,
+          "artifacts": {}
+        },
+        {
+          "region_id": "right_penalty_front",
+          "status": "out_of_frame",
+          "bbox": null,
+          "projected_endpoints": [
+            [
+              2382.2474948791587,
+              366.53801206289677
+            ],
+            [
+              2691.8808541881863,
+              487.22937980644787
+            ]
+          ],
+          "timings_ms": {
+            "refinement": 0.0,
+            "spatial": 0.0,
+            "fusion": 0.0,
+            "outputs": 0.0
+          },
+          "diagnostics": {
+            "coordinate_system": "full_frame",
+            "padding": [
+              50.0,
+              70.0
+            ],
+            "physical_line_width": 0.12,
+            "projected_length_px": 332.3239736233341,
+            "visible_endpoints": null
+          },
+          "visible_pixels": 0,
+          "artifacts": {}
+        }
+      ],
+      "artifacts": {
+        "input": "frames/00001/input.png",
+        "overlay": "frames/00001/overlay.jpg",
+        "full_mask": "frames/00001/full_mask.png"
+      },
+      "processed_image_size": [
+        1280,
+        720
+      ],
+      "resize_applied": false,
+      "weak_v3_auto_total_ms": 12.80689999111928
+    },
+    {
+      "image_path": "../../outputs/datasets/wc14/68.jpg",
+      "image_size": [
+        1280,
+        720
+      ],
+      "image_sha256": "d3ed8fa6bfb35379620aebf6e2f2ab3a59a909ed9ab4ef5d5e2e87c670e35c2e",
+      "world_to_image": [
+        [
+          45.57717369844694,
+          -10.36322784707335,
+          833.2604050846817
+        ],
+        [
+          0.48255603422974724,
+          2.6245816109387947,
+          510.3278854818927
+        ],
+        [
+          -0.00028435582858652055,
+          -0.012851091749071893,
+          1.0
+        ]
+      ],
+      "original_image_to_template": [
+        [
+          0.078186479,
+          0.26857406,
+          -8.1992845
+        ],
+        [
+          -0.0071006052,
+          0.57483563,
+          -162.59598
+        ],
+        [
+          -4.3772876e-05,
+          0.0047235961,
+          1.0
+        ]
+      ],
+      "original_homography_sha256": "0006c311fa059bc1740cd766b289ab62d0deb08a645313ab010bd61b0a58d216",
+      "original_homography_path": "../../outputs/datasets/wc14/68.homographyMatrix",
+      "scene_id": "wc14_test_068",
+      "frame_id": 68,
+      "source_frame_id": "68",
+      "timestamp_ms": 0.0,
+      "calibration_source": "published_annotation_not_estimated_by_this_project",
+      "source_url": "https://nhoma.github.io/data/soccer_data.tar.gz",
+      "archive_image_member": "raw/test/68.jpg",
+      "archive_homography_member": "raw/test/68.homographyMatrix",
+      "sequence_index": 2,
+      "scene_changed": true,
+      "pipeline_wall_ms": 8.041599998250604,
+      "decode_ms": 2.851599972927943,
+      "composition_ms": 0.19749999046325684,
+      "resize_ms": 0.0,
+      "timings_ms": {
+        "projection": 0.27489999774843454,
+        "camera_motion": 0.0003999739419668913,
+        "refinement": 3.850300010526553,
+        "spatial": 3.0101999873295426,
+        "fusion": 0.27039999258704484,
+        "region_outputs": 0.5614999972749501,
+        "total": 8.025299990549684
+      },
+      "diagnostics": {
+        "reset_reason": "scene_changed",
+        "motion_source": "supplied_ground_plane_calibration",
+        "motion_h": null,
+        "motion_quality": 1.0,
+        "full_frame_history_copies": 0,
+        "active_rois": 1,
+        "processed_roi_pixels": 35369,
+        "upstream_calibration_time_included": false,
+        "composition_and_io_time_included": false
+      },
+      "regions": [
+        {
+          "region_id": "center_midline",
+          "status": "visible",
+          "bbox": [
+            777,
+            364,
+            890,
+            677
+          ],
+          "projected_endpoints": [
+            [
+              830.4243323996263,
+              434.8573230772807
+            ],
+            [
+              836.8560006321401,
+              606.0100658350765
+            ]
+          ],
+          "timings_ms": {
+            "refinement": 3.850300010526553,
+            "spatial": 3.0101999873295426,
+            "fusion": 0.27039999258704484,
+            "outputs": 0.5614999972749501,
+            "total": 7.721300004050136
+          },
+          "diagnostics": {
+            "coordinate_system": "full_frame",
+            "padding": [
+              50.0,
+              70.0
+            ],
+            "physical_line_width": 0.12,
+            "projected_length_px": 171.27354643893304,
+            "visible_endpoints": [
+              [
+                830.4243323996263,
+                434.8573230772807
+              ],
+              [
+                836.8560006321401,
+                606.0100658350765
+              ]
+            ],
+            "partially_visible": false,
+            "observation": {
+              "reason": "finite_target_profiles",
+              "support": 1.0,
+              "confidence": 0.7509095892699331,
+              "residual_px": 0.16456088966893995,
+              "endpoint_normal_offsets_px": [
+                9.747527976137928,
+                16.0
+              ],
+              "observed_widths_px": [
+                4.8320842191424935,
+                5.965315679227618
+              ]
+            },
+            "spatial": {
+              "background_mode": "v3",
+              "score_is_calibrated_probability": false,
+              "semantics": "current_local_appearance_not_semantic_segmentation",
+              "search_margin_px": 10.0,
+              "search_pixels": 7933,
+              "background_valid_fraction": 0.9967225513677045,
+              "eligible_fraction": 0.359132736669608,
+              "weak_contrast_ratio": 0.6,
+              "weak_min_contrast": 4.2,
+              "background_profile_count": 64,
+              "reason": "ok",
+              "eligible_pixels": 2849,
+              "valid_background_profiles": 64,
+              "single_sided_background_profiles": 0,
+              "strong_eligible_pixels": 2198,
+              "weak_only_eligible_pixels": 651,
+              "contrast_threshold_p50": 11.19303425801602,
+              "contrast_threshold_p95": 21.357648593910824,
+              "strong_contrast_threshold_p50": 11.19303425801602,
+              "strong_contrast_threshold_p95": 21.357648593910824,
+              "weak_contrast_threshold_p50": 4.2,
+              "weak_contrast_threshold_p95": 10.79355545610878,
+              "score_entry_threshold": 0.58,
+              "max_noise_threshold": 24.0,
+              "structure_contrast_ratio": 0.45,
+              "structure_weak_cap": 7.0,
+              "structure_sampled_pixels": 3558,
+              "dense_side_profile_count": 0,
+              "exact_side_fallback_pixels": 0,
+              "strong_context_exact_pixels": 0,
+              "threshold_statistics_domain": {
+                "strong": "all_background_valid_search_pixels",
+                "weak_and_effective": "background_valid_positive_unoccluded_candidates"
+              },
+              "strong_endpoint_pixels": 18,
+              "structure_supported_pixels": 2021,
+              "structure_strong_pixels": 1999,
+              "structure_recovered_pixels": 69,
+              "effective_threshold_p50": 6.730072331569293,
+              "grayscale_crop_xyxy": [
+                21,
+                0,
+                68,
+                313
+              ]
+            },
+            "temporal": {
+              "history_used": false,
+              "history_pixels": 0,
+              "history_weight": 0.0,
+              "confidence_is_probability": false,
+              "temporal_alignment": "previous_to_current",
+              "weak_expired_pixels": 0,
+              "max_weak_ms": 100.0,
+              "pending_pixels": 7,
+              "pending_confirmed_pixels": 0,
+              "pending_newly_accepted_pixels": 0,
+              "pending_lapse_pixels": 0,
+              "fractional_history_pixels": 0,
+              "pending_confirm_ms": 60.0
+            },
+            "visible_pixels": 1121,
+            "roi_pixels": 35369,
+            "calibration_confidence": 1.0,
+            "geometry_source": "calibration_with_bounded_image_residual",
+            "requires_global_line_measurement": false,
+            "calibration_quality_is_probability": false
+          },
+          "visible_pixels": 1121,
+          "artifacts": {
+            "input": "frames/00002/region_0/input.png",
+            "geometry_band": "frames/00002/region_0/geometry_band.png",
+            "visible_mask": "frames/00002/region_0/visible_mask.png",
+            "confidence_u16": "frames/00002/region_0/confidence_u16.png",
+            "search_band": "frames/00002/region_0/search_band.png",
+            "target_extent": "frames/00002/region_0/target_extent.png",
+            "weak_v3_auto_mask": "frames/00002/region_0/weak_v3_auto_mask.png",
+            "comparison": "frames/00002/region_0/comparison.jpg"
+          },
+          "weak_v3_auto": {
+            "status": "TRACKING",
+            "process_ms": 13.035900017712265,
+            "visible_pixels": 1961
+          },
+          "roi_pixels": 35369
+        },
+        {
+          "region_id": "left_penalty_front",
+          "status": "out_of_frame",
+          "bbox": null,
+          "projected_endpoints": [
+            [
+              -664.6942778949865,
+              428.7300316377415
+            ],
+            [
+              -968.2146538601014,
+              559.3234625775361
+            ]
+          ],
+          "timings_ms": {
+            "refinement": 0.0,
+            "spatial": 0.0,
+            "fusion": 0.0,
+            "outputs": 0.0
+          },
+          "diagnostics": {
+            "coordinate_system": "full_frame",
+            "padding": [
+              50.0,
+              70.0
+            ],
+            "physical_line_width": 0.12,
+            "projected_length_px": 330.4228545827779,
+            "visible_endpoints": null
+          },
+          "visible_pixels": 0,
+          "artifacts": {}
+        },
+        {
+          "region_id": "right_penalty_front",
+          "status": "out_of_frame",
+          "bbox": null,
+          "projected_endpoints": [
+            [
+              2354.873193845293,
+              468.9438561381245
+            ],
+            [
+              2681.67440937948,
+              611.0162557508191
+            ]
+          ],
+          "timings_ms": {
+            "refinement": 0.0,
+            "spatial": 0.0,
+            "fusion": 0.0,
+            "outputs": 0.0
+          },
+          "diagnostics": {
+            "coordinate_system": "full_frame",
+            "padding": [
+              50.0,
+              70.0
+            ],
+            "physical_line_width": 0.12,
+            "projected_length_px": 356.3475848189958,
+            "visible_endpoints": null
+          },
+          "visible_pixels": 0,
+          "artifacts": {}
+        }
+      ],
+      "artifacts": {
+        "input": "frames/00002/input.png",
+        "overlay": "frames/00002/overlay.jpg",
+        "full_mask": "frames/00002/full_mask.png"
+      },
+      "processed_image_size": [
+        1280,
+        720
+      ],
+      "resize_applied": false,
+      "weak_v3_auto_total_ms": 13.035900017712265
+    },
+    {
+      "image_path": "../../outputs/datasets/wc14/110.jpg",
+      "image_size": [
+        1280,
+        720
+      ],
+      "image_sha256": "97fd2f34a61b8e5794b2811fa47b269868c1aa05bd1fdb2457774293744f4127",
+      "world_to_image": [
+        [
+          40.25398221157352,
+          -6.1760366270536835,
+          620.9696375689676
+        ],
+        [
+          -0.02406271729506847,
+          3.695302388661778,
+          332.1782188215794
+        ],
+        [
+          5.8466970827588844e-05,
+          -0.010194818594754195,
+          1.0
+        ]
+      ],
+      "original_image_to_template": [
+        [
+          0.052206144,
+          0.15751361,
+          25.467188
+        ],
+        [
+          0.00032572706,
+          0.39661014,
+          -61.03093
+        ],
+        [
+          1.9691455e-07,
+          0.0027591882,
+          1.0
+        ]
+      ],
+      "original_homography_sha256": "6d0d489a47d573390b85c1c3863106bfb2d570ce9a1d77f9d7eaa8a686007047",
+      "original_homography_path": "../../outputs/datasets/wc14/110.homographyMatrix",
+      "scene_id": "wc14_test_110",
+      "frame_id": 110,
+      "source_frame_id": "110",
+      "timestamp_ms": 0.0,
+      "calibration_source": "published_annotation_not_estimated_by_this_project",
+      "source_url": "https://nhoma.github.io/data/soccer_data.tar.gz",
+      "archive_image_member": "raw/test/110.jpg",
+      "archive_homography_member": "raw/test/110.homographyMatrix",
+      "sequence_index": 3,
+      "scene_changed": true,
+      "pipeline_wall_ms": 8.082999993348494,
+      "decode_ms": 2.3469000007025898,
+      "composition_ms": 0.16560000949539244,
+      "resize_ms": 0.0,
+      "timings_ms": {
+        "projection": 0.2764999808277935,
+        "camera_motion": 0.000300002284348011,
+        "refinement": 4.1695999971125275,
+        "spatial": 2.777300018351525,
+        "fusion": 0.23439998039975762,
+        "region_outputs": 0.44930001604370773,
+        "total": 8.067099988693371
+      },
+      "diagnostics": {
+        "reset_reason": "scene_changed",
+        "motion_source": "supplied_ground_plane_calibration",
+        "motion_h": null,
+        "motion_quality": 1.0,
+        "full_frame_history_copies": 0,
+        "active_rois": 1,
+        "processed_roi_pixels": 29757,
+        "upstream_calibration_time_included": false,
+        "composition_and_io_time_included": false
+      },
+      "regions": [
+        {
+          "region_id": "center_midline",
+          "status": "visible",
+          "bbox": [
+            567,
+            202,
+            676,
+            475
+          ],
+          "projected_endpoints": [
+            [
+              619.6703741914948,
+              272.676476533168
+            ],
+            [
+              622.5374992953477,
+              403.9808309820026
+            ]
+          ],
+          "timings_ms": {
+            "refinement": 4.1695999971125275,
+            "spatial": 2.777300018351525,
+            "fusion": 0.23439998039975762,
+            "outputs": 0.44930001604370773,
+            "total": 7.65990000218153
+          },
+          "diagnostics": {
+            "coordinate_system": "full_frame",
+            "padding": [
+              50.0,
+              70.0
+            ],
+            "physical_line_width": 0.12,
+            "projected_length_px": 131.33565358875833,
+            "visible_endpoints": [
+              [
+                619.6703741914948,
+                272.676476533168
+              ],
+              [
+                622.5374992953477,
+                403.9808309820026
+              ]
+            ],
+            "partially_visible": false,
+            "observation": {
+              "reason": "finite_target_profiles",
+              "support": 0.8958333333333334,
+              "confidence": 0.3776211543861338,
+              "residual_px": 2.1174101928795457,
+              "endpoint_normal_offsets_px": [
+                3.1881326963353604,
+                -2.151262773459715
+              ],
+              "observed_widths_px": [
+                2.241209826160807,
+                10.818034380306862
+              ]
+            },
+            "spatial": {
+              "background_mode": "v3",
+              "score_is_calibrated_probability": false,
+              "semantics": "current_local_appearance_not_semantic_segmentation",
+              "search_margin_px": 10.0,
+              "search_pixels": 7643,
+              "background_valid_fraction": 0.9962056783985346,
+              "eligible_fraction": 0.3855815779144315,
+              "weak_contrast_ratio": 0.6,
+              "weak_min_contrast": 4.2,
+              "background_profile_count": 64,
+              "reason": "ok",
+              "eligible_pixels": 2947,
+              "valid_background_profiles": 64,
+              "single_sided_background_profiles": 0,
+              "strong_eligible_pixels": 2408,
+              "weak_only_eligible_pixels": 539,
+              "contrast_threshold_p50": 9.59171759657934,
+              "contrast_threshold_p95": 26.409218805012788,
+              "strong_contrast_threshold_p50": 9.59171759657934,
+              "strong_contrast_threshold_p95": 26.409218805012788,
+              "weak_contrast_threshold_p50": 4.2,
+              "weak_contrast_threshold_p95": 13.061837894178613,
+              "score_entry_threshold": 0.58,
+              "max_noise_threshold": 24.0,
+              "structure_contrast_ratio": 0.45,
+              "structure_weak_cap": 7.0,
+              "structure_sampled_pixels": 3317,
+              "dense_side_profile_count": 0,
+              "exact_side_fallback_pixels": 0,
+              "strong_context_exact_pixels": 0,
+              "threshold_statistics_domain": {
+                "strong": "all_background_valid_search_pixels",
+                "weak_and_effective": "background_valid_positive_unoccluded_candidates"
+              },
+              "strong_endpoint_pixels": 233,
+              "structure_supported_pixels": 2412,
+              "structure_strong_pixels": 2174,
+              "structure_recovered_pixels": 217,
+              "effective_threshold_p50": 4.706199230959182,
+              "grayscale_crop_xyxy": [
+                25,
+                0,
+                90,
+                273
+              ]
+            },
+            "temporal": {
+              "history_used": false,
+              "history_pixels": 0,
+              "history_weight": 0.0,
+              "confidence_is_probability": false,
+              "temporal_alignment": "previous_to_current",
+              "weak_expired_pixels": 0,
+              "max_weak_ms": 100.0,
+              "pending_pixels": 0,
+              "pending_confirmed_pixels": 0,
+              "pending_newly_accepted_pixels": 0,
+              "pending_lapse_pixels": 0,
+              "fractional_history_pixels": 0,
+              "pending_confirm_ms": 60.0
+            },
+            "visible_pixels": 1396,
+            "roi_pixels": 29757,
+            "calibration_confidence": 1.0,
+            "geometry_source": "calibration_with_bounded_image_residual",
+            "requires_global_line_measurement": false,
+            "calibration_quality_is_probability": false
+          },
+          "visible_pixels": 1396,
+          "artifacts": {
+            "input": "frames/00003/region_0/input.png",
+            "geometry_band": "frames/00003/region_0/geometry_band.png",
+            "visible_mask": "frames/00003/region_0/visible_mask.png",
+            "confidence_u16": "frames/00003/region_0/confidence_u16.png",
+            "search_band": "frames/00003/region_0/search_band.png",
+            "target_extent": "frames/00003/region_0/target_extent.png",
+            "weak_v3_auto_mask": "frames/00003/region_0/weak_v3_auto_mask.png",
+            "comparison": "frames/00003/region_0/comparison.jpg"
+          },
+          "weak_v3_auto": {
+            "status": "TRACKING",
+            "process_ms": 12.94329998199828,
+            "visible_pixels": 2108
+          },
+          "roi_pixels": 29757
+        },
+        {
+          "region_id": "left_penalty_front",
+          "status": "out_of_frame",
+          "bbox": null,
+          "projected_endpoints": [
+            [
+              -732.0745982077631,
+              285.11373111194956
+            ],
+            [
+              -949.3529397701606,
+              390.2846277709227
+            ]
+          ],
+          "timings_ms": {
+            "refinement": 0.0,
+            "spatial": 0.0,
+            "fusion": 0.0,
+            "outputs": 0.0
+          },
+          "diagnostics": {
+            "coordinate_system": "full_frame",
+            "padding": [
+              50.0,
+              70.0
+            ],
+            "physical_line_width": 0.12,
+            "projected_length_px": 241.39344484918865,
+            "visible_endpoints": null
+          },
+          "visible_pixels": 0,
+          "artifacts": {}
+        },
+        {
+          "region_id": "right_penalty_front",
+          "status": "out_of_frame",
+          "bbox": null,
+          "projected_endpoints": [
+            [
+              1966.6050613694867,
+              282.3858746494877
+            ],
+            [
+              2186.6017016736887,
+              386.6373925059925
+            ]
+          ],
+          "timings_ms": {
+            "refinement": 0.0,
+            "spatial": 0.0,
+            "fusion": 0.0,
+            "outputs": 0.0
+          },
+          "diagnostics": {
+            "coordinate_system": "full_frame",
+            "padding": [
+              50.0,
+              70.0
+            ],
+            "physical_line_width": 0.12,
+            "projected_length_px": 243.44794252677832,
+            "visible_endpoints": null
+          },
+          "visible_pixels": 0,
+          "artifacts": {}
+        }
+      ],
+      "artifacts": {
+        "input": "frames/00003/input.png",
+        "overlay": "frames/00003/overlay.jpg",
+        "full_mask": "frames/00003/full_mask.png"
+      },
+      "processed_image_size": [
+        1280,
+        720
+      ],
+      "resize_applied": false,
+      "weak_v3_auto_total_ms": 12.94329998199828
+    },
+    {
+      "image_path": "../../outputs/datasets/wc14/16.jpg",
+      "image_size": [
+        1280,
+        720
+      ],
+      "image_sha256": "0ae054055d1bddc3b90973dd42c25c8138b651d363c1862dca7430d43487ec64",
+      "world_to_image": [
+        [
+          44.541088922080164,
+          -26.938022430080686,
+          2110.5243060173034
+        ],
+        [
+          1.764936015843751,
+          1.5189343360854983,
+          610.3425257828743
+        ],
+        [
+          -0.0012104409958448377,
+          -0.012040066412817735,
+          1.0
+        ]
+      ],
+      "original_image_to_template": [
+        [
+          0.074617647,
+          0.29847059,
+          -129.29286
+        ],
+        [
+          -0.0298862,
+          0.62761021,
+          -184.62034
+        ],
+        [
+          -0.00016850309,
+          0.0049382822,
+          1.0
+        ]
+      ],
+      "original_homography_sha256": "91099a8ddfd84952ed6ec938fc49b6d4b7d09bca3aec342f63cfebe6de9b5b7f",
+      "original_homography_path": "../../outputs/datasets/wc14/16.homographyMatrix",
+      "scene_id": "wc14_test_016",
+      "frame_id": 16,
+      "source_frame_id": "16",
+      "timestamp_ms": 0.0,
+      "calibration_source": "published_annotation_not_estimated_by_this_project",
+      "source_url": "https://nhoma.github.io/data/soccer_data.tar.gz",
+      "archive_image_member": "raw/test/16.jpg",
+      "archive_homography_member": "raw/test/16.homographyMatrix",
+      "sequence_index": 4,
+      "scene_changed": true,
+      "pipeline_wall_ms": 10.327299998607486,
+      "decode_ms": 2.424200007226318,
+      "composition_ms": 0.20539999241009355,
+      "resize_ms": 0.0,
+      "timings_ms": {
+        "projection": 0.2789999998640269,
+        "camera_motion": 0.000300002284348011,
+        "refinement": 4.134899994824082,
+        "spatial": 3.5468999994918704,
+        "fusion": 0.4006999952252954,
+        "region_outputs": 1.7662000027485192,
+        "total": 10.186600004089996
+      },
+      "diagnostics": {
+        "reset_reason": "scene_changed",
+        "motion_source": "supplied_ground_plane_calibration",
+        "motion_h": null,
+        "motion_quality": 1.0,
+        "full_frame_history_copies": 0,
+        "active_rois": 1,
+        "processed_roi_pixels": 102255,
+        "upstream_calibration_time_included": false,
+        "composition_and_io_time_included": false
+      },
+      "regions": [
+        {
+          "region_id": "center_midline",
+          "status": "out_of_frame",
+          "bbox": null,
+          "projected_endpoints": [
+            [
+              2123.159786612989,
+              536.9747029857747
+            ],
+            [
+              2094.7450646836583,
+              701.9645715984359
+            ]
+          ],
+          "timings_ms": {
+            "refinement": 0.0,
+            "spatial": 0.0,
+            "fusion": 0.0,
+            "outputs": 0.0
+          },
+          "diagnostics": {
+            "coordinate_system": "full_frame",
+            "padding": [
+              50.0,
+              70.0
+            ],
+            "physical_line_width": 0.12,
+            "projected_length_px": 167.41879574033618,
+            "visible_endpoints": null
+          },
+          "visible_pixels": 0,
+          "artifacts": {}
+        },
+        {
+          "region_id": "left_penalty_front",
+          "status": "visible",
+          "bbox": [
+            270,
+            401,
+            671,
+            656
+          ],
+          "projected_endpoints": [
+            [
+              620.2017916670306,
+              473.0081147028141
+            ],
+            [
+              320.48504167222774,
+              584.0542474444899
+            ]
+          ],
+          "timings_ms": {
+            "refinement": 4.134899994824082,
+            "spatial": 3.5468999994918704,
+            "fusion": 0.4006999952252954,
+            "outputs": 1.7662000027485192,
+            "total": 9.87780001014471
+          },
+          "diagnostics": {
+            "coordinate_system": "full_frame",
+            "padding": [
+              50.0,
+              70.0
+            ],
+            "physical_line_width": 0.12,
+            "projected_length_px": 319.6269291288346,
+            "visible_endpoints": [
+              [
+                620.2017916670306,
+                473.0081147028141
+              ],
+              [
+                320.48504167222774,
+                584.0542474444899
+              ]
+            ],
+            "partially_visible": false,
+            "observation": {
+              "reason": "finite_target_profiles",
+              "support": 0.9166666666666666,
+              "confidence": 0.7770599523087921,
+              "residual_px": 0.12457977502685777,
+              "endpoint_normal_offsets_px": [
+                2.319740132130647,
+                3.311934772655167
+              ],
+              "observed_widths_px": [
+                2.585457510227295,
+                2.698165868630606
+              ]
+            },
+            "spatial": {
+              "background_mode": "v3",
+              "score_is_calibrated_probability": false,
+              "semantics": "current_local_appearance_not_semantic_segmentation",
+              "search_margin_px": 10.0,
+              "search_pixels": 9671,
+              "background_valid_fraction": 0.9937958846034536,
+              "eligible_fraction": 0.22872505428600973,
+              "weak_contrast_ratio": 0.6,
+              "weak_min_contrast": 4.2,
+              "background_profile_count": 64,
+              "reason": "ok",
+              "eligible_pixels": 2212,
+              "valid_background_profiles": 64,
+              "single_sided_background_profiles": 2,
+              "strong_eligible_pixels": 1926,
+              "weak_only_eligible_pixels": 286,
+              "contrast_threshold_p50": 9.747372181819623,
+              "contrast_threshold_p95": 26.339479205129265,
+              "strong_contrast_threshold_p50": 9.747372181819623,
+              "strong_contrast_threshold_p95": 26.339479205129265,
+              "weak_contrast_threshold_p50": 4.2,
+              "weak_contrast_threshold_p95": 14.970327226532016,
+              "score_entry_threshold": 0.58,
+              "max_noise_threshold": 24.0,
+              "structure_contrast_ratio": 0.45,
+              "structure_weak_cap": 7.0,
+              "structure_sampled_pixels": 2643,
+              "dense_side_profile_count": 0,
+              "exact_side_fallback_pixels": 0,
+              "strong_context_exact_pixels": 0,
+              "threshold_statistics_domain": {
+                "strong": "all_background_valid_search_pixels",
+                "weak_and_effective": "background_valid_positive_unoccluded_candidates"
+              },
+              "strong_endpoint_pixels": 143,
+              "structure_supported_pixels": 1744,
+              "structure_strong_pixels": 1596,
+              "structure_recovered_pixels": 49,
+              "effective_threshold_p50": 5.444155877955102,
+              "grayscale_crop_xyxy": [
+                0,
+                31,
+                401,
+                219
+              ]
+            },
+            "temporal": {
+              "history_used": false,
+              "history_pixels": 0,
+              "history_weight": 0.0,
+              "confidence_is_probability": false,
+              "temporal_alignment": "previous_to_current",
+              "weak_expired_pixels": 0,
+              "max_weak_ms": 100.0,
+              "pending_pixels": 1,
+              "pending_confirmed_pixels": 0,
+              "pending_newly_accepted_pixels": 0,
+              "pending_lapse_pixels": 0,
+              "fractional_history_pixels": 0,
+              "pending_confirm_ms": 60.0
+            },
+            "visible_pixels": 1292,
+            "roi_pixels": 102255,
+            "calibration_confidence": 1.0,
+            "geometry_source": "calibration_with_bounded_image_residual",
+            "requires_global_line_measurement": false,
+            "calibration_quality_is_probability": false
+          },
+          "visible_pixels": 1292,
+          "artifacts": {
+            "input": "frames/00004/region_1/input.png",
+            "geometry_band": "frames/00004/region_1/geometry_band.png",
+            "visible_mask": "frames/00004/region_1/visible_mask.png",
+            "confidence_u16": "frames/00004/region_1/confidence_u16.png",
+            "search_band": "frames/00004/region_1/search_band.png",
+            "target_extent": "frames/00004/region_1/target_extent.png",
+            "weak_v3_auto_mask": "frames/00004/region_1/weak_v3_auto_mask.png",
+            "comparison": "frames/00004/region_1/comparison.jpg"
+          },
+          "weak_v3_auto": {
+            "status": "TRACKING",
+            "process_ms": 16.303900018101558,
+            "visible_pixels": 1697
+          },
+          "roi_pixels": 102255
+        },
+        {
+          "region_id": "right_penalty_front",
+          "status": "out_of_frame",
+          "bbox": null,
+          "projected_endpoints": [
+            [
+              3746.86985584373,
+              634.3736786902115
+            ],
+            [
+              4054.7798019204383,
+              789.507223992802
+            ]
+          ],
+          "timings_ms": {
+            "refinement": 0.0,
+            "spatial": 0.0,
+            "fusion": 0.0,
+            "outputs": 0.0
+          },
+          "diagnostics": {
+            "coordinate_system": "full_frame",
+            "padding": [
+              50.0,
+              70.0
+            ],
+            "physical_line_width": 0.12,
+            "projected_length_px": 344.7824702201554,
+            "visible_endpoints": null
+          },
+          "visible_pixels": 0,
+          "artifacts": {}
+        }
+      ],
+      "artifacts": {
+        "input": "frames/00004/input.png",
+        "overlay": "frames/00004/overlay.jpg",
+        "full_mask": "frames/00004/full_mask.png"
+      },
+      "processed_image_size": [
+        1280,
+        720
+      ],
+      "resize_applied": false,
+      "weak_v3_auto_total_ms": 16.303900018101558
+    },
+    {
+      "image_path": "../../outputs/datasets/wc14/56.jpg",
+      "image_size": [
+        1280,
+        720
+      ],
+      "image_sha256": "a78ef7950b235655e03636d6440afc88a8de9727d124f74948fa49d4b1ebce99",
+      "world_to_image": [
+        [
+          31.522515148361222,
+          -26.630807921568646,
+          1834.1247756821542
+        ],
+        [
+          1.3240979546602019,
+          2.007640635783962,
+          404.1977482725105
+        ],
+        [
+          -0.004873612008810971,
+          -0.014229088280447982,
+          1.0
+        ]
+      ],
+      "original_image_to_template": [
+        [
+          0.080947871,
+          0.34335984,
+          -103.05397
+        ],
+        [
+          -0.039774951,
+          0.66393714,
+          -76.881107
+        ],
+        [
+          -9.1897091e-05,
+          0.0058684778,
+          1.0
+        ]
+      ],
+      "original_homography_sha256": "1bb0b1401e7c4a7379cb51a36585b9d2c24844e9e530aa05e5d4ba44efb8832a",
+      "original_homography_path": "../../outputs/datasets/wc14/56.homographyMatrix",
+      "scene_id": "wc14_test_056",
+      "frame_id": 56,
+      "source_frame_id": "56",
+      "timestamp_ms": 0.0,
+      "calibration_source": "published_annotation_not_estimated_by_this_project",
+      "source_url": "https://nhoma.github.io/data/soccer_data.tar.gz",
+      "archive_image_member": "raw/test/56.jpg",
+      "archive_homography_member": "raw/test/56.homographyMatrix",
+      "sequence_index": 5,
+      "scene_changed": true,
+      "pipeline_wall_ms": 9.45860001957044,
+      "decode_ms": 2.5797999987844378,
+      "composition_ms": 0.11759999324567616,
+      "resize_ms": 0.0,
+      "timings_ms": {
+        "projection": 0.2768999838735908,
+        "camera_motion": 0.000300002284348011,
+        "refinement": 3.9342000090982765,
+        "spatial": 3.1336999963968992,
+        "fusion": 0.44219999108463526,
+        "region_outputs": 1.5137000009417534,
+        "total": 9.418400004506111
+      },
+      "diagnostics": {
+        "reset_reason": "scene_changed",
+        "motion_source": "supplied_ground_plane_calibration",
+        "motion_h": null,
+        "motion_quality": 1.0,
+        "full_frame_history_copies": 0,
+        "active_rois": 1,
+        "processed_roi_pixels": 73482,
+        "upstream_calibration_time_included": false,
+        "composition_and_io_time_included": false
+      },
+      "regions": [
+        {
+          "region_id": "center_midline",
+          "status": "out_of_frame",
+          "bbox": null,
+          "projected_endpoints": [
+            [
+              1838.4553180226944,
+              341.14337182584984
+            ],
+            [
+              1828.4914153635425,
+              486.2216598884235
+            ]
+          ],
+          "timings_ms": {
+            "refinement": 0.0,
+            "spatial": 0.0,
+            "fusion": 0.0,
+            "outputs": 0.0
+          },
+          "diagnostics": {
+            "coordinate_system": "full_frame",
+            "padding": [
+              50.0,
+              70.0
+            ],
+            "physical_line_width": 0.12,
+            "projected_length_px": 145.42004340312982,
+            "visible_endpoints": null
+          },
+          "visible_pixels": 0,
+          "artifacts": {}
+        },
+        {
+          "region_id": "left_penalty_front",
+          "status": "visible",
+          "bbox": [
+            417,
+            196,
+            748,
+            418
+          ],
+          "projected_endpoints": [
+            [
+              697.4782363385708,
+              266.8640742605166
+            ],
+            [
+              468.1688245271928,
+              346.5411879988628
+            ]
+          ],
+          "timings_ms": {
+            "refinement": 3.9342000090982765,
+            "spatial": 3.1336999963968992,
+            "fusion": 0.44219999108463526,
+            "outputs": 1.5137000009417534,
+            "total": 9.053000016137958
+          },
+          "diagnostics": {
+            "coordinate_system": "full_frame",
+            "padding": [
+              50.0,
+              70.0
+            ],
+            "physical_line_width": 0.12,
+            "projected_length_px": 242.75759267004096,
+            "visible_endpoints": [
+              [
+                697.4782363385708,
+                266.8640742605166
+              ],
+              [
+                468.1688245271928,
+                346.5411879988628
+              ]
+            ],
+            "partially_visible": false,
+            "observation": {
+              "reason": "finite_target_profiles",
+              "support": 1.0,
+              "confidence": 0.7979972931441622,
+              "residual_px": 0.200558093065357,
+              "endpoint_normal_offsets_px": [
+                0.6076372884652264,
+                -0.364575852997831
+              ],
+              "observed_widths_px": [
+                2.2655613679172752,
+                1.8226332854745646
+              ]
+            },
+            "spatial": {
+              "background_mode": "v3",
+              "score_is_calibrated_probability": false,
+              "semantics": "current_local_appearance_not_semantic_segmentation",
+              "search_margin_px": 10.0,
+              "search_pixels": 7736,
+              "background_valid_fraction": 0.9926318510858325,
+              "eligible_fraction": 0.2986039296794209,
+              "weak_contrast_ratio": 0.6,
+              "weak_min_contrast": 4.2,
+              "background_profile_count": 64,
+              "reason": "ok",
+              "eligible_pixels": 2310,
+              "valid_background_profiles": 64,
+              "single_sided_background_profiles": 2,
+              "strong_eligible_pixels": 1365,
+              "weak_only_eligible_pixels": 945,
+              "contrast_threshold_p50": 9.805114629766424,
+              "contrast_threshold_p95": 24.26144541038622,
+              "strong_contrast_threshold_p50": 9.805114629766424,
+              "strong_contrast_threshold_p95": 24.26144541038622,
+              "weak_contrast_threshold_p50": 5.49042153146115,
+              "weak_contrast_threshold_p95": 14.708757990595757,
+              "score_entry_threshold": 0.58,
+              "max_noise_threshold": 24.0,
+              "structure_contrast_ratio": 0.45,
+              "structure_weak_cap": 7.0,
+              "structure_sampled_pixels": 3095,
+              "dense_side_profile_count": 0,
+              "exact_side_fallback_pixels": 0,
+              "strong_context_exact_pixels": 0,
+              "threshold_statistics_domain": {
+                "strong": "all_background_valid_search_pixels",
+                "weak_and_effective": "background_valid_positive_unoccluded_candidates"
+              },
+              "strong_endpoint_pixels": 95,
+              "structure_supported_pixels": 1372,
+              "structure_strong_pixels": 1248,
+              "structure_recovered_pixels": 220,
+              "effective_threshold_p50": 9.151731587452353,
+              "grayscale_crop_xyxy": [
+                0,
+                33,
+                331,
+                190
+              ]
+            },
+            "temporal": {
+              "history_used": false,
+              "history_pixels": 0,
+              "history_weight": 0.0,
+              "confidence_is_probability": false,
+              "temporal_alignment": "previous_to_current",
+              "weak_expired_pixels": 0,
+              "max_weak_ms": 100.0,
+              "pending_pixels": 0,
+              "pending_confirmed_pixels": 0,
+              "pending_newly_accepted_pixels": 0,
+              "pending_lapse_pixels": 0,
+              "fractional_history_pixels": 0,
+              "pending_confirm_ms": 60.0
+            },
+            "visible_pixels": 1024,
+            "roi_pixels": 73482,
+            "calibration_confidence": 1.0,
+            "geometry_source": "calibration_with_bounded_image_residual",
+            "requires_global_line_measurement": false,
+            "calibration_quality_is_probability": false
+          },
+          "visible_pixels": 1024,
+          "artifacts": {
+            "input": "frames/00005/region_1/input.png",
+            "geometry_band": "frames/00005/region_1/geometry_band.png",
+            "visible_mask": "frames/00005/region_1/visible_mask.png",
+            "confidence_u16": "frames/00005/region_1/confidence_u16.png",
+            "search_band": "frames/00005/region_1/search_band.png",
+            "target_extent": "frames/00005/region_1/target_extent.png",
+            "weak_v3_auto_mask": "frames/00005/region_1/weak_v3_auto_mask.png",
+            "comparison": "frames/00005/region_1/comparison.jpg"
+          },
+          "weak_v3_auto": {
+            "status": "TRACKING",
+            "process_ms": 14.337999979034066,
+            "visible_pixels": 1175
+          },
+          "roi_pixels": 73482
+        },
+        {
+          "region_id": "right_penalty_front",
+          "status": "out_of_frame",
+          "bbox": null,
+          "projected_endpoints": [
+            [
+              3409.392463635595,
+              470.6892894681268
+            ],
+            [
+              3856.457064634964,
+              648.5431218794781
+            ]
+          ],
+          "timings_ms": {
+            "refinement": 0.0,
+            "spatial": 0.0,
+            "fusion": 0.0,
+            "outputs": 0.0
+          },
+          "diagnostics": {
+            "coordinate_system": "full_frame",
+            "padding": [
+              50.0,
+              70.0
+            ],
+            "physical_line_width": 0.12,
+            "projected_length_px": 481.14316286333104,
+            "visible_endpoints": null
+          },
+          "visible_pixels": 0,
+          "artifacts": {}
+        }
+      ],
+      "artifacts": {
+        "input": "frames/00005/input.png",
+        "overlay": "frames/00005/overlay.jpg",
+        "full_mask": "frames/00005/full_mask.png"
+      },
+      "processed_image_size": [
+        1280,
+        720
+      ],
+      "resize_applied": false,
+      "weak_v3_auto_total_ms": 14.337999979034066
+    },
+    {
+      "image_path": "../../outputs/datasets/wc14/93.jpg",
+      "image_size": [
+        1280,
+        720
+      ],
+      "image_sha256": "146d21a77bc0811037b5ae7580c37d157f47df8e64bc7574ef00c57fe38095d9",
+      "world_to_image": [
+        [
+          49.046522079145525,
+          -31.251416761437888,
+          2399.62722486331
+        ],
+        [
+          1.1014119413991383,
+          1.861262260986493,
+          639.9202170158565
+        ],
+        [
+          -0.004016993714445292,
+          -0.013426572323634409,
+          1.0
+        ]
+      ],
+      "original_image_to_template": [
+        [
+          0.08772894,
+          0.35020661,
+          -155.64861
+        ],
+        [
+          -0.033939385,
+          0.7388033,
+          -211.8206
+        ],
+        [
+          -5.8162113e-05,
+          0.0062371242,
+          1.0
+        ]
+      ],
+      "original_homography_sha256": "93ac583be5db09b5b40088fcab49d22fe6b9cb79c70928c4b175b10e24ab407c",
+      "original_homography_path": "../../outputs/datasets/wc14/93.homographyMatrix",
+      "scene_id": "wc14_test_093",
+      "frame_id": 93,
+      "source_frame_id": "93",
+      "timestamp_ms": 0.0,
+      "calibration_source": "published_annotation_not_estimated_by_this_project",
+      "source_url": "https://nhoma.github.io/data/soccer_data.tar.gz",
+      "archive_image_member": "raw/test/93.jpg",
+      "archive_homography_member": "raw/test/93.homographyMatrix",
+      "sequence_index": 6,
+      "scene_changed": true,
+      "pipeline_wall_ms": 10.89569999021478,
+      "decode_ms": 2.6169999910052866,
+      "composition_ms": 0.15579999308101833,
+      "resize_ms": 0.0,
+      "timings_ms": {
+        "projection": 0.3133999998681247,
+        "camera_motion": 0.000300002284348011,
+        "refinement": 4.079200007254258,
+        "spatial": 3.840899997157976,
+        "fusion": 0.44579998939298093,
+        "region_outputs": 2.026100002694875,
+        "total": 10.770499997306615
+      },
+      "diagnostics": {
+        "reset_reason": "scene_changed",
+        "motion_source": "supplied_ground_plane_calibration",
+        "motion_h": null,
+        "motion_quality": 1.0,
+        "full_frame_history_copies": 0,
+        "active_rois": 1,
+        "processed_roi_pixels": 106038,
+        "upstream_calibration_time_included": false,
+        "composition_and_io_time_included": false
+      },
+      "regions": [
+        {
+          "region_id": "center_midline",
+          "status": "out_of_frame",
+          "bbox": null,
+          "projected_endpoints": [
+            [
+              2391.7143339190943,
+              554.4135614980487
+            ],
+            [
+              2409.7675034684003,
+              749.496011204436
+            ]
+          ],
+          "timings_ms": {
+            "refinement": 0.0,
+            "spatial": 0.0,
+            "fusion": 0.0,
+            "outputs": 0.0
+          },
+          "diagnostics": {
+            "coordinate_system": "full_frame",
+            "padding": [
+              50.0,
+              70.0
+            ],
+            "physical_line_width": 0.12,
+            "projected_length_px": 195.9160001485869,
+            "visible_endpoints": null
+          },
+          "visible_pixels": 0,
+          "artifacts": {}
+        },
+        {
+          "region_id": "left_penalty_front",
+          "status": "visible",
+          "bbox": [
+            332,
+            400,
+            743,
+            658
+          ],
+          "projected_endpoints": [
+            [
+              691.9505175339011,
+              471.6351844120927
+            ],
+            [
+              383.31579340066554,
+              586.7881626700415
+            ]
+          ],
+          "timings_ms": {
+            "refinement": 4.079200007254258,
+            "spatial": 3.840899997157976,
+            "fusion": 0.44579998939298093,
+            "outputs": 2.026100002694875,
+            "total": 10.42450001114048
+          },
+          "diagnostics": {
+            "coordinate_system": "full_frame",
+            "padding": [
+              50.0,
+              70.0
+            ],
+            "physical_line_width": 0.12,
+            "projected_length_px": 329.4170629194457,
+            "visible_endpoints": [
+              [
+                691.9505175339011,
+                471.6351844120927
+              ],
+              [
+                383.31579340066554,
+                586.7881626700415
+              ]
+            ],
+            "partially_visible": false,
+            "observation": {
+              "reason": "finite_target_profiles",
+              "support": 0.9791666666666666,
+              "confidence": 0.8058986553318755,
+              "residual_px": 0.1487210322895673,
+              "endpoint_normal_offsets_px": [
+                2.469311698860854,
+                4.555669565695422
+              ],
+              "observed_widths_px": [
+                2.503919591549705,
+                2.552965187763207
+              ]
+            },
+            "spatial": {
+              "background_mode": "v3",
+              "score_is_calibrated_probability": false,
+              "semantics": "current_local_appearance_not_semantic_segmentation",
+              "search_margin_px": 10.0,
+              "search_pixels": 9858,
+              "background_valid_fraction": 0.9941164536417123,
+              "eligible_fraction": 0.28088861838101037,
+              "weak_contrast_ratio": 0.6,
+              "weak_min_contrast": 4.2,
+              "background_profile_count": 64,
+              "reason": "ok",
+              "eligible_pixels": 2769,
+              "valid_background_profiles": 64,
+              "single_sided_background_profiles": 2,
+              "strong_eligible_pixels": 1947,
+              "weak_only_eligible_pixels": 822,
+              "contrast_threshold_p50": 10.168476440865117,
+              "contrast_threshold_p95": 23.440863701684794,
+              "strong_contrast_threshold_p50": 10.168476440865117,
+              "strong_contrast_threshold_p95": 23.440863701684794,
+              "weak_contrast_threshold_p50": 5.590737229534027,
+              "weak_contrast_threshold_p95": 9.132030214915945,
+              "score_entry_threshold": 0.58,
+              "max_noise_threshold": 24.0,
+              "structure_contrast_ratio": 0.45,
+              "structure_weak_cap": 7.0,
+              "structure_sampled_pixels": 3655,
+              "dense_side_profile_count": 0,
+              "exact_side_fallback_pixels": 0,
+              "strong_context_exact_pixels": 0,
+              "threshold_statistics_domain": {
+                "strong": "all_background_valid_search_pixels",
+                "weak_and_effective": "background_valid_positive_unoccluded_candidates"
+              },
+              "strong_endpoint_pixels": 133,
+              "structure_supported_pixels": 1745,
+              "structure_strong_pixels": 1588,
+              "structure_recovered_pixels": 15,
+              "effective_threshold_p50": 9.32288710833106,
+              "grayscale_crop_xyxy": [
+                0,
+                30,
+                411,
+                222
+              ]
+            },
+            "temporal": {
+              "history_used": false,
+              "history_pixels": 0,
+              "history_weight": 0.0,
+              "confidence_is_probability": false,
+              "temporal_alignment": "previous_to_current",
+              "weak_expired_pixels": 0,
+              "max_weak_ms": 100.0,
+              "pending_pixels": 1,
+              "pending_confirmed_pixels": 0,
+              "pending_newly_accepted_pixels": 0,
+              "pending_lapse_pixels": 0,
+              "fractional_history_pixels": 0,
+              "pending_confirm_ms": 60.0
+            },
+            "visible_pixels": 1331,
+            "roi_pixels": 106038,
+            "calibration_confidence": 1.0,
+            "geometry_source": "calibration_with_bounded_image_residual",
+            "requires_global_line_measurement": false,
+            "calibration_quality_is_probability": false
+          },
+          "visible_pixels": 1331,
+          "artifacts": {
+            "input": "frames/00006/region_1/input.png",
+            "geometry_band": "frames/00006/region_1/geometry_band.png",
+            "visible_mask": "frames/00006/region_1/visible_mask.png",
+            "confidence_u16": "frames/00006/region_1/confidence_u16.png",
+            "search_band": "frames/00006/region_1/search_band.png",
+            "target_extent": "frames/00006/region_1/target_extent.png",
+            "weak_v3_auto_mask": "frames/00006/region_1/weak_v3_auto_mask.png",
+            "comparison": "frames/00006/region_1/comparison.jpg"
+          },
+          "weak_v3_auto": {
+            "status": "TRACKING",
+            "process_ms": 17.221800022525713,
+            "visible_pixels": 1671
+          },
+          "roi_pixels": 106038
+        },
+        {
+          "region_id": "right_penalty_front",
+          "status": "out_of_frame",
+          "bbox": null,
+          "projected_endpoints": [
+            [
+              4611.138503314163,
+              698.1960049717857
+            ],
+            [
+              5207.088644570974,
+              916.5848424227177
+            ]
+          ],
+          "timings_ms": {
+            "refinement": 0.0,
+            "spatial": 0.0,
+            "fusion": 0.0,
+            "outputs": 0.0
+          },
+          "diagnostics": {
+            "coordinate_system": "full_frame",
+            "padding": [
+              50.0,
+              70.0
+            ],
+            "physical_line_width": 0.12,
+            "projected_length_px": 634.7048567540523,
+            "visible_endpoints": null
+          },
+          "visible_pixels": 0,
+          "artifacts": {}
+        }
+      ],
+      "artifacts": {
+        "input": "frames/00006/input.png",
+        "overlay": "frames/00006/overlay.jpg",
+        "full_mask": "frames/00006/full_mask.png"
+      },
+      "processed_image_size": [
+        1280,
+        720
+      ],
+      "resize_applied": false,
+      "weak_v3_auto_total_ms": 17.221800022525713
+    },
+    {
+      "image_path": "../../outputs/datasets/wc14/150.jpg",
+      "image_size": [
+        1280,
+        720
+      ],
+      "image_sha256": "8b2c7ac16eb324c18de1fc4ae14f717553d41a7fac6d2bdcdc94a14370878462",
+      "world_to_image": [
+        [
+          30.944060329897443,
+          -24.80098580878588,
+          1700.3105961811068
+        ],
+        [
+          0.8761486906298604,
+          0.46228625633363984,
+          486.9858885742895
+        ],
+        [
+          -0.004111801619653044,
+          -0.01435864685765687,
+          1.0
+        ]
+      ],
+      "original_image_to_template": [
+        [
+          0.20954026,
+          0.88347421,
+          -333.48456
+        ],
+        [
+          -0.097897312,
+          1.7065773,
+          -373.10284
+        ],
+        [
+          -0.00029636932,
+          0.015160294,
+          1.0
+        ]
+      ],
+      "original_homography_sha256": "15d9a7794bfbb4b7b7dfec42c5e2b49e48f852d9e77659b17ea92879fae77d90",
+      "original_homography_path": "../../outputs/datasets/wc14/150.homographyMatrix",
+      "scene_id": "wc14_test_150",
+      "frame_id": 150,
+      "source_frame_id": "150",
+      "timestamp_ms": 0.0,
+      "calibration_source": "published_annotation_not_estimated_by_this_project",
+      "source_url": "https://nhoma.github.io/data/soccer_data.tar.gz",
+      "archive_image_member": "raw/test/150.jpg",
+      "archive_homography_member": "raw/test/150.homographyMatrix",
+      "sequence_index": 7,
+      "scene_changed": true,
+      "pipeline_wall_ms": 9.607999993022531,
+      "decode_ms": 2.440100011881441,
+      "composition_ms": 0.19810002413578331,
+      "resize_ms": 0.0,
+      "timings_ms": {
+        "projection": 0.28569999267347157,
+        "camera_motion": 0.000400003045797348,
+        "refinement": 4.07150000683032,
+        "spatial": 3.289599990239367,
+        "fusion": 0.3778999962378293,
+        "region_outputs": 1.4497000083792955,
+        "total": 9.591200010618195
+      },
+      "diagnostics": {
+        "reset_reason": "scene_changed",
+        "motion_source": "supplied_ground_plane_calibration",
+        "motion_h": null,
+        "motion_quality": 1.0,
+        "full_frame_history_copies": 0,
+        "active_rois": 1,
+        "processed_roi_pixels": 72594,
+        "upstream_calibration_time_included": false,
+        "composition_and_io_time_included": false
+      },
+      "regions": [
+        {
+          "region_id": "center_midline",
+          "status": "out_of_frame",
+          "bbox": null,
+          "projected_endpoints": [
+            [
+              1703.4508752507286,
+              426.4678422075064
+            ],
+            [
+              1696.215673290923,
+              565.9014014450555
+            ]
+          ],
+          "timings_ms": {
+            "refinement": 0.0,
+            "spatial": 0.0,
+            "fusion": 0.0,
+            "outputs": 0.0
+          },
+          "diagnostics": {
+            "coordinate_system": "full_frame",
+            "padding": [
+              50.0,
+              70.0
+            ],
+            "physical_line_width": 0.12,
+            "projected_length_px": 139.6211502210546,
+            "visible_endpoints": null
+          },
+          "visible_pixels": 0,
+          "artifacts": {}
+        },
+        {
+          "region_id": "left_penalty_front",
+          "status": "visible",
+          "bbox": [
+            335,
+            289,
+            662,
+            511
+          ],
+          "projected_endpoints": [
+            [
+              611.4192487016002,
+              360.48133014519476
+            ],
+            [
+              385.50982317303874,
+              439.98206384924833
+            ]
+          ],
+          "timings_ms": {
+            "refinement": 4.07150000683032,
+            "spatial": 3.289599990239367,
+            "fusion": 0.3778999962378293,
+            "outputs": 1.4497000083792955,
+            "total": 9.21710001421161
+          },
+          "diagnostics": {
+            "coordinate_system": "full_frame",
+            "padding": [
+              50.0,
+              70.0
+            ],
+            "physical_line_width": 0.12,
+            "projected_length_px": 239.48994801896694,
+            "visible_endpoints": [
+              [
+                611.4192487016002,
+                360.48133014519476
+              ],
+              [
+                385.50982317303874,
+                439.98206384924833
+              ]
+            ],
+            "partially_visible": false,
+            "observation": {
+              "reason": "finite_target_profiles",
+              "support": 0.9166666666666666,
+              "confidence": 0.7166169983169954,
+              "residual_px": 0.1478536781578991,
+              "endpoint_normal_offsets_px": [
+                0.8359969463959912,
+                -0.29864896465096546
+              ],
+              "observed_widths_px": [
+                2.6215134347073525,
+                2.44453415786874
+              ]
+            },
+            "spatial": {
+              "background_mode": "v3",
+              "score_is_calibrated_probability": false,
+              "semantics": "current_local_appearance_not_semantic_segmentation",
+              "search_margin_px": 10.0,
+              "search_pixels": 7822,
+              "background_valid_fraction": 0.9924571720787523,
+              "eligible_fraction": 0.26476604448990027,
+              "weak_contrast_ratio": 0.6,
+              "weak_min_contrast": 4.2,
+              "background_profile_count": 64,
+              "reason": "ok",
+              "eligible_pixels": 2071,
+              "valid_background_profiles": 64,
+              "single_sided_background_profiles": 2,
+              "strong_eligible_pixels": 1582,
+              "weak_only_eligible_pixels": 489,
+              "contrast_threshold_p50": 10.308208498795443,
+              "contrast_threshold_p95": 27.285129448890785,
+              "strong_contrast_threshold_p50": 10.308208498795443,
+              "strong_contrast_threshold_p95": 27.285129448890785,
+              "weak_contrast_threshold_p50": 5.563658948528504,
+              "weak_contrast_threshold_p95": 15.17820909318819,
+              "score_entry_threshold": 0.58,
+              "max_noise_threshold": 24.0,
+              "structure_contrast_ratio": 0.45,
+              "structure_weak_cap": 7.0,
+              "structure_sampled_pixels": 2874,
+              "dense_side_profile_count": 0,
+              "exact_side_fallback_pixels": 0,
+              "strong_context_exact_pixels": 0,
+              "threshold_statistics_domain": {
+                "strong": "all_background_valid_search_pixels",
+                "weak_and_effective": "background_valid_positive_unoccluded_candidates"
+              },
+              "strong_endpoint_pixels": 221,
+              "structure_supported_pixels": 1395,
+              "structure_strong_pixels": 1167,
+              "structure_recovered_pixels": 48,
+              "effective_threshold_p50": 9.272764914214173,
+              "grayscale_crop_xyxy": [
+                0,
+                33,
+                327,
+                191
+              ]
+            },
+            "temporal": {
+              "history_used": false,
+              "history_pixels": 0,
+              "history_weight": 0.0,
+              "confidence_is_probability": false,
+              "temporal_alignment": "previous_to_current",
+              "weak_expired_pixels": 0,
+              "max_weak_ms": 100.0,
+              "pending_pixels": 0,
+              "pending_confirmed_pixels": 0,
+              "pending_newly_accepted_pixels": 0,
+              "pending_lapse_pixels": 0,
+              "fractional_history_pixels": 0,
+              "pending_confirm_ms": 60.0
+            },
+            "visible_pixels": 967,
+            "roi_pixels": 72594,
+            "calibration_confidence": 1.0,
+            "geometry_source": "calibration_with_bounded_image_residual",
+            "requires_global_line_measurement": false,
+            "calibration_quality_is_probability": false
+          },
+          "visible_pixels": 967,
+          "artifacts": {
+            "input": "frames/00007/region_1/input.png",
+            "geometry_band": "frames/00007/region_1/geometry_band.png",
+            "visible_mask": "frames/00007/region_1/visible_mask.png",
+            "confidence_u16": "frames/00007/region_1/confidence_u16.png",
+            "search_band": "frames/00007/region_1/search_band.png",
+            "target_extent": "frames/00007/region_1/target_extent.png",
+            "weak_v3_auto_mask": "frames/00007/region_1/weak_v3_auto_mask.png",
+            "comparison": "frames/00007/region_1/comparison.jpg"
+          },
+          "weak_v3_auto": {
+            "status": "TRACKING",
+            "process_ms": 13.388499995926395,
+            "visible_pixels": 1239
+          },
+          "roi_pixels": 72594
+        },
+        {
+          "region_id": "right_penalty_front",
+          "status": "out_of_frame",
+          "bbox": null,
+          "projected_endpoints": [
+            [
+              3132.511522720536,
+              538.1867417408763
+            ],
+            [
+              3530.106175683258,
+              699.5667694273129
+            ]
+          ],
+          "timings_ms": {
+            "refinement": 0.0,
+            "spatial": 0.0,
+            "fusion": 0.0,
+            "outputs": 0.0
+          },
+          "diagnostics": {
+            "coordinate_system": "full_frame",
+            "padding": [
+              50.0,
+              70.0
+            ],
+            "physical_line_width": 0.12,
+            "projected_length_px": 429.0979158660902,
+            "visible_endpoints": null
+          },
+          "visible_pixels": 0,
+          "artifacts": {}
+        }
+      ],
+      "artifacts": {
+        "input": "frames/00007/input.png",
+        "overlay": "frames/00007/overlay.jpg",
+        "full_mask": "frames/00007/full_mask.png"
+      },
+      "processed_image_size": [
+        1280,
+        720
+      ],
+      "resize_applied": false,
+      "weak_v3_auto_total_ms": 13.388499995926395
+    },
+    {
+      "image_path": "../../outputs/datasets/wc14/8.jpg",
+      "image_size": [
+        1280,
+        720
+      ],
+      "image_sha256": "fdba30a1a717996b33b03b1e45a3250a43f185ef1a96782244a631e8ffc021b4",
+      "world_to_image": [
+        [
+          46.70728073006487,
+          14.129171597999797,
+          -1142.667711058477
+        ],
+        [
+          -0.8162815898675978,
+          1.7993164020755599,
+          490.63772733757673
+        ],
+        [
+          0.008024445029129522,
+          -0.014296374131429064,
+          1.0
+        ]
+      ],
+      "original_image_to_template": [
+        [
+          0.099334547,
+          0.49523232,
+          160.50185
+        ],
+        [
+          0.05305128,
+          0.93862227,
+          -213.31082
+        ],
+        [
+          -2.8968468e-05,
+          0.0081729231,
+          1.0
+        ]
+      ],
+      "original_homography_sha256": "1164c42d276969b1ebf923b7e4d74f9d56e7879d4ade83a23b324d899d0685af",
+      "original_homography_path": "../../outputs/datasets/wc14/8.homographyMatrix",
+      "scene_id": "wc14_test_008",
+      "frame_id": 8,
+      "source_frame_id": "8",
+      "timestamp_ms": 0.0,
+      "calibration_source": "published_annotation_not_estimated_by_this_project",
+      "source_url": "https://nhoma.github.io/data/soccer_data.tar.gz",
+      "archive_image_member": "raw/test/8.jpg",
+      "archive_homography_member": "raw/test/8.homographyMatrix",
+      "sequence_index": 8,
+      "scene_changed": true,
+      "pipeline_wall_ms": 10.011400008806959,
+      "decode_ms": 2.488800004357472,
+      "composition_ms": 0.11190000805072486,
+      "resize_ms": 0.0,
+      "timings_ms": {
+        "projection": 0.2775999892037362,
+        "camera_motion": 0.000300002284348011,
+        "refinement": 4.849099990678951,
+        "spatial": 2.9620999994222075,
+        "fusion": 0.3344000142533332,
+        "region_outputs": 1.452099997550249,
+        "total": 9.995900007197633
+      },
+      "diagnostics": {
+        "reset_reason": "scene_changed",
+        "motion_source": "supplied_ground_plane_calibration",
+        "motion_h": null,
+        "motion_quality": 1.0,
+        "full_frame_history_copies": 0,
+        "active_rois": 1,
+        "processed_roi_pixels": 73926,
+        "upstream_calibration_time_included": false,
+        "composition_and_io_time_included": false
+      },
+      "regions": [
+        {
+          "region_id": "center_midline",
+          "status": "out_of_frame",
+          "bbox": null,
+          "projected_endpoints": [
+            [
+              -1124.7434482570393,
+              419.05176388695094
+            ],
+            [
+              -1166.013737929286,
+              583.8771450366422
+            ]
+          ],
+          "timings_ms": {
+            "refinement": 0.0,
+            "spatial": 0.0,
+            "fusion": 0.0,
+            "outputs": 0.0
+          },
+          "diagnostics": {
+            "coordinate_system": "full_frame",
+            "padding": [
+              50.0,
+              70.0
+            ],
+            "physical_line_width": 0.12,
+            "projected_length_px": 169.91363418152224,
+            "visible_endpoints": null
+          },
+          "visible_pixels": 0,
+          "artifacts": {}
+        },
+        {
+          "region_id": "left_penalty_front",
+          "status": "out_of_frame",
+          "bbox": null,
+          "projected_endpoints": [
+            [
+              -3593.3123421745936,
+              621.372104751408
+            ],
+            [
+              -4497.6251757080645,
+              880.7686359121321
+            ]
+          ],
+          "timings_ms": {
+            "refinement": 0.0,
+            "spatial": 0.0,
+            "fusion": 0.0,
+            "outputs": 0.0
+          },
+          "diagnostics": {
+            "coordinate_system": "full_frame",
+            "padding": [
+              50.0,
+              70.0
+            ],
+            "physical_line_width": 0.12,
+            "projected_length_px": 940.7806658682732,
+            "visible_endpoints": null
+          },
+          "visible_pixels": 0,
+          "artifacts": {}
+        },
+        {
+          "region_id": "right_penalty_front",
+          "status": "visible",
+          "bbox": [
+            263,
+            250,
+            596,
+            472
+          ],
+          "projected_endpoints": [
+            [
+              314.0707751810471,
+              321.2410314985412
+            ],
+            [
+              545.2215885274177,
+              400.59400825933153
+            ]
+          ],
+          "timings_ms": {
+            "refinement": 4.849099990678951,
+            "spatial": 2.9620999994222075,
+            "fusion": 0.3344000142533332,
+            "outputs": 1.452099997550249,
+            "total": 9.625500009860843
+          },
+          "diagnostics": {
+            "coordinate_system": "full_frame",
+            "padding": [
+              50.0,
+              70.0
+            ],
+            "physical_line_width": 0.12,
+            "projected_length_px": 244.39229413278804,
+            "visible_endpoints": [
+              [
+                314.0707751810471,
+                321.2410314985412
+              ],
+              [
+                545.2215885274177,
+                400.59400825933153
+              ]
+            ],
+            "partially_visible": false,
+            "observation": {
+              "reason": "finite_target_profiles",
+              "support": 1.0,
+              "confidence": 0.8295387092660073,
+              "residual_px": 0.12339035585031839,
+              "endpoint_normal_offsets_px": [
+                1.303570152079356,
+                0.33719000292077467
+              ],
+              "observed_widths_px": [
+                2.8418753718336434,
+                2.7121151909232144
+              ]
+            },
+            "spatial": {
+              "background_mode": "v3",
+              "score_is_calibrated_probability": false,
+              "semantics": "current_local_appearance_not_semantic_segmentation",
+              "search_margin_px": 10.0,
+              "search_pixels": 8008,
+              "background_valid_fraction": 0.9927572427572428,
+              "eligible_fraction": 0.23526473526473526,
+              "weak_contrast_ratio": 0.6,
+              "weak_min_contrast": 4.2,
+              "background_profile_count": 64,
+              "reason": "ok",
+              "eligible_pixels": 1884,
+              "valid_background_profiles": 64,
+              "single_sided_background_profiles": 2,
+              "strong_eligible_pixels": 1509,
+              "weak_only_eligible_pixels": 375,
+              "contrast_threshold_p50": 9.566228802291501,
+              "contrast_threshold_p95": 24.34860159928228,
+              "strong_contrast_threshold_p50": 9.566228802291501,
+              "strong_contrast_threshold_p95": 24.34860159928228,
+              "weak_contrast_threshold_p50": 4.2,
+              "weak_contrast_threshold_p95": 13.144045338222682,
+              "score_entry_threshold": 0.58,
+              "max_noise_threshold": 24.0,
+              "structure_contrast_ratio": 0.45,
+              "structure_weak_cap": 7.0,
+              "structure_sampled_pixels": 2379,
+              "dense_side_profile_count": 0,
+              "exact_side_fallback_pixels": 0,
+              "strong_context_exact_pixels": 0,
+              "threshold_statistics_domain": {
+                "strong": "all_background_valid_search_pixels",
+                "weak_and_effective": "background_valid_positive_unoccluded_candidates"
+              },
+              "strong_endpoint_pixels": 89,
+              "structure_supported_pixels": 1544,
+              "structure_strong_pixels": 1438,
+              "structure_recovered_pixels": 78,
+              "effective_threshold_p50": 4.6842429033933275,
+              "grayscale_crop_xyxy": [
+                0,
+                35,
+                333,
+                189
+              ]
+            },
+            "temporal": {
+              "history_used": false,
+              "history_pixels": 0,
+              "history_weight": 0.0,
+              "confidence_is_probability": false,
+              "temporal_alignment": "previous_to_current",
+              "weak_expired_pixels": 0,
+              "max_weak_ms": 100.0,
+              "pending_pixels": 3,
+              "pending_confirmed_pixels": 0,
+              "pending_newly_accepted_pixels": 0,
+              "pending_lapse_pixels": 0,
+              "fractional_history_pixels": 0,
+              "pending_confirm_ms": 60.0
+            },
+            "visible_pixels": 1142,
+            "roi_pixels": 73926,
+            "calibration_confidence": 1.0,
+            "geometry_source": "calibration_with_bounded_image_residual",
+            "requires_global_line_measurement": false,
+            "calibration_quality_is_probability": false
+          },
+          "visible_pixels": 1142,
+          "artifacts": {
+            "input": "frames/00008/region_2/input.png",
+            "geometry_band": "frames/00008/region_2/geometry_band.png",
+            "visible_mask": "frames/00008/region_2/visible_mask.png",
+            "confidence_u16": "frames/00008/region_2/confidence_u16.png",
+            "search_band": "frames/00008/region_2/search_band.png",
+            "target_extent": "frames/00008/region_2/target_extent.png",
+            "weak_v3_auto_mask": "frames/00008/region_2/weak_v3_auto_mask.png",
+            "comparison": "frames/00008/region_2/comparison.jpg"
+          },
+          "weak_v3_auto": {
+            "status": "TRACKING",
+            "process_ms": 14.928200020221993,
+            "visible_pixels": 1479
+          },
+          "roi_pixels": 73926
+        }
+      ],
+      "artifacts": {
+        "input": "frames/00008/input.png",
+        "overlay": "frames/00008/overlay.jpg",
+        "full_mask": "frames/00008/full_mask.png"
+      },
+      "processed_image_size": [
+        1280,
+        720
+      ],
+      "resize_applied": false,
+      "weak_v3_auto_total_ms": 14.928200020221993
+    },
+    {
+      "image_path": "../../outputs/datasets/wc14/38.jpg",
+      "image_size": [
+        1280,
+        720
+      ],
+      "image_sha256": "638dcb4e9cc680dcd83925c48fd69f333556dec56c5ab175788fbe8a3d93c80a",
+      "world_to_image": [
+        [
+          42.52461823937731,
+          7.542231920307093,
+          -601.7965885037961
+        ],
+        [
+          -0.783481335782046,
+          1.1689685400806349,
+          454.58890613475637
+        ],
+        [
+          0.004638375308326917,
+          -0.012718731630789551,
+          1.0
+        ]
+      ],
+      "original_image_to_template": [
+        [
+          0.14156907,
+          0.59751874,
+          138.8682
+        ],
+        [
+          0.059607135,
+          1.2697182,
+          -332.00637
+        ],
+        [
+          8.1676454e-05,
+          0.010353323,
+          1.0
+        ]
+      ],
+      "original_homography_sha256": "98aa31b2ddff048565614fd4414090b2d2d119d273cff49dd1ab13cf781cc18e",
+      "original_homography_path": "../../outputs/datasets/wc14/38.homographyMatrix",
+      "scene_id": "wc14_test_038",
+      "frame_id": 38,
+      "source_frame_id": "38",
+      "timestamp_ms": 0.0,
+      "calibration_source": "published_annotation_not_estimated_by_this_project",
+      "source_url": "https://nhoma.github.io/data/soccer_data.tar.gz",
+      "archive_image_member": "raw/test/38.jpg",
+      "archive_homography_member": "raw/test/38.homographyMatrix",
+      "sequence_index": 9,
+      "scene_changed": true,
+      "pipeline_wall_ms": 9.617599978810176,
+      "decode_ms": 2.6999999827239662,
+      "composition_ms": 0.15750000602565706,
+      "resize_ms": 0.0,
+      "timings_ms": {
+        "projection": 0.2868000010494143,
+        "camera_motion": 0.000400003045797348,
+        "refinement": 4.26549999974668,
+        "spatial": 3.28619999345392,
+        "fusion": 0.33999999868683517,
+        "region_outputs": 1.3029999972786754,
+        "total": 9.599499986506999
+      },
+      "diagnostics": {
+        "reset_reason": "scene_changed",
+        "motion_source": "supplied_ground_plane_calibration",
+        "motion_h": null,
+        "motion_quality": 1.0,
+        "full_frame_history_copies": 0,
+        "active_rois": 1,
+        "processed_roi_pixels": 70416,
+        "upstream_calibration_time_included": false,
+        "composition_and_io_time_included": false
+      },
+      "regions": [
+        {
+          "region_id": "center_midline",
+          "status": "out_of_frame",
+          "bbox": null,
+          "projected_endpoints": [
+            [
+              -600.8762717000942,
+              397.40087310064007
+            ],
+            [
+              -602.9604990241877,
+              526.91373278268
+            ]
+          ],
+          "timings_ms": {
+            "refinement": 0.0,
+            "spatial": 0.0,
+            "fusion": 0.0,
+            "outputs": 0.0
+          },
+          "diagnostics": {
+            "coordinate_system": "full_frame",
+            "padding": [
+              50.0,
+              70.0
+            ],
+            "physical_line_width": 0.12,
+            "projected_length_px": 129.52962914545174,
+            "visible_endpoints": null
+          },
+          "visible_pixels": 0,
+          "artifacts": {}
+        },
+        {
+          "region_id": "left_penalty_front",
+          "status": "out_of_frame",
+          "bbox": null,
+          "projected_endpoints": [
+            [
+              -2365.433266931755,
+              512.0316520164544
+            ],
+            [
+              -2813.8057779225937,
+              664.8107572247875
+            ]
+          ],
+          "timings_ms": {
+            "refinement": 0.0,
+            "spatial": 0.0,
+            "fusion": 0.0,
+            "outputs": 0.0
+          },
+          "diagnostics": {
+            "coordinate_system": "full_frame",
+            "padding": [
+              50.0,
+              70.0
+            ],
+            "physical_line_width": 0.12,
+            "projected_length_px": 473.68698905552463,
+            "visible_endpoints": null
+          },
+          "visible_pixels": 0,
+          "artifacts": {}
+        },
+        {
+          "region_id": "right_penalty_front",
+          "status": "visible",
+          "bbox": [
+            644,
+            260,
+            970,
+            476
+          ],
+          "projected_endpoints": [
+            [
+              695.1369149778881,
+              331.33274465640557
+            ],
+            [
+              919.4665525979334,
+              405.0404174339018
+            ]
+          ],
+          "timings_ms": {
+            "refinement": 4.26549999974668,
+            "spatial": 3.28619999345392,
+            "fusion": 0.33999999868683517,
+            "outputs": 1.3029999972786754,
+            "total": 9.225599991623312
+          },
+          "diagnostics": {
+            "coordinate_system": "full_frame",
+            "padding": [
+              50.0,
+              70.0
+            ],
+            "physical_line_width": 0.12,
+            "projected_length_px": 236.12837047041873,
+            "visible_endpoints": [
+              [
+                695.1369149778881,
+                331.33274465640557
+              ],
+              [
+                919.4665525979334,
+                405.0404174339018
+              ]
+            ],
+            "partially_visible": false,
+            "observation": {
+              "reason": "finite_target_profiles",
+              "support": 0.8333333333333334,
+              "confidence": 0.5354225815853321,
+              "residual_px": 0.3551015429832864,
+              "endpoint_normal_offsets_px": [
+                -0.2276165443891941,
+                1.0191710636118838
+              ],
+              "observed_widths_px": [
+                1.9682580146062258,
+                2.1031949728974
+              ]
+            },
+            "spatial": {
+              "background_mode": "v3",
+              "score_is_calibrated_probability": false,
+              "semantics": "current_local_appearance_not_semantic_segmentation",
+              "search_margin_px": 10.0,
+              "search_pixels": 7579,
+              "background_valid_fraction": 0.9927431059506531,
+              "eligible_fraction": 0.25847737168491886,
+              "weak_contrast_ratio": 0.6,
+              "weak_min_contrast": 4.2,
+              "background_profile_count": 64,
+              "reason": "ok",
+              "eligible_pixels": 1959,
+              "valid_background_profiles": 64,
+              "single_sided_background_profiles": 2,
+              "strong_eligible_pixels": 1255,
+              "weak_only_eligible_pixels": 704,
+              "contrast_threshold_p50": 12.548294583221377,
+              "contrast_threshold_p95": 28.404566458263968,
+              "strong_contrast_threshold_p50": 12.548294583221377,
+              "strong_contrast_threshold_p95": 28.404566458263968,
+              "weak_contrast_threshold_p50": 6.732244642841316,
+              "weak_contrast_threshold_p95": 17.112194352832454,
+              "score_entry_threshold": 0.58,
+              "max_noise_threshold": 24.0,
+              "structure_contrast_ratio": 0.45,
+              "structure_weak_cap": 7.0,
+              "structure_sampled_pixels": 2742,
+              "dense_side_profile_count": 0,
+              "exact_side_fallback_pixels": 0,
+              "strong_context_exact_pixels": 0,
+              "threshold_statistics_domain": {
+                "strong": "all_background_valid_search_pixels",
+                "weak_and_effective": "background_valid_positive_unoccluded_candidates"
+              },
+              "strong_endpoint_pixels": 128,
+              "structure_supported_pixels": 996,
+              "structure_strong_pixels": 843,
+              "structure_recovered_pixels": 79,
+              "effective_threshold_p50": 11.28559554288464,
+              "grayscale_crop_xyxy": [
+                0,
+                34,
+                326,
+                184
+              ]
+            },
+            "temporal": {
+              "history_used": false,
+              "history_pixels": 0,
+              "history_weight": 0.0,
+              "confidence_is_probability": false,
+              "temporal_alignment": "previous_to_current",
+              "weak_expired_pixels": 0,
+              "max_weak_ms": 100.0,
+              "pending_pixels": 4,
+              "pending_confirmed_pixels": 0,
+              "pending_newly_accepted_pixels": 0,
+              "pending_lapse_pixels": 0,
+              "fractional_history_pixels": 0,
+              "pending_confirm_ms": 60.0
+            },
+            "visible_pixels": 690,
+            "roi_pixels": 70416,
+            "calibration_confidence": 1.0,
+            "geometry_source": "calibration_with_bounded_image_residual",
+            "requires_global_line_measurement": false,
+            "calibration_quality_is_probability": false
+          },
+          "visible_pixels": 690,
+          "artifacts": {
+            "input": "frames/00009/region_2/input.png",
+            "geometry_band": "frames/00009/region_2/geometry_band.png",
+            "visible_mask": "frames/00009/region_2/visible_mask.png",
+            "confidence_u16": "frames/00009/region_2/confidence_u16.png",
+            "search_band": "frames/00009/region_2/search_band.png",
+            "target_extent": "frames/00009/region_2/target_extent.png",
+            "weak_v3_auto_mask": "frames/00009/region_2/weak_v3_auto_mask.png",
+            "comparison": "frames/00009/region_2/comparison.jpg"
+          },
+          "weak_v3_auto": {
+            "status": "TRACKING",
+            "process_ms": 14.861000003293157,
+            "visible_pixels": 636
+          },
+          "roi_pixels": 70416
+        }
+      ],
+      "artifacts": {
+        "input": "frames/00009/input.png",
+        "overlay": "frames/00009/overlay.jpg",
+        "full_mask": "frames/00009/full_mask.png"
+      },
+      "processed_image_size": [
+        1280,
+        720
+      ],
+      "resize_applied": false,
+      "weak_v3_auto_total_ms": 14.861000003293157
+    },
+    {
+      "image_path": "../../outputs/datasets/wc14/88.jpg",
+      "image_size": [
+        1280,
+        720
+      ],
+      "image_sha256": "8dc64df0bb21f4af5a6a75337a8728ebd34c30a794bf13282a20f0c93bd8a6b4",
+      "world_to_image": [
+        [
+          40.911130762979866,
+          13.331436941813251,
+          -986.0363567043001
+        ],
+        [
+          -0.8477856406844846,
+          1.147043024525277,
+          515.0283744512029
+        ],
+        [
+          0.006691241720923674,
+          -0.01323227208040322,
+          1.0
+        ]
+      ],
+      "original_image_to_template": [
+        [
+          0.15325775,
+          0.61731599,
+          207.91849
+        ],
+        [
+          0.082500687,
+          1.2885548,
+          -341.15912
+        ],
+        [
+          6.0845737e-05,
+          0.01082881,
+          1.0
+        ]
+      ],
+      "original_homography_sha256": "1692680a34c91874c3d782ad706aa62b0966dd79b557abd45ef82d8f94a1789a",
+      "original_homography_path": "../../outputs/datasets/wc14/88.homographyMatrix",
+      "scene_id": "wc14_test_088",
+      "frame_id": 88,
+      "source_frame_id": "88",
+      "timestamp_ms": 0.0,
+      "calibration_source": "published_annotation_not_estimated_by_this_project",
+      "source_url": "https://nhoma.github.io/data/soccer_data.tar.gz",
+      "archive_image_member": "raw/test/88.jpg",
+      "archive_homography_member": "raw/test/88.homographyMatrix",
+      "sequence_index": 10,
+      "scene_changed": true,
+      "pipeline_wall_ms": 9.45720000891015,
+      "decode_ms": 2.3419999924954027,
+      "composition_ms": 0.15410000924021006,
+      "resize_ms": 0.0,
+      "timings_ms": {
+        "projection": 0.294400000711903,
+        "camera_motion": 0.000400003045797348,
+        "refinement": 4.091399983735755,
+        "spatial": 3.382800001418218,
+        "fusion": 0.3203999949619174,
+        "region_outputs": 1.2005000025965273,
+        "total": 9.352500026579946
+      },
+      "diagnostics": {
+        "reset_reason": "scene_changed",
+        "motion_source": "supplied_ground_plane_calibration",
+        "motion_h": null,
+        "motion_quality": 1.0,
+        "full_frame_history_copies": 0,
+        "active_rois": 1,
+        "processed_roi_pixels": 70196,
+        "upstream_calibration_time_included": false,
+        "composition_and_io_time_included": false
+      },
+      "regions": [
+        {
+          "region_id": "center_midline",
+          "status": "out_of_frame",
+          "bbox": null,
+          "projected_endpoints": [
+            [
+              -988.3626335814437,
+              449.79559971167305
+            ],
+            [
+              -983.0660475289728,
+              598.3209142364204
+            ]
+          ],
+          "timings_ms": {
+            "refinement": 0.0,
+            "spatial": 0.0,
+            "fusion": 0.0,
+            "outputs": 0.0
+          },
+          "diagnostics": {
+            "coordinate_system": "full_frame",
+            "padding": [
+              50.0,
+              70.0
+            ],
+            "physical_line_width": 0.12,
+            "projected_length_px": 148.61972573816158,
+            "visible_endpoints": null
+          },
+          "visible_pixels": 0,
+          "artifacts": {}
+        },
+        {
+          "region_id": "left_penalty_front",
+          "status": "out_of_frame",
+          "bbox": null,
+          "projected_endpoints": [
+            [
+              -2990.241620978932,
+              627.5706818214777
+            ],
+            [
+              -3573.461464742587,
+              837.6671525088487
+            ]
+          ],
+          "timings_ms": {
+            "refinement": 0.0,
+            "spatial": 0.0,
+            "fusion": 0.0,
+            "outputs": 0.0
+          },
+          "diagnostics": {
+            "coordinate_system": "full_frame",
+            "padding": [
+              50.0,
+              70.0
+            ],
+            "physical_line_width": 0.12,
+            "projected_length_px": 619.9079876521929,
+            "visible_endpoints": null
+          },
+          "visible_pixels": 0,
+          "artifacts": {}
+        },
+        {
+          "region_id": "right_penalty_front",
+          "status": "visible",
+          "bbox": [
+            242,
+            284,
+            564,
+            502
+          ],
+          "projected_endpoints": [
+            [
+              292.41708605890517,
+              355.6117191457899
+            ],
+            [
+              513.4728340130598,
+              430.82630829839184
+            ]
+          ],
+          "timings_ms": {
+            "refinement": 4.091399983735755,
+            "spatial": 3.382800001418218,
+            "fusion": 0.3203999949619174,
+            "outputs": 1.2005000025965273,
+            "total": 9.02589998440817
+          },
+          "diagnostics": {
+            "coordinate_system": "full_frame",
+            "padding": [
+              50.0,
+              70.0
+            ],
+            "physical_line_width": 0.12,
+            "projected_length_px": 233.50134501746547,
+            "visible_endpoints": [
+              [
+                292.41708605890517,
+                355.6117191457899
+              ],
+              [
+                513.4728340130598,
+                430.82630829839184
+              ]
+            ],
+            "partially_visible": false,
+            "observation": {
+              "reason": "finite_target_profiles",
+              "support": 0.9166666666666666,
+              "confidence": 0.725729148814774,
+              "residual_px": 0.19615996933632704,
+              "endpoint_normal_offsets_px": [
+                2.571001505080817,
+                0.6782687071436673
+              ],
+              "observed_widths_px": [
+                2.4385244503608035,
+                3.2603528486983646
+              ]
+            },
+            "spatial": {
+              "background_mode": "v3",
+              "score_is_calibrated_probability": false,
+              "semantics": "current_local_appearance_not_semantic_segmentation",
+              "search_margin_px": 10.0,
+              "search_pixels": 7734,
+              "background_valid_fraction": 0.9926299456943367,
+              "eligible_fraction": 0.3192397207137316,
+              "weak_contrast_ratio": 0.6,
+              "weak_min_contrast": 4.2,
+              "background_profile_count": 64,
+              "reason": "ok",
+              "eligible_pixels": 2469,
+              "valid_background_profiles": 64,
+              "single_sided_background_profiles": 2,
+              "strong_eligible_pixels": 1683,
+              "weak_only_eligible_pixels": 786,
+              "contrast_threshold_p50": 10.253804147688117,
+              "contrast_threshold_p95": 26.25759320252096,
+              "strong_contrast_threshold_p50": 10.253804147688117,
+              "strong_contrast_threshold_p95": 26.25759320252096,
+              "weak_contrast_threshold_p50": 5.663683250569944,
+              "weak_contrast_threshold_p95": 14.529281085486488,
+              "score_entry_threshold": 0.58,
+              "max_noise_threshold": 24.0,
+              "structure_contrast_ratio": 0.45,
+              "structure_weak_cap": 7.0,
+              "structure_sampled_pixels": 3468,
+              "dense_side_profile_count": 0,
+              "exact_side_fallback_pixels": 0,
+              "strong_context_exact_pixels": 0,
+              "threshold_statistics_domain": {
+                "strong": "all_background_valid_search_pixels",
+                "weak_and_effective": "background_valid_positive_unoccluded_candidates"
+              },
+              "strong_endpoint_pixels": 102,
+              "structure_supported_pixels": 1540,
+              "structure_strong_pixels": 1423,
+              "structure_recovered_pixels": 41,
+              "effective_threshold_p50": 9.458160412218898,
+              "grayscale_crop_xyxy": [
+                0,
+                37,
+                322,
+                186
+              ]
+            },
+            "temporal": {
+              "history_used": false,
+              "history_pixels": 0,
+              "history_weight": 0.0,
+              "confidence_is_probability": false,
+              "temporal_alignment": "previous_to_current",
+              "weak_expired_pixels": 0,
+              "max_weak_ms": 100.0,
+              "pending_pixels": 0,
+              "pending_confirmed_pixels": 0,
+              "pending_newly_accepted_pixels": 0,
+              "pending_lapse_pixels": 0,
+              "fractional_history_pixels": 0,
+              "pending_confirm_ms": 60.0
+            },
+            "visible_pixels": 1128,
+            "roi_pixels": 70196,
+            "calibration_confidence": 1.0,
+            "geometry_source": "calibration_with_bounded_image_residual",
+            "requires_global_line_measurement": false,
+            "calibration_quality_is_probability": false
+          },
+          "visible_pixels": 1128,
+          "artifacts": {
+            "input": "frames/00010/region_2/input.png",
+            "geometry_band": "frames/00010/region_2/geometry_band.png",
+            "visible_mask": "frames/00010/region_2/visible_mask.png",
+            "confidence_u16": "frames/00010/region_2/confidence_u16.png",
+            "search_band": "frames/00010/region_2/search_band.png",
+            "target_extent": "frames/00010/region_2/target_extent.png",
+            "weak_v3_auto_mask": "frames/00010/region_2/weak_v3_auto_mask.png",
+            "comparison": "frames/00010/region_2/comparison.jpg"
+          },
+          "weak_v3_auto": {
+            "status": "TRACKING",
+            "process_ms": 13.745300006121397,
+            "visible_pixels": 1482
+          },
+          "roi_pixels": 70196
+        }
+      ],
+      "artifacts": {
+        "input": "frames/00010/input.png",
+        "overlay": "frames/00010/overlay.jpg",
+        "full_mask": "frames/00010/full_mask.png"
+      },
+      "processed_image_size": [
+        1280,
+        720
+      ],
+      "resize_applied": false,
+      "weak_v3_auto_total_ms": 13.745300006121397
+    },
+    {
+      "image_path": "../../outputs/datasets/wc14/166.jpg",
+      "image_size": [
+        1280,
+        720
+      ],
+      "image_sha256": "2c6fd07adaed60b02f1817de2111554275bd9ba4a0bcf2e5a8962fc3bb3883c7",
+      "world_to_image": [
+        [
+          47.86772133737412,
+          14.164787019179066,
+          -1042.592141804081
+        ],
+        [
+          -1.345882736785044,
+          0.7686707706695818,
+          696.7360798336892
+        ],
+        [
+          0.0032887995507238574,
+          -0.011847725540305146,
+          1.0
+        ]
+      ],
+      "original_image_to_template": [
+        [
+          0.19073668,
+          0.59620476,
+          266.72036
+        ],
+        [
+          0.079749493,
+          1.4058696,
+          -585.4084
+        ],
+        [
+          0.00024020707,
+          0.010986815,
+          1.0
+        ]
+      ],
+      "original_homography_sha256": "55ce1f38023b074584bca4cb277bd35f0205022ec266bba226617908565fbf80",
+      "original_homography_path": "../../outputs/datasets/wc14/166.homographyMatrix",
+      "scene_id": "wc14_test_166",
+      "frame_id": 166,
+      "source_frame_id": "166",
+      "timestamp_ms": 0.0,
+      "calibration_source": "published_annotation_not_estimated_by_this_project",
+      "source_url": "https://nhoma.github.io/data/soccer_data.tar.gz",
+      "archive_image_member": "raw/test/166.jpg",
+      "archive_homography_member": "raw/test/166.homographyMatrix",
+      "sequence_index": 11,
+      "scene_changed": true,
+      "pipeline_wall_ms": 10.892500024056062,
+      "decode_ms": 2.6965999859385192,
+      "composition_ms": 0.15399997937493026,
+      "resize_ms": 0.0,
+      "timings_ms": {
+        "projection": 0.27150000096298754,
+        "camera_motion": 0.000300002284348011,
+        "refinement": 4.514600004767999,
+        "spatial": 3.6801999958697706,
+        "fusion": 0.42600001324899495,
+        "region_outputs": 1.8589999817777425,
+        "total": 10.810599982505664
+      },
+      "diagnostics": {
+        "reset_reason": "scene_changed",
+        "motion_source": "supplied_ground_plane_calibration",
+        "motion_h": null,
+        "motion_quality": 1.0,
+        "full_frame_history_copies": 0,
+        "active_rois": 1,
+        "processed_roi_pixels": 93940,
+        "upstream_calibration_time_included": false,
+        "composition_and_io_time_included": false
+      },
+      "regions": [
+        {
+          "region_id": "center_midline",
+          "status": "out_of_frame",
+          "bbox": null,
+          "projected_endpoints": [
+            [
+              -1057.611803887858,
+              621.9592937453094
+            ],
+            [
+              -1023.9025161423253,
+              789.7841212866656
+            ]
+          ],
+          "timings_ms": {
+            "refinement": 0.0,
+            "spatial": 0.0,
+            "fusion": 0.0,
+            "outputs": 0.0
+          },
+          "diagnostics": {
+            "coordinate_system": "full_frame",
+            "padding": [
+              50.0,
+              70.0
+            ],
+            "physical_line_width": 0.12,
+            "projected_length_px": 171.17677651947142,
+            "visible_endpoints": null
+          },
+          "visible_pixels": 0,
+          "artifacts": {}
+        },
+        {
+          "region_id": "left_penalty_front",
+          "status": "out_of_frame",
+          "bbox": null,
+          "projected_endpoints": [
+            [
+              -2966.5722177392445,
+              763.6922259523906
+            ],
+            [
+              -3354.964932415941,
+              945.4035325203968
+            ]
+          ],
+          "timings_ms": {
+            "refinement": 0.0,
+            "spatial": 0.0,
+            "fusion": 0.0,
+            "outputs": 0.0
+          },
+          "diagnostics": {
+            "coordinate_system": "full_frame",
+            "padding": [
+              50.0,
+              70.0
+            ],
+            "physical_line_width": 0.12,
+            "projected_length_px": 428.7982039941231,
+            "visible_endpoints": null
+          },
+          "visible_pixels": 0,
+          "artifacts": {}
+        },
+        {
+          "region_id": "right_penalty_front",
+          "status": "visible",
+          "bbox": [
+            430,
+            461,
+            815,
+            705
+          ],
+          "projected_endpoints": [
+            [
+              480.7443239433948,
+              532.9198474077904
+            ],
+            [
+              763.8263713844756,
+              633.8711762759998
+            ]
+          ],
+          "timings_ms": {
+            "refinement": 4.514600004767999,
+            "spatial": 3.6801999958697706,
+            "fusion": 0.42600001324899495,
+            "outputs": 1.8589999817777425,
+            "total": 10.509299987461418
+          },
+          "diagnostics": {
+            "coordinate_system": "full_frame",
+            "padding": [
+              50.0,
+              70.0
+            ],
+            "physical_line_width": 0.12,
+            "projected_length_px": 300.54386765277985,
+            "visible_endpoints": [
+              [
+                480.7443239433948,
+                532.9198474077904
+              ],
+              [
+                763.8263713844756,
+                633.8711762759998
+              ]
+            ],
+            "partially_visible": false,
+            "observation": {
+              "reason": "finite_target_profiles",
+              "support": 0.9791666666666666,
+              "confidence": 0.5000665777113549,
+              "residual_px": 0.38969696895423833,
+              "endpoint_normal_offsets_px": [
+                1.2705565331750892,
+                1.2578972404659263
+              ],
+              "observed_widths_px": [
+                4.25114649386895,
+                4.9563325310915225
+              ]
+            },
+            "spatial": {
+              "background_mode": "v3",
+              "score_is_calibrated_probability": false,
+              "semantics": "current_local_appearance_not_semantic_segmentation",
+              "search_margin_px": 10.0,
+              "search_pixels": 10055,
+              "background_valid_fraction": 0.9933366484336151,
+              "eligible_fraction": 0.24793635007458975,
+              "weak_contrast_ratio": 0.6,
+              "weak_min_contrast": 4.2,
+              "background_profile_count": 64,
+              "reason": "ok",
+              "eligible_pixels": 2493,
+              "valid_background_profiles": 64,
+              "single_sided_background_profiles": 2,
+              "strong_eligible_pixels": 1759,
+              "weak_only_eligible_pixels": 734,
+              "contrast_threshold_p50": 9.537338664790102,
+              "contrast_threshold_p95": 23.21112721257762,
+              "strong_contrast_threshold_p50": 9.537338664790102,
+              "strong_contrast_threshold_p95": 23.21112721257762,
+              "weak_contrast_threshold_p50": 4.2,
+              "weak_contrast_threshold_p95": 9.701565287057685,
+              "score_entry_threshold": 0.58,
+              "max_noise_threshold": 24.0,
+              "structure_contrast_ratio": 0.45,
+              "structure_weak_cap": 7.0,
+              "structure_sampled_pixels": 2841,
+              "dense_side_profile_count": 0,
+              "exact_side_fallback_pixels": 0,
+              "strong_context_exact_pixels": 0,
+              "threshold_statistics_domain": {
+                "strong": "all_background_valid_search_pixels",
+                "weak_and_effective": "background_valid_positive_unoccluded_candidates"
+              },
+              "strong_endpoint_pixels": 59,
+              "structure_supported_pixels": 1967,
+              "structure_strong_pixels": 1856,
+              "structure_recovered_pixels": 362,
+              "effective_threshold_p50": 4.2,
+              "grayscale_crop_xyxy": [
+                0,
+                34,
+                385,
+                215
+              ]
+            },
+            "temporal": {
+              "history_used": false,
+              "history_pixels": 0,
+              "history_weight": 0.0,
+              "confidence_is_probability": false,
+              "temporal_alignment": "previous_to_current",
+              "weak_expired_pixels": 0,
+              "max_weak_ms": 100.0,
+              "pending_pixels": 3,
+              "pending_confirmed_pixels": 0,
+              "pending_newly_accepted_pixels": 0,
+              "pending_lapse_pixels": 0,
+              "fractional_history_pixels": 0,
+              "pending_confirm_ms": 60.0
+            },
+            "visible_pixels": 1519,
+            "roi_pixels": 93940,
+            "calibration_confidence": 1.0,
+            "geometry_source": "calibration_with_bounded_image_residual",
+            "requires_global_line_measurement": false,
+            "calibration_quality_is_probability": false
+          },
+          "visible_pixels": 1519,
+          "artifacts": {
+            "input": "frames/00011/region_2/input.png",
+            "geometry_band": "frames/00011/region_2/geometry_band.png",
+            "visible_mask": "frames/00011/region_2/visible_mask.png",
+            "confidence_u16": "frames/00011/region_2/confidence_u16.png",
+            "search_band": "frames/00011/region_2/search_band.png",
+            "target_extent": "frames/00011/region_2/target_extent.png",
+            "weak_v3_auto_mask": "frames/00011/region_2/weak_v3_auto_mask.png",
+            "comparison": "frames/00011/region_2/comparison.jpg"
+          },
+          "weak_v3_auto": {
+            "status": "SEARCH",
+            "process_ms": 13.633900001877919,
+            "visible_pixels": 0
+          },
+          "roi_pixels": 93940
+        }
+      ],
+      "artifacts": {
+        "input": "frames/00011/input.png",
+        "overlay": "frames/00011/overlay.jpg",
+        "full_mask": "frames/00011/full_mask.png"
+      },
+      "processed_image_size": [
+        1280,
+        720
+      ],
+      "resize_applied": false,
+      "weak_v3_auto_total_ms": 13.633900001877919
+    }
+  ]
+}

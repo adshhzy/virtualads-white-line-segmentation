@@ -1,6 +1,6 @@
 # White Line Segmentation
 
-virtualAds 内独立的足球白直线检测/分割优化子项目，来自[原始讨论](https://chatgpt.com/c/6adb4360-3e00-83ec-8c27-b344f1ff12b8)。已实现前两阶段：确定性缺陷修复、独立瓶颈计时、局部自适应观测、运动补偿和单目标时序跟踪。原始附件与基线接口保留不变。
+virtualAds 内独立的足球白直线检测/分割优化子项目，来自[原始讨论](https://chatgpt.com/c/6adb4360-3e00-83ec-8c27-b344f1ff12b8)。当前业务入口接收完整图像与逐帧标定，裁取中圈内中线、左右禁区弧下直线三个固定 ROI，再进行可见白线像素分割和运动对齐融合。原始附件、自动单目标 tracker 与历史基线完整保留。
 
 ## 独立仓库快速开始
 
@@ -22,6 +22,17 @@ Linux/macOS 可用 `python3 -m venv .venv` 创建环境，并将上述 Python �
 仓库保留原始附件、三份完整冻结源码及精选历史/当前报告；大体积派生帧和置信度缓存不全部纳入 Git。历史版本的导入方式、标签含义和产物边界见[仓库历史](docs/REPOSITORY_HISTORY.md)。
 
 ## 当前实现
+
+**已有标定的三 ROI 业务请使用 `CalibratedWhiteLineSegmenter`。** 临时前置系统读取 WorldCup2014 / TS-WorldCup 的公开标定，已跑通 12 张静态全图、两个各 40 帧的真实连续片段，以及三目标同时入画的 1080p 合成序列。每帧保留目标身份和有限线段端点，以局部像素证据生成 `visible_mask`；原 `integration` 的几何条带接口不变。
+
+```text
+python scripts/prepare_calibrated_samples.py
+python run_calibrated_demo.py --manifest data/calibrated_demo/ts_worldcup.json --output outputs/calibrated_trial
+```
+
+接入 API、模板坐标、复现命令、耗时及失败样例说明见[已标定三 ROI 流程](docs/CALIBRATED_ROI_PIPELINE.md)。当前 198 项测试通过。公开源图原生为 720p，TS 的 25 fps 是回放假设；真实视频仍有白衣球员误分和端点附近圆弧吸附。公开源图留在本地缓存，仓库保留可复现 manifest、统计及[合成展示](outputs/calibrated_roi_isolated/synthetic/index.html)。
+
+以下描述继续保留的自动单目标 tracker 路线，与上述逐帧标定入口区分：
 
 **当前默认 tracker 保留 weak-line-v3 的空间判定，改进运动对齐后的时序支持。** 默认背景模式为 `visibility_background_mode="v3"`，仍使用扩展搜索区和几何软约束。时序修复补偿半像素采样缺口、归一化有效历史年龄，并为成熟弱证据提供有时限的迟滞；当前暗处、未知背景、无测量和显式遮挡仍清除输出。评分不是语义概率或合成 alpha。
 
@@ -106,7 +117,7 @@ mask = detector.detect(image_bgr)  # uint8 BGR (H,W,3) -> uint8 (H,W), 0/255
 | `docs/OPTIMIZATION_PLAN.md` | 已确认缺陷、迭代路线和验收标准 |
 | `tests/` | 基线兼容性和来源校验 |
 
-基线始终保留原行为，包括其缺陷。修复与跟踪入口如下；实际 K/w2c 数据尚未提供，投影封装已通过合成契约测试，仍待实际相机联调。
+基线始终保留原行为，包括其缺陷。下方是原有修复与自动跟踪入口；逐帧标定的三 ROI 入口见上文。公开 H 数据已完成集成验证，用户生产 K/w2c 仍待实机联调。
 
 ## 修复版和连续帧对比
 
@@ -157,6 +168,6 @@ for frame_id, timestamp_ms, frame_bgr in stream:
 
 自动切镜判断是启发式，接入端已知切镜时应传 `force_cut=True`。搜索记忆过期后的自动重捕是重新初始化；没有稳定场线 ID/投影约束时，不保证长期遮挡后仍是原来那条场线。
 
-新增实现：`fixed.py` / `profiling.py` / `integration.py`、`observations.py` / `local_evidence.py`、`motion.py` / `tracker.py`，以及三个评测入口。安全的相机投影封装位于 `white_line.integration`，要求调用方复用检测器，实际 K/w2c 联调仍待真实数据。
+原有实现：`fixed.py` / `profiling.py` / `integration.py`、`observations.py` / `local_evidence.py`、`motion.py` / `tracker.py`。新的三 ROI 流程由 `projected_regions.py` / `calibrated_pipeline.py` / `calibrated_data.py` 和 `run_calibrated_demo.py` 提供，复用现有像素证据与时序融合实现。
 
 版本标签、原始附件、冻结基线和精选评测资料的关系见[仓库历史与复现](docs/REPOSITORY_HISTORY.md)。

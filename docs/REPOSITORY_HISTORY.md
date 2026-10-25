@@ -11,6 +11,7 @@
 | `baseline-soft-v2` | 扩展搜索区、几何软约束、稳健背景估计和运动对齐像素融合；弱线恢复前的版本 | `white_line/baselines/soft_v2/` |
 | `weak-line-v3` | 弱线结构支持、门槛校准、跨帧弱证据确认，以及对应测试和报告；标签保持原提交 | `white_line/baselines/weak_v3/`，来源提交见 `SNAPSHOT.json` |
 | `continuity-v4` | 默认时序修复与可选弱线背景增强、六方法对照和回归测试 | `white_line/`、`tests/`、`configs/visibility_soft.json`、`configs/visibility_robust_weak.json` |
+| `calibrated-roi-v1` | 每帧标定驱动的全图三 ROI、有限业务线段、公开 H 数据适配和回放验证 | `white_line/calibrated_pipeline.py`、`white_line/projected_regions.py`、`data/calibrated_demo/`、`run_calibrated_demo.py` |
 
 前四个标签标记最初整理时导入各阶段内容的提交，不还原不存在的逐步开发提交。`continuity-v4` 及后续提交记录独立仓库建立后的实际改动。早期历史标签保留原始代码和冻结包，不将历史代码重写到主 `white_line/` 实现中；`weak-line-v3` 标签可直接检出当时完整主实现。main 同时保存全部必要基线，做版本对比无需切换标签。包内 `__version__` 不是上述实验阶段标签。
 
@@ -51,6 +52,8 @@ python run_weak_holdout.py --output outputs/weak_holdout_reproduced
 评估输出使用新的目录；不要覆盖随仓库保留的历史证据。七张实拍 ROI 没有人工像素标注，其派生连续帧不能代替真实直播验收。合成真值、抖动指标和耗时边界见[当前改进说明](CONTINUITY_V4.md)及[v3 说明](WEAK_LINE_RECOVERY.md)。不同机器或依赖版本的时间、数值结果可能不同；`requirements-baseline.txt` 记录原测量环境，并非跨平台锁文件。
 
 ## 保留与重建的评测资料
+
+新增已标定流程的公开广播原图及派生媒体仅存于本地 ignored 缓存，仓库保留下载脚本、来源/标定 manifest、统计与合成展示。克隆后按[三 ROI 说明](CALIBRATED_ROI_PIPELINE.md)下载并回放。原七图和旧基线不变；新标签不表示原自动 tracker 被替换。
 
 本地完整开发输出为数 GB。仓库只纳入精选历史与当前评测资料，包括文档和 HTML 报告需要的关联文件、图像/回放、最终汇总报告及测试日志；当前文件数、总大小和逐文件 SHA256 以 [repository_artifacts.json](repository_artifacts.json) 为准。原始七图、压缩包、源码、配置和必要历史基线完整保留。
 
