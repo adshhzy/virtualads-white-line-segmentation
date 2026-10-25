@@ -44,7 +44,9 @@ class BenchmarkPathTests(unittest.TestCase):
 
     def test_nested_output_is_excluded_from_discovery(self):
         with tempfile.TemporaryDirectory() as folder:
-            root = Path(folder)
+            # Public runners resolve paths before calling this private helper.
+            # Match that boundary when Windows TEMP contains an 8.3 alias.
+            root = Path(folder).resolve()
             output = root / 'output'
             output.mkdir()
             (root / 'sample.jpg').write_bytes(b'input')

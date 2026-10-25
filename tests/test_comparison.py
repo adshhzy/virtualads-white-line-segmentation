@@ -118,7 +118,9 @@ class VideoContractTests(unittest.TestCase):
 
         class Capture:
             def __init__(self, path):
-                self.frames = frames if Path(path) == input_path else encoded
+                # evaluate_video canonicalizes paths, including Windows 8.3
+                # aliases; compare the same filesystem spelling in this mock.
+                self.frames = frames if Path(path).resolve() == input_path.resolve() else encoded
                 self.position, self.released = 0, False
                 captures.append(self)
 
