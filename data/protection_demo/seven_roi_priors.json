@@ -1,0 +1,303 @@
+{
+  "schema_version": "protection-roi-priors-v1",
+  "created_on": "2026-10-26",
+  "purpose": "Reproducible local-prior diagnostic for seven user-provided segment_utils crops",
+  "coordinate_system": "original ROI pixels; x right, y down; widths are full widths",
+  "calibrated_full_frame": false,
+  "camera_parameters_available": false,
+  "pixel_ground_truth_available": false,
+  "prior_is_ground_truth": false,
+  "review": "Assistant visual inspection of the original seven crops; not independent human ground-truth annotation",
+  "frozen_before_evaluation": true,
+  "limitations": [
+    "No original full-frame bbox, camera parameters or real temporal capture.",
+    "Endpoints span the crop, not verified world-space business endpoints.",
+    "Widths/uncertainty are diagnostic estimates; no accuracy metric is derived from these priors.",
+    "Derived sequences warp these stills and add controlled occlusion and prior errors; they are not real continuous video."
+  ],
+  "samples": [
+    {
+      "id": "18075025-FCB3-4273-A10A-C8C2C97F82F6",
+      "image_path": "../samples/jpeg/18075025-FCB3-4273-A10A-C8C2C97F82F6.png.jpg",
+      "image_sha256": "83b1b2af1d8bd8d8e5a05c849ae06b9b13000ab490f0c1398db19b820580e8c9",
+      "image_size": [
+        108,
+        319
+      ],
+      "target_id": "center_midline",
+      "target_id_semantics": "diagnostic single-target slot; actual field-region identity unavailable",
+      "prior_endpoints": [
+        [
+          50.82883515338554,
+          0.0
+        ],
+        [
+          58.88577823551796,
+          318.0
+        ]
+      ],
+      "prior_widths": [
+        5.0,
+        5.5
+      ],
+      "prior_uncertainty_px": 2.5,
+      "prior_source": "visual diagnostic centreline, initialized from frozen weak-line-v3 geometry",
+      "width_source": "visual total-width estimate frozen before protection-alpha evaluation; old estimator geometry used only as reference",
+      "reference_geometry_from_frozen_v3": {
+        "p0": [
+          50.82883515338554,
+          0.0
+        ],
+        "p1": [
+          58.88577823551796,
+          318.0
+        ],
+        "width0": 4.512912244732355,
+        "width1": 5.300820238942082
+      },
+      "reference_geometry_source": "outputs/continuity_v4/main/runs/static/auto/frozen_weak_v3/frames.jsonl",
+      "notes": "Narrow mostly intact paint; curved line crosses the crop."
+    },
+    {
+      "id": "2222222",
+      "image_path": "../samples/jpeg/2222222.png.jpg",
+      "image_sha256": "7e6f6baa8a1e133c0b21d54ac5d747f2b97b50f85a8256f999fd8b29fc5c00c5",
+      "image_size": [
+        187,
+        383
+      ],
+      "target_id": "center_midline",
+      "target_id_semantics": "diagnostic single-target slot; actual field-region identity unavailable",
+      "prior_endpoints": [
+        [
+          104.0,
+          0.0
+        ],
+        [
+          86.0,
+          382.0
+        ]
+      ],
+      "prior_widths": [
+        10.0,
+        11.0
+      ],
+      "prior_uncertainty_px": 7.0,
+      "prior_source": "manual visual diagnostic estimate; frozen weak-line-v3 returned no geometry",
+      "width_source": "visual total-width estimate frozen before protection-alpha evaluation; old estimator geometry used only as reference",
+      "reference_geometry_from_frozen_v3": null,
+      "reference_geometry_source": "outputs/continuity_v4/main/runs/static/auto/frozen_weak_v3/frames.jsonl",
+      "notes": "Severe blur; centreline and width are visual estimates with high uncertainty, not a successful detector measurement."
+    },
+    {
+      "id": "5D0AE877-161C-4923-F861-24487086A8C4",
+      "image_path": "../samples/jpeg/5D0AE877-161C-4923-F861-24487086A8C4.png.jpg",
+      "image_sha256": "c5d0e6dd5b2d310bfedddc3525d82248d50e40fa5372e12708b3f40a1c1e05e5",
+      "image_size": [
+        280,
+        122
+      ],
+      "target_id": "center_midline",
+      "target_id_semantics": "diagnostic single-target slot; actual field-region identity unavailable",
+      "prior_endpoints": [
+        [
+          0.0,
+          105.02270373770155
+        ],
+        [
+          279.0,
+          2.3747919148633088
+        ]
+      ],
+      "prior_widths": [
+        2.5,
+        2.5
+      ],
+      "prior_uncertainty_px": 2.0,
+      "prior_source": "visual diagnostic centreline, initialized from frozen weak-line-v3 geometry",
+      "width_source": "visual total-width estimate frozen before protection-alpha evaluation; old estimator geometry used only as reference",
+      "reference_geometry_from_frozen_v3": {
+        "p0": [
+          0.0,
+          105.02270373770155
+        ],
+        "p1": [
+          279.0,
+          2.3747919148633088
+        ],
+        "width0": 2.5313644590738944,
+        "width1": 2.1598248711330132
+      },
+      "reference_geometry_source": "outputs/continuity_v4/main/runs/static/auto/frozen_weak_v3/frames.jsonl",
+      "notes": "Diagonal target with curved-arc distractor; endpoints denote the cropped extent only."
+    },
+    {
+      "id": "7AD8ACED-464A-42B9-F185-BDEE39EB425B",
+      "image_path": "../samples/jpeg/7AD8ACED-464A-42B9-F185-BDEE39EB425B.png.jpg",
+      "image_sha256": "a9a7c91bbe5b07f26b85faab00762006842382e1dbc70562dbafae7bfc2006b4",
+      "image_size": [
+        213,
+        621
+      ],
+      "target_id": "center_midline",
+      "target_id_semantics": "diagnostic single-target slot; actual field-region identity unavailable",
+      "prior_endpoints": [
+        [
+          125.1013678840926,
+          0.0
+        ],
+        [
+          101.41837028726957,
+          620.0
+        ]
+      ],
+      "prior_widths": [
+        6.0,
+        10.5
+      ],
+      "prior_uncertainty_px": 4.0,
+      "prior_source": "visual diagnostic centreline, initialized from frozen weak-line-v3 geometry",
+      "width_source": "visual total-width estimate frozen before protection-alpha evaluation; old estimator geometry used only as reference",
+      "reference_geometry_from_frozen_v3": {
+        "p0": [
+          125.1013678840926,
+          0.0
+        ],
+        "p1": [
+          101.41837028726957,
+          620.0
+        ],
+        "width0": 5.749764647624212,
+        "width1": 10.564725139983285
+      },
+      "reference_geometry_source": "outputs/continuity_v4/main/runs/static/auto/frozen_weak_v3/frames.jsonl",
+      "notes": "Worn paint and pale soil; width varies with perspective and blur."
+    },
+    {
+      "id": "8AA7717B-2370-4BE3-AF49-CF7FED42678A",
+      "image_path": "../samples/jpeg/8AA7717B-2370-4BE3-AF49-CF7FED42678A.png.jpg",
+      "image_sha256": "ae1ba970c8c08a274bbe2bc36dd8cd0a921dadd7bc510710605ad775f95eea32",
+      "image_size": [
+        326,
+        197
+      ],
+      "target_id": "center_midline",
+      "target_id_semantics": "diagnostic single-target slot; actual field-region identity unavailable",
+      "prior_endpoints": [
+        [
+          35.932546043382274,
+          0.0
+        ],
+        [
+          312.5193866686899,
+          196.0
+        ]
+      ],
+      "prior_widths": [
+        4.5,
+        5.0
+      ],
+      "prior_uncertainty_px": 3.5,
+      "prior_source": "visual diagnostic centreline, initialized from frozen weak-line-v3 geometry",
+      "width_source": "visual total-width estimate frozen before protection-alpha evaluation; old estimator geometry used only as reference",
+      "reference_geometry_from_frozen_v3": {
+        "p0": [
+          35.932546043382274,
+          0.0
+        ],
+        "p1": [
+          312.5193866686899,
+          196.0
+        ],
+        "width0": 4.803536139259762,
+        "width1": 4.716491564239718
+      },
+      "reference_geometry_source": "outputs/continuity_v4/main/runs/static/auto/frozen_weak_v3/frames.jsonl",
+      "notes": "Diagonal target and intersecting arc; faint paint."
+    },
+    {
+      "id": "A5F334C2-9B70-4487-96BF-13C43B3EE6E3",
+      "image_path": "../samples/jpeg/A5F334C2-9B70-4487-96BF-13C43B3EE6E3.png.jpg",
+      "image_sha256": "10daeb710b44c420ccd873f1b5b5e204a6095ac7ebe36121bb5a5bcdaa379aaa",
+      "image_size": [
+        126,
+        440
+      ],
+      "target_id": "center_midline",
+      "target_id_semantics": "diagnostic single-target slot; actual field-region identity unavailable",
+      "prior_endpoints": [
+        [
+          74.41596026075779,
+          0.0
+        ],
+        [
+          56.474938622939845,
+          439.0
+        ]
+      ],
+      "prior_widths": [
+        4.0,
+        7.0
+      ],
+      "prior_uncertainty_px": 3.5,
+      "prior_source": "visual diagnostic centreline, initialized from frozen weak-line-v3 geometry",
+      "width_source": "visual total-width estimate frozen before protection-alpha evaluation; old estimator geometry used only as reference",
+      "reference_geometry_from_frozen_v3": {
+        "p0": [
+          74.41596026075779,
+          0.0
+        ],
+        "p1": [
+          56.474938622939845,
+          439.0
+        ],
+        "width0": 3.6623203192482103,
+        "width1": 6.836920500599385
+      },
+      "reference_geometry_source": "outputs/continuity_v4/main/runs/static/auto/frozen_weak_v3/frames.jsonl",
+      "notes": "Strong-to-weak worn paint, with central missing-looking region; no pixel annotation of whether paint is physically absent."
+    },
+    {
+      "id": "A950DEF4-411F-44E6-B338-9D056AEB6F7F",
+      "image_path": "../samples/jpeg/A950DEF4-411F-44E6-B338-9D056AEB6F7F.png.jpg",
+      "image_sha256": "f9c53ce5ae5a676f62e7937c6188bf1a2f4e85f1d6070b30af81f126d1a6cfb6",
+      "image_size": [
+        135,
+        341
+      ],
+      "target_id": "center_midline",
+      "target_id_semantics": "diagnostic single-target slot; actual field-region identity unavailable",
+      "prior_endpoints": [
+        [
+          87.34169565888676,
+          0.0
+        ],
+        [
+          47.773998332206716,
+          340.0
+        ]
+      ],
+      "prior_widths": [
+        7.5,
+        8.5
+      ],
+      "prior_uncertainty_px": 4.5,
+      "prior_source": "visual diagnostic centreline, initialized from frozen weak-line-v3 geometry",
+      "width_source": "visual total-width estimate frozen before protection-alpha evaluation; old estimator geometry used only as reference",
+      "reference_geometry_from_frozen_v3": {
+        "p0": [
+          87.34169565888676,
+          0.0
+        ],
+        "p1": [
+          47.773998332206716,
+          340.0
+        ],
+        "width0": 7.160668057865146,
+        "width1": 8.148309671602734
+      },
+      "reference_geometry_source": "outputs/continuity_v4/main/runs/static/auto/frozen_weak_v3/frames.jsonl",
+      "notes": "Blurred tapered diagonal-in-crop target; broad uncertain edges."
+    }
+  ]
+}

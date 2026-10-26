@@ -1,0 +1,83 @@
+{
+  "kind": "motion_provenance_metadata_only",
+  "measurements_rerun": false,
+  "execution_evaluator_sha256": "d3ae5389ac394f23f6e9c51dceb99a3a1973c74d9a5d75747e465590bc97ccc8",
+  "reporting_source_hash": {
+    "white_line/evaluate_protection.py": "69555eb0905966d5f29f9655717ff4a31ab47b852abe15ecff643cbff95b10a3",
+    "scripts/audit_protection_artifacts.py": "b6a021dd953c246c738bdb9cf232fdd1214e83650f9c5c42bfc302ff642aae21",
+    "scripts/correct_protection_report_provenance.py": "64da0f8398704f8db03b96ef533520c92571cc6f154303a1e0c05e0bd89b0fee"
+  },
+  "datasets": [
+    {
+      "dataset": "seven_derived",
+      "motion_provenance": {
+        "source": "known_generated_image_transform",
+        "independent_of_projection_prior": true,
+        "description": "The scene generator supplies the image transform independently of injected target-prior position/width perturbations; photographs still have no paint-pixel truth."
+      },
+      "execution_report_sha256": "0bfe35f22efccd20fb39669e3f20a139c6d69fdb98335e5ca404d29bab210b96",
+      "numeric_payload_sha256": "b22997df435cc0205a827436cdb498e8f76792e4eeeb0e2cad915de76e55395c"
+    },
+    {
+      "dataset": "seven_static",
+      "motion_provenance": {
+        "source": "no_temporal_alignment_independent_static_photographs",
+        "independent_of_projection_prior": null,
+        "description": "Each source photograph resets state; no temporal stability score is produced."
+      },
+      "execution_report_sha256": "1dcfc5ef159535ca5e0ad3ec51d61b18823e5c9a5c8e63d35abba26a3e1a54f0",
+      "numeric_payload_sha256": "1b9cb62f12bab9c5fd391dd9643da9d1d1a78c611fbf11545040cdd0aa201c04"
+    },
+    {
+      "dataset": "synthetic_clean",
+      "motion_provenance": {
+        "source": "known_generated_image_transform",
+        "independent_of_projection_prior": true,
+        "description": "The scene generator supplies the image transform independently of injected target-prior position/width perturbations; photographs still have no paint-pixel truth."
+      },
+      "execution_report_sha256": "3675fea66e5729216594dc2df0337b4102f4f2870b5f84373cf028addd650511",
+      "numeric_payload_sha256": "f3c259d25505f442e8ff5b3b0d22a2012b93e324da2a18d80c8af2f1658a3903"
+    },
+    {
+      "dataset": "synthetic_missing_weak_pale",
+      "motion_provenance": {
+        "source": "known_generated_image_transform",
+        "independent_of_projection_prior": true,
+        "description": "The scene generator supplies the image transform independently of injected target-prior position/width perturbations; photographs still have no paint-pixel truth."
+      },
+      "execution_report_sha256": "a57f2b4c5ab61f0cd936af2b13253f31cd6aa148188563fd84344bb46b42039c",
+      "numeric_payload_sha256": "9d76b402c7c62bf2f047c45a7471d3aa92a125edb4be1d8e3fcb7afb387a4ade"
+    },
+    {
+      "dataset": "synthetic_prior_bias_jitter",
+      "motion_provenance": {
+        "source": "known_generated_image_transform",
+        "independent_of_projection_prior": true,
+        "description": "The scene generator supplies the image transform independently of injected target-prior position/width perturbations; photographs still have no paint-pixel truth."
+      },
+      "execution_report_sha256": "914c4846aeaedb4df15b315419241e9d01e4468c77a05f1e0fb8fdb9062a22c2",
+      "numeric_payload_sha256": "41557d7ad9dce33fcbd81f2636eb4aac4df5722371f9ced7025ea16fac1fa31e"
+    },
+    {
+      "dataset": "synthetic_zoom_cut_occlusion",
+      "motion_provenance": {
+        "source": "known_generated_image_transform",
+        "independent_of_projection_prior": true,
+        "description": "The scene generator supplies the image transform independently of injected target-prior position/width perturbations; photographs still have no paint-pixel truth."
+      },
+      "execution_report_sha256": "ea0b0bace73edf1b607ab5ba6961510d721b5313fa3672677a419190d47e0369",
+      "numeric_payload_sha256": "92a9bdd3bc4b64ae1fd956d4b139b7e1963aad34c26a8a56e465065442ffec25"
+    },
+    {
+      "dataset": "ts_worldcup",
+      "motion_provenance": {
+        "source": "adjacent_transforms_from_same_supplied_calibration_H",
+        "independent_of_projection_prior": false,
+        "description": "H_current @ inv(H_previous) comes from the same published calibration used to generate raw projected bands; it is not independent motion ground truth.",
+        "interpretation": "Raw geometry aligns by construction. Lower raw-band change under this reference cannot establish better visual stability than another strategy."
+      },
+      "execution_report_sha256": "7f372124c15121f7084e25f205d03beb7fe169f3be90cb08a40f71634e0f3a1e",
+      "numeric_payload_sha256": "bce8e6ef0e08907826ef703f5d06ced7fe0e868f80e55cb6432f27969ad80c28"
+    }
+  ]
+}

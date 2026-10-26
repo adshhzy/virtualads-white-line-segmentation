@@ -1,0 +1,420 @@
+{
+  "schema": "white-line-protection-renderer-check-v2",
+  "passed": true,
+  "purpose": "finite real-CUDA compositing correctness with optional complete compositor timing",
+  "python": "E:\\dev\\virtualAds\\env\\paste_gpu_performance\\Scripts\\python.exe",
+  "torch": "2.9.1+cu128",
+  "cuda": "12.8",
+  "gpu": "NVIDIA GeForce RTX 4090",
+  "renderer_module": "E:\\dev\\virtualAds\\paste_gpu_performance\\virtualads\\__init__.py",
+  "renderer_commit": "eed04b5fd2dcd6e8a86970af5a9e4129d96b5283",
+  "public_entry": "virtualads.ImageRenderer.render_img",
+  "owner_callbacks": "synthetic identity blur only; not production callbacks",
+  "source_sha256": {
+    "E:\\dev\\virtualAds\\white_line_segmentation\\scripts\\check_protection_renderer.py": "e0ee9012fbca3f5a7ca70b4e72fc6bc4be9612872ad6341cd25e9287847d035d",
+    "E:\\dev\\virtualAds\\white_line_segmentation\\white_line\\protection_compositing.py": "5d9ff3b3c1ab08747b9c10cf57695a8d68fcfb3f8b1826a32fc9d1b3e0ee209f",
+    "E:\\dev\\virtualAds\\paste_gpu_performance\\virtualads\\paste_renderer.py": "7613057a7a048f66517ef63715b445c4f0bb829074280c1237592cfd47b42d58",
+    "E:\\dev\\virtualAds\\paste_gpu_performance\\virtualads\\paste_shared_mask.py": "96d11956a80c3909e19ffc58b4400b2514f32094d43affc03fc3655043572806",
+    "E:\\dev\\virtualAds\\paste_gpu_performance\\virtualads\\paste_gpu_batch.py": "f00e2f639366b68485bc8b3e39dd7601b1fda30680a42c363b59d05c133cc904"
+  },
+  "input_npz": "E:\\dev\\virtualAds\\white_line_segmentation\\outputs\\protection_release\\synthetic_missing_weak_pale\\gpu_input.npz",
+  "arrays_file": "check.npz",
+  "checked_calls": 14,
+  "rows": [
+    {
+      "case": "synthetic_dynamic_0",
+      "shape": [
+        96,
+        160,
+        3
+      ],
+      "max_final_uint8_difference": 1,
+      "changed_channels_vs_quantized_reference": 26,
+      "gpu_alpha_exact": true,
+      "full_protection_pixels": 796,
+      "fractional_protection_pixels": 228,
+      "full_protection_original_pixels_exact": true,
+      "zero_protection_ad_pixels_exact": true,
+      "ad_changes_output": true,
+      "mask_radius": 0,
+      "execution": [
+        {
+          "batch": 1,
+          "chunk_size": 0,
+          "blur_launch_config": null,
+          "reason": "explicit"
+        }
+      ]
+    },
+    {
+      "case": "synthetic_dynamic_1",
+      "shape": [
+        96,
+        160,
+        3
+      ],
+      "max_final_uint8_difference": 1,
+      "changed_channels_vs_quantized_reference": 24,
+      "gpu_alpha_exact": true,
+      "full_protection_pixels": 796,
+      "fractional_protection_pixels": 228,
+      "full_protection_original_pixels_exact": true,
+      "zero_protection_ad_pixels_exact": true,
+      "ad_changes_output": true,
+      "mask_radius": 0,
+      "execution": [
+        {
+          "batch": 1,
+          "chunk_size": 0,
+          "blur_launch_config": null,
+          "reason": "explicit"
+        }
+      ]
+    },
+    {
+      "case": "synthetic_dynamic_2",
+      "shape": [
+        96,
+        160,
+        3
+      ],
+      "max_final_uint8_difference": 1,
+      "changed_channels_vs_quantized_reference": 15,
+      "gpu_alpha_exact": true,
+      "full_protection_pixels": 796,
+      "fractional_protection_pixels": 228,
+      "full_protection_original_pixels_exact": true,
+      "zero_protection_ad_pixels_exact": true,
+      "ad_changes_output": true,
+      "mask_radius": 0,
+      "execution": [
+        {
+          "batch": 1,
+          "chunk_size": 0,
+          "blur_launch_config": null,
+          "reason": "explicit"
+        }
+      ]
+    },
+    {
+      "case": "synthetic_dynamic_3",
+      "shape": [
+        96,
+        160,
+        3
+      ],
+      "max_final_uint8_difference": 1,
+      "changed_channels_vs_quantized_reference": 23,
+      "gpu_alpha_exact": true,
+      "full_protection_pixels": 796,
+      "fractional_protection_pixels": 228,
+      "full_protection_original_pixels_exact": true,
+      "zero_protection_ad_pixels_exact": true,
+      "ad_changes_output": true,
+      "mask_radius": 0,
+      "execution": [
+        {
+          "batch": 1,
+          "chunk_size": 0,
+          "blur_launch_config": null,
+          "reason": "explicit"
+        }
+      ]
+    },
+    {
+      "case": "provided_visible_baseline",
+      "shape": [
+        1080,
+        1920,
+        3
+      ],
+      "max_final_uint8_difference": 0,
+      "changed_channels_vs_quantized_reference": 0,
+      "gpu_alpha_exact": true,
+      "full_protection_pixels": 4773,
+      "fractional_protection_pixels": 0,
+      "full_protection_original_pixels_exact": true,
+      "zero_protection_ad_pixels_exact": true,
+      "ad_changes_output": true,
+      "mask_radius": 0,
+      "execution": [
+        {
+          "batch": 1,
+          "chunk_size": 0,
+          "blur_launch_config": null,
+          "reason": "explicit"
+        }
+      ]
+    },
+    {
+      "case": "provided_raw_projection",
+      "shape": [
+        1080,
+        1920,
+        3
+      ],
+      "max_final_uint8_difference": 1,
+      "changed_channels_vs_quantized_reference": 883,
+      "gpu_alpha_exact": true,
+      "full_protection_pixels": 3498,
+      "fractional_protection_pixels": 1126,
+      "full_protection_original_pixels_exact": true,
+      "zero_protection_ad_pixels_exact": true,
+      "ad_changes_output": true,
+      "mask_radius": 0,
+      "execution": [
+        {
+          "batch": 1,
+          "chunk_size": 0,
+          "blur_launch_config": null,
+          "reason": "explicit"
+        }
+      ]
+    },
+    {
+      "case": "provided_stable_protection",
+      "shape": [
+        1080,
+        1920,
+        3
+      ],
+      "max_final_uint8_difference": 1,
+      "changed_channels_vs_quantized_reference": 784,
+      "gpu_alpha_exact": true,
+      "full_protection_pixels": 3624,
+      "fractional_protection_pixels": 1128,
+      "full_protection_original_pixels_exact": true,
+      "zero_protection_ad_pixels_exact": true,
+      "ad_changes_output": true,
+      "mask_radius": 0,
+      "execution": [
+        {
+          "batch": 1,
+          "chunk_size": 0,
+          "blur_launch_config": null,
+          "reason": "explicit"
+        }
+      ]
+    }
+  ],
+  "compositor_timing": {
+    "scope": "render_with_protection -> ImageRenderer.render_img -> ready independent NumPy uint8",
+    "includes": [
+      "attach/validation/alpha copies",
+      "shared camera/mask/background preparation",
+      "CPU-to-GPU uploads",
+      "GPU advertisement rendering and protection union",
+      "synchronized independent NumPy output"
+    ],
+    "excludes": [
+      "geometry/alpha production",
+      "video decode/encode",
+      "NPZ loading",
+      "prepared ad creation",
+      "input mutation probes"
+    ],
+    "shape": [
+      1080,
+      1920,
+      3
+    ],
+    "batch": 1,
+    "slots": 1,
+    "mask_radius": 0,
+    "protection_layout": "saved full-frame alpha as one bbox, plus optional full-frame foreground; not three local ROI uploads",
+    "ad": "saved prepared ad_bgr/ad_alpha",
+    "owner_callbacks": "synthetic identity blur; production Gaussian/motion callbacks not timed",
+    "method_order": "rotating balanced serial order",
+    "warmup_per_method": 5,
+    "measured_per_method": 30,
+    "mutable_input_probe": true,
+    "inputs_updated": "same original/ad for all methods each round; original and alpha values change every round",
+    "statistics": {
+      "visible_baseline": {
+        "samples": 30,
+        "mean_ms": 13.164109998615459,
+        "p95_ms": 13.654090007185005,
+        "median_ms": 13.152400002581999,
+        "min_ms": 12.398399994708598,
+        "max_ms": 14.887999976053834,
+        "samples_ms": [
+          12.940099986735731,
+          12.610500038135797,
+          12.94329995289445,
+          13.033299997914582,
+          12.986699992325157,
+          13.611300033517182,
+          12.459299992769957,
+          12.9196000052616,
+          13.088999956380576,
+          13.241699954960495,
+          12.398399994708598,
+          13.689099985640496,
+          13.050899957306683,
+          13.168299978133291,
+          12.993100041057914,
+          13.142100011464208,
+          14.887999976053834,
+          13.057800009846687,
+          13.250700023490936,
+          13.29139998415485,
+          13.419800030533224,
+          13.256100006401539,
+          13.255199999548495,
+          12.887799995951355,
+          12.538300012238324,
+          13.494700018782169,
+          13.394300010986626,
+          13.162699993699789,
+          13.398799987044185,
+          13.351000030525029
+        ]
+      },
+      "raw_projection": {
+        "samples": 30,
+        "mean_ms": 13.19842666077117,
+        "p95_ms": 13.722644984954968,
+        "median_ms": 13.257549988338724,
+        "min_ms": 12.41279998794198,
+        "max_ms": 13.775100000202656,
+        "samples_ms": [
+          13.231999997515231,
+          12.949800002388656,
+          13.382999983150512,
+          12.72250001784414,
+          13.399299990851432,
+          13.051700021605939,
+          13.151899969670922,
+          12.702600040938705,
+          12.767200008966029,
+          13.585100008640438,
+          13.31359997857362,
+          12.584899959620088,
+          12.901199981570244,
+          13.283099979162216,
+          12.41279998794198,
+          13.775100000202656,
+          13.079800002742559,
+          13.306099979672581,
+          13.404600031208247,
+          13.409700011834502,
+          13.751399994362146,
+          13.027500011958182,
+          13.687499973457307,
+          13.195900013670325,
+          12.847399979364127,
+          12.929000018630177,
+          13.612799986731261,
+          13.410899962764233,
+          13.662799960002303,
+          13.411599968094379
+        ]
+      },
+      "stable_protection": {
+        "samples": 30,
+        "mean_ms": 13.177310004054258,
+        "p95_ms": 13.725620004697703,
+        "median_ms": 13.148950005415827,
+        "min_ms": 12.12239998858422,
+        "max_ms": 14.39970004139468,
+        "samples_ms": [
+          12.506600003689528,
+          13.14480003202334,
+          13.134200009517372,
+          13.46919999923557,
+          13.275900040753186,
+          12.12239998858422,
+          12.545700010377914,
+          12.570300023071468,
+          13.786999974399805,
+          12.717799982056022,
+          13.59220000449568,
+          12.928700016345829,
+          12.877599976491183,
+          12.85610004561022,
+          13.432600011583418,
+          12.91069999570027,
+          13.38780001970008,
+          13.337199983652681,
+          13.149600010365248,
+          13.57889996143058,
+          12.845100020058453,
+          13.148300000466406,
+          14.39970004139468,
+          13.650600041728467,
+          13.554000004660338,
+          13.049500004854053,
+          13.597399985883385,
+          13.028299959842116,
+          13.460599991958588,
+          13.260499981697649
+        ]
+      }
+    },
+    "output_consumption_checksum": 3411,
+    "limitation": "Compositing-only cost on this fixture; not CPU segmentation + GPU end-to-end latency. Full-frame saved alpha upload differs from production per-region ROI upload. Do not add independently measured process means and call the sum an end-to-end measurement."
+  },
+  "output_ownership_verified": true,
+  "mask_cache_before_close": {
+    "device": "cuda:0",
+    "shape": [
+      1080,
+      1920
+    ],
+    "workspace_bytes": 24883200,
+    "patch_capacity_bytes": 8294400,
+    "kernel_bytes": 4,
+    "host_kernel_bytes": 4,
+    "builds": 126,
+    "workspace_allocations": 2,
+    "kernel_uploads": 1,
+    "effective_backend": "identity",
+    "patch_upload": {
+      "device": "cuda:0",
+      "dtype": "torch.float32",
+      "shape": [
+        4147200
+      ],
+      "host_bytes": 16588800,
+      "device_bytes": 16588800,
+      "capacity_bytes": 16588800,
+      "max_cached_bytes": 33554432,
+      "temporary_host_bytes": 0,
+      "temporary_device_bytes": 0,
+      "reallocations": 2,
+      "uploads": 119,
+      "oversize_uploads": 0,
+      "context_changes": 1,
+      "copy_event_recorded": true
+    }
+  },
+  "mask_cache_after_close": {
+    "device": null,
+    "shape": null,
+    "workspace_bytes": 0,
+    "patch_capacity_bytes": 0,
+    "kernel_bytes": 0,
+    "host_kernel_bytes": 4,
+    "builds": 0,
+    "workspace_allocations": 0,
+    "kernel_uploads": 0,
+    "effective_backend": null,
+    "patch_upload": {
+      "device": null,
+      "dtype": null,
+      "shape": null,
+      "host_bytes": 0,
+      "device_bytes": 0,
+      "capacity_bytes": 0,
+      "max_cached_bytes": 33554432,
+      "temporary_host_bytes": 0,
+      "temporary_device_bytes": 0,
+      "reallocations": 2,
+      "uploads": 119,
+      "oversize_uploads": 0,
+      "context_changes": 1,
+      "copy_event_recorded": false
+    }
+  },
+  "limitation": "Fractional-alpha CPU reference starts from quantized unprotected render: tolerance 1/255. Alpha union and fully protected/unprotected output pixels are exact. This does not validate real camera models, live video latency or segmentation quality."
+}

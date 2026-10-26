@@ -12,10 +12,12 @@
 | `weak-line-v3` | 弱线结构支持、门槛校准、跨帧弱证据确认，以及对应测试和报告；标签保持原提交 | `white_line/baselines/weak_v3/`，来源提交见 `SNAPSHOT.json` |
 | `continuity-v4` | 默认时序修复与可选弱线背景增强、六方法对照和回归测试 | `white_line/`、`tests/`、`configs/visibility_soft.json`、`configs/visibility_robust_weak.json` |
 | `calibrated-roi-v1` | 每帧标定驱动的全图三 ROI、有限业务线段、公开 H 数据适配和回放验证 | `white_line/calibrated_pipeline.py`、`white_line/projected_regions.py`、`data/calibrated_demo/`、`run_calibrated_demo.py` |
+| `baseline-calibrated-v1` | 本轮保护改动前的完整 main（35970a4）；七个必要模块另按原字节冻结 | `white_line/baselines/calibrated_v1/` |
+| `protection-alpha-v1` | 稳定投影保护、实际广告合成适配、351 帧对照及失败分析 | `white_line/protection.py`、`white_line/protection_compositing.py`、`docs/PROTECTION_ALPHA.md` |
 
 前四个标签标记最初整理时导入各阶段内容的提交，不还原不存在的逐步开发提交。`continuity-v4` 及后续提交记录独立仓库建立后的实际改动。早期历史标签保留原始代码和冻结包，不将历史代码重写到主 `white_line/` 实现中；`weak-line-v3` 标签可直接检出当时完整主实现。main 同时保存全部必要基线，做版本对比无需切换标签。包内 `__version__` 不是上述实验阶段标签。
 
-原始附件由 `docs/provenance.json` 记录 SHA256；三个冻结包各自包含 `SNAPSHOT.json` 和配置。weak_v3 还记录来源 Git 标签和提交。保留文件字节和换行形式，避免来源校验失效。历史版本的已知缺陷也保留，修正只进入当前实现。
+原始附件由 `docs/provenance.json` 记录 SHA256；三个 tracker 冻结包各自包含 `SNAPSHOT.json` 和配置；calibrated_v1 包以独立 `SNAPSHOT.json` 记录七个冻结模块的原始字节 SHA256 和来源提交。weak_v3 还记录来源 Git 标签和提交。保留文件字节和换行形式，避免来源校验失效。历史版本的已知缺陷也保留，修正只进入当前实现。
 
 ## 使用冻结版本
 
@@ -27,6 +29,8 @@ from white_line.baselines.stage12.tracker import TemporalLineTracker as HardBand
 from white_line.baselines.soft_v2.tracker import TemporalLineTracker as SoftV2Tracker
 from white_line.baselines.weak_v3.tracker import TemporalLineTracker as WeakV3Tracker
 from white_line.tracker import TemporalLineTracker as CurrentTracker
+from white_line.baselines.calibrated_v1.calibrated_pipeline import CalibratedWhiteLineSegmenter as CalibratedBaseline
+from white_line.protection import ProtectedWhiteLineSegmenter
 
 original = OriginalDetector()  # 原始检测器的 OpenCV 形状兼容包装
 hard = HardBandTracker()
@@ -34,6 +38,8 @@ soft_v2 = SoftV2Tracker()
 weak_v3 = WeakV3Tracker()
 current = CurrentTracker()
 robust_weak = CurrentTracker(visibility_background_mode="robust_weak")
+calibrated_baseline = CalibratedBaseline()
+protected = ProtectedWhiteLineSegmenter()
 ```
 
 `OriginalDetector.detect()` 输出原始几何线带，不与 tracker 的 `visible_mask` 混为同一语义。冻结 tracker 可供统一评估入口导入；冻结目录中的历史 CLI 含有当时的相对目录约定，不直接运行那些 CLI。main 的 `run_compare.py` 比较原始和修复检测器，`run_visibility_compare.py` 同场比较 hard、soft_v2、weak_v3、默认时序修复、默认空间消融和可选弱线增强。
@@ -53,7 +59,9 @@ python run_weak_holdout.py --output outputs/weak_holdout_reproduced
 
 ## 保留与重建的评测资料
 
-新增已标定流程的公开广播原图及派生媒体仅存于本地 ignored 缓存，仓库保留下载脚本、来源/标定 manifest、统计与合成展示。克隆后按[三 ROI 说明](CALIBRATED_ROI_PIPELINE.md)下载并回放。原七图和旧基线不变；新标签不表示原自动 tracker 被替换。
+保护 alpha 阶段保留七图与合成数据的精选实际广告合成、视频、指标和审计记录；完整逐帧 NPZ 不全部发布。真实广播片段只发布统计与来源说明，其原图和派生广告媒体仍在本地缓存。详见[保护合成对照](PROTECTION_ALPHA.md)。
+
+已标定流程的公开广播原图及派生媒体仅存于本地 ignored 缓存，仓库保留下载脚本、来源/标定 manifest、统计与合成展示。克隆后按[三 ROI 说明](CALIBRATED_ROI_PIPELINE.md)下载并回放。原七图和旧基线不变；新标签不表示原自动 tracker 被替换。
 
 本地完整开发输出为数 GB。仓库只纳入精选历史与当前评测资料，包括文档和 HTML 报告需要的关联文件、图像/回放、最终汇总报告及测试日志；当前文件数、总大小和逐文件 SHA256 以 [repository_artifacts.json](repository_artifacts.json) 为准。原始七图、压缩包、源码、配置和必要历史基线完整保留。
 

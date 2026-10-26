@@ -1,0 +1,264 @@
+{
+  "schema": "white-line-protection-renderer-check-v2",
+  "passed": true,
+  "purpose": "finite real-CUDA compositing correctness with optional complete compositor timing",
+  "python": "E:\\dev\\virtualAds\\env\\paste_gpu_performance\\Scripts\\python.exe",
+  "torch": "2.9.1+cu128",
+  "cuda": "12.8",
+  "gpu": "NVIDIA GeForce RTX 4090",
+  "renderer_module": "E:\\dev\\virtualAds\\paste_gpu_performance\\virtualads\\__init__.py",
+  "renderer_commit": "eed04b5fd2dcd6e8a86970af5a9e4129d96b5283",
+  "public_entry": "virtualads.ImageRenderer.render_img",
+  "owner_callbacks": "synthetic identity blur only; not production callbacks",
+  "source_sha256": {
+    "E:\\dev\\virtualAds\\white_line_segmentation\\scripts\\check_protection_renderer.py": "e0ee9012fbca3f5a7ca70b4e72fc6bc4be9612872ad6341cd25e9287847d035d",
+    "E:\\dev\\virtualAds\\white_line_segmentation\\white_line\\protection_compositing.py": "5d9ff3b3c1ab08747b9c10cf57695a8d68fcfb3f8b1826a32fc9d1b3e0ee209f",
+    "E:\\dev\\virtualAds\\paste_gpu_performance\\virtualads\\paste_renderer.py": "7613057a7a048f66517ef63715b445c4f0bb829074280c1237592cfd47b42d58",
+    "E:\\dev\\virtualAds\\paste_gpu_performance\\virtualads\\paste_shared_mask.py": "96d11956a80c3909e19ffc58b4400b2514f32094d43affc03fc3655043572806",
+    "E:\\dev\\virtualAds\\paste_gpu_performance\\virtualads\\paste_gpu_batch.py": "f00e2f639366b68485bc8b3e39dd7601b1fda30680a42c363b59d05c133cc904"
+  },
+  "input_npz": "E:\\dev\\virtualAds\\white_line_segmentation\\outputs\\protection_release\\gpu_renderer\\seven_7ad_input.npz",
+  "arrays_file": "seven_7ad.npz",
+  "checked_calls": 14,
+  "rows": [
+    {
+      "case": "synthetic_dynamic_0",
+      "shape": [
+        96,
+        160,
+        3
+      ],
+      "max_final_uint8_difference": 1,
+      "changed_channels_vs_quantized_reference": 26,
+      "gpu_alpha_exact": true,
+      "full_protection_pixels": 796,
+      "fractional_protection_pixels": 228,
+      "full_protection_original_pixels_exact": true,
+      "zero_protection_ad_pixels_exact": true,
+      "ad_changes_output": true,
+      "mask_radius": 0,
+      "execution": [
+        {
+          "batch": 1,
+          "chunk_size": 0,
+          "blur_launch_config": null,
+          "reason": "explicit"
+        }
+      ]
+    },
+    {
+      "case": "synthetic_dynamic_1",
+      "shape": [
+        96,
+        160,
+        3
+      ],
+      "max_final_uint8_difference": 1,
+      "changed_channels_vs_quantized_reference": 24,
+      "gpu_alpha_exact": true,
+      "full_protection_pixels": 796,
+      "fractional_protection_pixels": 228,
+      "full_protection_original_pixels_exact": true,
+      "zero_protection_ad_pixels_exact": true,
+      "ad_changes_output": true,
+      "mask_radius": 0,
+      "execution": [
+        {
+          "batch": 1,
+          "chunk_size": 0,
+          "blur_launch_config": null,
+          "reason": "explicit"
+        }
+      ]
+    },
+    {
+      "case": "synthetic_dynamic_2",
+      "shape": [
+        96,
+        160,
+        3
+      ],
+      "max_final_uint8_difference": 1,
+      "changed_channels_vs_quantized_reference": 15,
+      "gpu_alpha_exact": true,
+      "full_protection_pixels": 796,
+      "fractional_protection_pixels": 228,
+      "full_protection_original_pixels_exact": true,
+      "zero_protection_ad_pixels_exact": true,
+      "ad_changes_output": true,
+      "mask_radius": 0,
+      "execution": [
+        {
+          "batch": 1,
+          "chunk_size": 0,
+          "blur_launch_config": null,
+          "reason": "explicit"
+        }
+      ]
+    },
+    {
+      "case": "synthetic_dynamic_3",
+      "shape": [
+        96,
+        160,
+        3
+      ],
+      "max_final_uint8_difference": 1,
+      "changed_channels_vs_quantized_reference": 23,
+      "gpu_alpha_exact": true,
+      "full_protection_pixels": 796,
+      "fractional_protection_pixels": 228,
+      "full_protection_original_pixels_exact": true,
+      "zero_protection_ad_pixels_exact": true,
+      "ad_changes_output": true,
+      "mask_radius": 0,
+      "execution": [
+        {
+          "batch": 1,
+          "chunk_size": 0,
+          "blur_launch_config": null,
+          "reason": "explicit"
+        }
+      ]
+    },
+    {
+      "case": "provided_visible_baseline",
+      "shape": [
+        621,
+        213,
+        3
+      ],
+      "max_final_uint8_difference": 0,
+      "changed_channels_vs_quantized_reference": 0,
+      "gpu_alpha_exact": true,
+      "full_protection_pixels": 5163,
+      "fractional_protection_pixels": 0,
+      "full_protection_original_pixels_exact": true,
+      "zero_protection_ad_pixels_exact": true,
+      "ad_changes_output": true,
+      "mask_radius": 0,
+      "execution": [
+        {
+          "batch": 1,
+          "chunk_size": 0,
+          "blur_launch_config": null,
+          "reason": "explicit"
+        }
+      ]
+    },
+    {
+      "case": "provided_raw_projection",
+      "shape": [
+        621,
+        213,
+        3
+      ],
+      "max_final_uint8_difference": 1,
+      "changed_channels_vs_quantized_reference": 874,
+      "gpu_alpha_exact": true,
+      "full_protection_pixels": 6056,
+      "fractional_protection_pixels": 1244,
+      "full_protection_original_pixels_exact": true,
+      "zero_protection_ad_pixels_exact": true,
+      "ad_changes_output": true,
+      "mask_radius": 0,
+      "execution": [
+        {
+          "batch": 1,
+          "chunk_size": 0,
+          "blur_launch_config": null,
+          "reason": "explicit"
+        }
+      ]
+    },
+    {
+      "case": "provided_stable_protection",
+      "shape": [
+        621,
+        213,
+        3
+      ],
+      "max_final_uint8_difference": 1,
+      "changed_channels_vs_quantized_reference": 894,
+      "gpu_alpha_exact": true,
+      "full_protection_pixels": 6055,
+      "fractional_protection_pixels": 1243,
+      "full_protection_original_pixels_exact": true,
+      "zero_protection_ad_pixels_exact": true,
+      "ad_changes_output": true,
+      "mask_radius": 0,
+      "execution": [
+        {
+          "batch": 1,
+          "chunk_size": 0,
+          "blur_launch_config": null,
+          "reason": "explicit"
+        }
+      ]
+    }
+  ],
+  "compositor_timing": null,
+  "output_ownership_verified": true,
+  "mask_cache_before_close": {
+    "device": "cuda:0",
+    "shape": [
+      621,
+      213
+    ],
+    "workspace_bytes": 1587276,
+    "patch_capacity_bytes": 529092,
+    "kernel_bytes": 4,
+    "host_kernel_bytes": 4,
+    "builds": 21,
+    "workspace_allocations": 2,
+    "kernel_uploads": 1,
+    "effective_backend": "identity",
+    "patch_upload": {
+      "device": "cuda:0",
+      "dtype": "torch.float32",
+      "shape": [
+        264546
+      ],
+      "host_bytes": 1058184,
+      "device_bytes": 1058184,
+      "capacity_bytes": 1058184,
+      "max_cached_bytes": 33554432,
+      "temporary_host_bytes": 0,
+      "temporary_device_bytes": 0,
+      "reallocations": 2,
+      "uploads": 14,
+      "oversize_uploads": 0,
+      "context_changes": 1,
+      "copy_event_recorded": true
+    }
+  },
+  "mask_cache_after_close": {
+    "device": null,
+    "shape": null,
+    "workspace_bytes": 0,
+    "patch_capacity_bytes": 0,
+    "kernel_bytes": 0,
+    "host_kernel_bytes": 4,
+    "builds": 0,
+    "workspace_allocations": 0,
+    "kernel_uploads": 0,
+    "effective_backend": null,
+    "patch_upload": {
+      "device": null,
+      "dtype": null,
+      "shape": null,
+      "host_bytes": 0,
+      "device_bytes": 0,
+      "capacity_bytes": 0,
+      "max_cached_bytes": 33554432,
+      "temporary_host_bytes": 0,
+      "temporary_device_bytes": 0,
+      "reallocations": 2,
+      "uploads": 14,
+      "oversize_uploads": 0,
+      "context_changes": 1,
+      "copy_event_recorded": false
+    }
+  },
+  "limitation": "Fractional-alpha CPU reference starts from quantized unprotected render: tolerance 1/255. Alpha union and fully protected/unprotected output pixels are exact. This does not validate real camera models, live video latency or segmentation quality."
+}

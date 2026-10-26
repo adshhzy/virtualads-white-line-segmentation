@@ -1,10 +1,10 @@
 # White Line Segmentation
 
-virtualAds 内独立的足球白直线检测/分割优化子项目，来自[原始讨论](https://chatgpt.com/c/6adb4360-3e00-83ec-8c27-b344f1ff12b8)。当前业务入口接收完整图像与逐帧标定，裁取中圈内中线、左右禁区弧下直线三个固定 ROI，再进行可见白线像素分割和运动对齐融合。原始附件、自动单目标 tracker 与历史基线完整保留。
+virtualAds 内独立的足球白直线检测/分割优化子项目，来自[原始讨论](https://chatgpt.com/c/6adb4360-3e00-83ec-8c27-b344f1ff12b8)。当前业务入口接收完整图像与逐帧标定，裁取中圈内中线、左右禁区弧下直线三个固定 ROI，再输出可见白漆 `visible_mask` 与广告保留原视频所需的稳定 `protection_alpha`。原始附件、自动单目标 tracker 与历史基线完整保留。
 
 ## 独立仓库快速开始
 
-不需要父项目 `virtualAds` 或 GPU。使用 Python 3.10+；本次验证环境和 CI 使用 Python 3.12。在已认证 GitHub 账号的 PowerShell 中执行：
+白线核心与参考合成不需要父项目 `virtualAds` 或 GPU；真实 GPU 广告接入需要现有 `virtualads.ImageRenderer`。使用 Python 3.10+；本次验证环境和 CI 使用 Python 3.12。在已认证 GitHub 账号的 PowerShell 中执行：
 
 ```powershell
 git clone https://github.com/adshhzy/virtualads-white-line-segmentation.git white_line_segmentation
@@ -19,18 +19,28 @@ Linux/macOS 可用 `python3 -m venv .venv` 创建环境，并将上述 Python �
 
 默认样本、配置和测试数据来自本仓库；评测应在源码 checkout 中使用 editable 安装。单独安装 wheel 不包含根目录脚本、样本和文档。中文展示脚本需要可用的中文字体；Windows 默认使用微软雅黑，其他系统请通过 `--font` 指定本机字体文件。GitHub 上的 HTML 文件是报告源码，克隆后用浏览器打开本地文件查看。
 
-仓库保留原始附件、三份完整冻结源码及精选历史/当前报告；大体积派生帧和置信度缓存不全部纳入 Git。历史版本的导入方式、标签含义和产物边界见[仓库历史](docs/REPOSITORY_HISTORY.md)。
+仓库保留原始附件、三份 tracker 冻结源码、标定入口冻结源码及精选历史/当前报告；大体积派生帧和置信度缓存不全部纳入 Git。历史版本的导入方式、标签含义和产物边界见[仓库历史](docs/REPOSITORY_HISTORY.md)。
 
 ## 当前实现
 
-**已有标定的三 ROI 业务请使用 `CalibratedWhiteLineSegmenter`。** 临时前置系统读取 WorldCup2014 / TS-WorldCup 的公开标定，已跑通 12 张静态全图、两个各 40 帧的真实连续片段，以及三目标同时入画的 1080p 合成序列。每帧保留目标身份和有限线段端点，以局部像素证据生成 `visible_mask`；原 `integration` 的几何条带接口不变。
+**广告保护入口使用 `ProtectedWhiteLineSegmenter`。** 从已知标定或投影端点生成有限条带，用运动对齐与独立的位置/宽度更新稳定 `protection_alpha`，接入实际 `ImageRenderer` 的原视频保护权重；`visible_mask` 继续作为可见像素输出。修改前的标定版本按原字节冻结，`weak-line-v3` 标签保持不变。
+
+已完成 7 张困难原图、168 帧照片派生运动、80 帧真实片段和 96 帧原生 1080p 三区域合成对照，共 351 帧；240 项单元测试通过。照片派生序列的新 alpha 对齐变化比可见基线低约 65%，但缺漆处会保留草地槽，准确投影上的额外修正也可能增加保护面积。这里没有把连续条带当成白漆分割真值，亦未宣称已达到完整直播端到端预算。
+
+查看[接入、正式指标与限制](docs/PROTECTION_ALPHA.md)、[七图实际合成](outputs/protection_release/seven_static/review/index.html)、[破损/模糊局部](outputs/protection_release/seven_static/focus/index.html)和[派生连续帧](outputs/protection_release/seven_derived/review/index.html)。
+
+```text
+python run_protection_compare.py --suites seven derived synthetic --frames 24 --output outputs/protection_trial
+```
+
+**原 `CalibratedWhiteLineSegmenter` 可见像素接口继续保留。** 临时前置系统读取 WorldCup2014 / TS-WorldCup 的公开标定，已跑通 12 张静态全图、两个各 40 帧的真实连续片段，以及三目标同时入画的 1080p 合成序列。每帧保留目标身份和有限线段端点，以局部像素证据生成 `visible_mask`；原 `integration` 的几何条带接口不变。
 
 ```text
 python scripts/prepare_calibrated_samples.py
 python run_calibrated_demo.py --manifest data/calibrated_demo/ts_worldcup.json --output outputs/calibrated_trial
 ```
 
-接入 API、模板坐标、复现命令、耗时及失败样例说明见[已标定三 ROI 流程](docs/CALIBRATED_ROI_PIPELINE.md)。当前 198 项测试通过。公开源图原生为 720p，TS 的 25 fps 是回放假设；真实视频仍有白衣球员误分和端点附近圆弧吸附。公开源图留在本地缓存，仓库保留可复现 manifest、统计及[合成展示](outputs/calibrated_roi_isolated/synthetic/index.html)。
+接入 API、模板坐标、复现命令、耗时及失败样例说明见[已标定三 ROI 流程](docs/CALIBRATED_ROI_PIPELINE.md)。该阶段 198 项测试通过。公开源图原生为 720p，TS 的 25 fps 是回放假设；真实视频仍有白衣球员误分和端点附近圆弧吸附。公开源图留在本地缓存，仓库保留可复现 manifest、统计及[合成展示](outputs/calibrated_roi_isolated/synthetic/index.html)。
 
 以下描述继续保留的自动单目标 tracker 路线，与上述逐帧标定入口区分：
 
@@ -40,7 +50,7 @@ python run_calibrated_demo.py --manifest data/calibrated_demo/ts_worldcup.json -
 
 `visible_mask` 可以超出窄 `geometry_band`；后者仅供几何诊断，调用方不应再用它裁剪输出。`visibility_mode="soft_spatial"` 可关闭像素时序，`visibility_mode="legacy"` 是历史硬条带路径，与新背景参数 `"v3"` 不同。默认配置为 `configs/visibility_soft.json`，可选弱线增强配置为 `configs/visibility_robust_weak.json`。历史 v3 实现和原始结果保留在 [WEAK_LINE_RECOVERY.md](docs/WEAK_LINE_RECOVERY.md)，更早的软约束实现在 [VISIBILITY_SOFT_TEMPORAL.md](docs/VISIBILITY_SOFT_TEMPORAL.md)。
 
-此前两个阶段的实现与实测结果见 [docs/IMPLEMENTATION_STAGE12.md](docs/IMPLEMENTATION_STAGE12.md)。本项目使用 CPU OpenCV；尚未加入学习模型、GPU 推理、语义遮挡或合成 alpha。合成序列验证不等于真实直播验收。
+此前两个阶段的实现与实测结果见 [docs/IMPLEMENTATION_STAGE12.md](docs/IMPLEMENTATION_STAGE12.md)。白线核心使用 CPU OpenCV；未加入学习模型或语义遮挡网络。本轮新增的保护 alpha 与真实 GPU 合成接入见上文；合成序列验证不等于真实直播验收。
 
 前两阶段历史产物：[原图三版本对比](outputs/comparison/contact_sheet.jpg)、[时序合成对比](outputs/stage12_final/comparison.mp4)、[1080p 结果](outputs/stage12_1080p_final/report.json)、[ROI 视频回放](outputs/video_1080p_roi/comparison.mp4)。当时 66 项测试通过；1080p 单目标受控测试自动 tracker P95 为 27.26 ms，此数据不代表当前版本，真实比赛与多目标预算尚待验证。
 
@@ -168,6 +178,6 @@ for frame_id, timestamp_ms, frame_bgr in stream:
 
 自动切镜判断是启发式，接入端已知切镜时应传 `force_cut=True`。搜索记忆过期后的自动重捕是重新初始化；没有稳定场线 ID/投影约束时，不保证长期遮挡后仍是原来那条场线。
 
-原有实现：`fixed.py` / `profiling.py` / `integration.py`、`observations.py` / `local_evidence.py`、`motion.py` / `tracker.py`。新的三 ROI 流程由 `projected_regions.py` / `calibrated_pipeline.py` / `calibrated_data.py` 和 `run_calibrated_demo.py` 提供，复用现有像素证据与时序融合实现。
+原有实现：`fixed.py` / `profiling.py` / `integration.py`、`observations.py` / `local_evidence.py`、`motion.py` / `tracker.py`。三 ROI 可见像素流程由 `projected_regions.py` / `calibrated_pipeline.py` / `calibrated_data.py` 和 `run_calibrated_demo.py` 提供。新增 `protection.py` / `protection_compositing.py` 与 `run_protection_compare.py` 在保留该输出的同时生成稳定广告保护并完成对照合成。
 
 版本标签、原始附件、冻结基线和精选评测资料的关系见[仓库历史与复现](docs/REPOSITORY_HISTORY.md)。
