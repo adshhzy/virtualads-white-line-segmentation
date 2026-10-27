@@ -15,6 +15,7 @@
 | `baseline-calibrated-v1` | 本轮保护改动前的完整 main（35970a4）；七个必要模块另按原字节冻结 | `white_line/baselines/calibrated_v1/` |
 | `protection-alpha-v1` | 稳定投影保护、实际广告合成适配、351 帧对照及失败分析 | `white_line/protection.py`、`white_line/protection_compositing.py`、`docs/PROTECTION_ALPHA.md` |
 | `full-line-lsd-v1` | 预热冻结世界线宽、全父线分块 LSD/稳健加权 SVD、运动预测保持、有限子段保护与三方对照；原 protection-alpha-v1 另冻结 19 个来源文件 | `white_line/full_line.py`、`white_line/block_lsd.py`、`white_line/width_calibration.py`、`white_line/baselines/protection_v1/`、`docs/FULL_LINE_LSD.md` |
+| `full-line-lsd-v1.1` | 修复 Windows CI 临时目录短路径/长路径别名导致的测试误判；算法与 v1 的正式对照逐字节一致，v1 标签保留 | `tests/test_full_line_runner.py` |
 
 前四个标签标记最初整理时导入各阶段内容的提交，不还原不存在的逐步开发提交。`continuity-v4` 及后续提交记录独立仓库建立后的实际改动。早期历史标签保留原始代码和冻结包，不将历史代码重写到主 `white_line/` 实现中；`weak-line-v3` 标签可直接检出当时完整主实现。main 同时保存全部必要基线，做版本对比无需切换标签。包内 `__version__` 不是上述实验阶段标签。
 

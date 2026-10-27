@@ -91,7 +91,9 @@ class FullLineRunnerTests(unittest.TestCase):
             (snapshot / "algorithm.py").write_bytes(b"old execution bytes")
             report = {"source_sha256": {"algorithm.py": hashlib.sha256(b"old execution bytes").hexdigest()}}
             with patch("scripts.audit_full_line_artifacts.ROOT", workspace):
-                self.assertEqual(execution_source_root(report, output), snapshot)
+                # Windows CI can expose TEMP via its 8.3 alias; the audit
+                # deliberately returns a resolved, canonical directory.
+                self.assertEqual(execution_source_root(report, output), snapshot.resolve())
                 with self.assertRaisesRegex(ValueError, "No complete hash-verified"):
                     execution_source_root(report, output, source_root=workspace)
                 (snapshot / "algorithm.py").write_bytes(b"tampered archive")
