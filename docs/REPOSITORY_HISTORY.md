@@ -14,6 +14,7 @@
 | `calibrated-roi-v1` | 每帧标定驱动的全图三 ROI、有限业务线段、公开 H 数据适配和回放验证 | `white_line/calibrated_pipeline.py`、`white_line/projected_regions.py`、`data/calibrated_demo/`、`run_calibrated_demo.py` |
 | `baseline-calibrated-v1` | 本轮保护改动前的完整 main（35970a4）；七个必要模块另按原字节冻结 | `white_line/baselines/calibrated_v1/` |
 | `protection-alpha-v1` | 稳定投影保护、实际广告合成适配、351 帧对照及失败分析 | `white_line/protection.py`、`white_line/protection_compositing.py`、`docs/PROTECTION_ALPHA.md` |
+| `full-line-lsd-v1` | 预热冻结世界线宽、全父线分块 LSD/稳健加权 SVD、运动预测保持、有限子段保护与三方对照；原 protection-alpha-v1 另冻结 19 个来源文件 | `white_line/full_line.py`、`white_line/block_lsd.py`、`white_line/width_calibration.py`、`white_line/baselines/protection_v1/`、`docs/FULL_LINE_LSD.md` |
 
 前四个标签标记最初整理时导入各阶段内容的提交，不还原不存在的逐步开发提交。`continuity-v4` 及后续提交记录独立仓库建立后的实际改动。早期历史标签保留原始代码和冻结包，不将历史代码重写到主 `white_line/` 实现中；`weak-line-v3` 标签可直接检出当时完整主实现。main 同时保存全部必要基线，做版本对比无需切换标签。包内 `__version__` 不是上述实验阶段标签。
 
@@ -31,6 +32,8 @@ from white_line.baselines.weak_v3.tracker import TemporalLineTracker as WeakV3Tr
 from white_line.tracker import TemporalLineTracker as CurrentTracker
 from white_line.baselines.calibrated_v1.calibrated_pipeline import CalibratedWhiteLineSegmenter as CalibratedBaseline
 from white_line.protection import ProtectedWhiteLineSegmenter
+from white_line.baselines.protection_v1.protection import ProtectedWhiteLineSegmenter as ProtectionV1Baseline
+from white_line.full_line import FullLineSegmenter
 
 original = OriginalDetector()  # 原始检测器的 OpenCV 形状兼容包装
 hard = HardBandTracker()
@@ -40,6 +43,8 @@ current = CurrentTracker()
 robust_weak = CurrentTracker(visibility_background_mode="robust_weak")
 calibrated_baseline = CalibratedBaseline()
 protected = ProtectedWhiteLineSegmenter()
+protection_v1 = ProtectionV1Baseline()
+full_line = FullLineSegmenter(match_id="your-match")  # 直播前先观察预热并 freeze_widths
 ```
 
 `OriginalDetector.detect()` 输出原始几何线带，不与 tracker 的 `visible_mask` 混为同一语义。冻结 tracker 可供统一评估入口导入；冻结目录中的历史 CLI 含有当时的相对目录约定，不直接运行那些 CLI。main 的 `run_compare.py` 比较原始和修复检测器，`run_visibility_compare.py` 同场比较 hard、soft_v2、weak_v3、默认时序修复、默认空间消融和可选弱线增强。
@@ -58,6 +63,8 @@ python run_weak_holdout.py --output outputs/weak_holdout_reproduced
 评估输出使用新的目录；不要覆盖随仓库保留的历史证据。七张实拍 ROI 没有人工像素标注，其派生连续帧不能代替真实直播验收。合成真值、抖动指标和耗时边界见[当前改进说明](CONTINUITY_V4.md)及[v3 说明](WEAK_LINE_RECOVERY.md)。不同机器或依赖版本的时间、数值结果可能不同；`requirements-baseline.txt` 记录原测量环境，并非跨平台锁文件。
 
 ## 保留与重建的评测资料
+
+全线固定宽度阶段新增 7 图、派生连续帧、真实片段与 1080p 合成三方对照，发布精选合成/七图媒体与数字摘要。第一轮暴露了单双边支持切换和失检回摆；修复后的正式结果与剩余限制见[全线固定宽度说明](FULL_LINE_LSD.md)。真实广播媒体仍仅存在本地缓存。
 
 保护 alpha 阶段保留七图与合成数据的精选实际广告合成、视频、指标和审计记录；完整逐帧 NPZ 不全部发布。真实广播片段只发布统计与来源说明，其原图和派生广告媒体仍在本地缓存。详见[保护合成对照](PROTECTION_ALPHA.md)。
 

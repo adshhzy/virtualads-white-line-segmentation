@@ -1,0 +1,10 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>固定线宽与全线 LSD：最终对照</title><style>body{font:17px system-ui;max-width:1100px;margin:30px auto;padding:0 24px;background:#17191d;color:#eee;line-height:1.65}a{color:#83caff}img{max-width:100%}li{margin:8px 0}</style><h1>固定线宽与全线 LSD：最终对照</h1><p>三方：冻结 protection-alpha-v1 ／ 全线分块 LSD 与固定宽度 ／ 仅子段消融。宽度预热与直播分开；新两法共用同一冻结配置。alpha 保留原像素，缺漆处仍是草地。</p><p>本版增加沿线区间的单双边互补、可靠运动历史的 250 ms 短时保持。七张裁图没有外部父线像素；TS 没有可用测宽证据，使用明确记录的归一化坐标名义宽度，不能作为实测物理宽度验证。</p><ul>
+<li><a href="../seven_static/review/index.html">7 张困难原图：合成与局部 alpha</a></li>
+<li><a href="../seven_derived/review/index.html">七图派生连续帧：每图 30 个直播帧</a></li>
+<li><a href="../synthetic_parent_rescue/review/index.html">1080p：子段破损但投影准确（检查额外噪声）</a></li>
+<li><a href="../synthetic_projection_jitter/review/index.html">1080p：子段破损与投影抖动（检查全线纠偏）</a></li>
+<li><a href="../synthetic_zoom_cut_occlusion/review/index.html">1080p：缩放、切镜和遮挡</a></li>
+<li><a href="../compact_summary.json">六组指标摘要</a> · <a href="../summary.json">完整六组数字汇总</a> · <a href="../ts_numeric_summary.json">TS 真实片段纯数字记录</a></li>
+<li><a href="../gpu_renderer/gpu_check.json">真实 CUDA 广告合成与独立计时</a> · <a href="../gpu_renderer/comparison.jpg">实际 GPU 合成局部对比</a></li>
+<li><a href="../../full_line_validation/unit_tests.json">322 项单元测试</a> · <a href="../../full_line_validation/wheel_check.json">wheel 与冻结基线验证</a></li>
+</ul><p>真实广播媒体仅在本地缓存，未在这个可发布入口中链接。完整图像数组稀疏保留；审计仅对缓存帧重算像素，对全部帧核验几何和汇总。核心处理耗时不含合成与编解码，GPU 表是单独的合成耗时，不是直播端到端延迟。</p><p>六组审计：<a href="../seven_static/artifact_checks.json">seven_static</a> <a href="../seven_derived/artifact_checks.json">seven_derived</a> <a href="../ts_worldcup/artifact_checks.json">ts_worldcup</a> <a href="../synthetic_parent_rescue/artifact_checks.json">synthetic_parent_rescue</a> <a href="../synthetic_projection_jitter/artifact_checks.json">synthetic_projection_jitter</a> <a href="../synthetic_zoom_cut_occlusion/artifact_checks.json">synthetic_zoom_cut_occlusion</a> </p></html>

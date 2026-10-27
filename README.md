@@ -1,6 +1,6 @@
 # White Line Segmentation
 
-virtualAds 内独立的足球白直线检测/分割优化子项目，来自[原始讨论](https://chatgpt.com/c/6adb4360-3e00-83ec-8c27-b344f1ff12b8)。当前业务入口接收完整图像与逐帧标定，裁取中圈内中线、左右禁区弧下直线三个固定 ROI，再输出可见白漆 `visible_mask` 与广告保留原视频所需的稳定 `protection_alpha`。原始附件、自动单目标 tracker 与历史基线完整保留。
+virtualAds 内独立的足球白直线检测/分割优化子项目，来自[原始讨论](https://chatgpt.com/c/6adb4360-3e00-83ec-8c27-b344f1ff12b8)。业务入口接收完整图像与逐帧标定，仅保护中圈内中线、左右禁区弧下直线三个固定子段。新入口预热冻结场次线宽，沿整条物理父线分块观察并修正位置，再输出广告保留原视频所需的 `protection_alpha`；原 `visible_mask` 与上一版保护入口继续保留。原始附件、自动单目标 tracker 与历史基线完整保留。
 
 ## 独立仓库快速开始
 
@@ -23,7 +23,15 @@ Linux/macOS 可用 `python3 -m venv .venv` 创建环境，并将上述 Python �
 
 ## 当前实现
 
-**广告保护入口使用 `ProtectedWhiteLineSegmenter`。** 从已知标定或投影端点生成有限条带，用运动对齐与独立的位置/宽度更新稳定 `protection_alpha`，接入实际 `ImageRenderer` 的原视频保护权重；`visible_mask` 继续作为可见像素输出。修改前的标定版本按原字节冻结，`weak-line-v3` 标签保持不变。
+**新增 `FullLineSegmenter`：固定物理线宽 + 全线分块 LSD + 运动补偿跟踪。** 预热按帧汇总可靠双边测宽并显式冻结，直播将采样点统一到全图做稳健加权 SVD；两端宽度严格取当前相机投影，仅规定子段输出 alpha。短时缺观测保持运动预测位置，超时再回退。新入口不计算可见像素 mask，旧接口原样保留。
+
+修改前的 `protection-alpha-v1`（143c515）按原字节冻结在 `white_line/baselines/protection_v1/`。对照包含旧版、全线新版和共用冻结宽度的仅子段消融；七图只有裁剪上下文，不能用于证明全线预热测宽。实测收益、退化、接口与复现见[全线固定宽度说明](docs/FULL_LINE_LSD.md)及[最终精选报告](outputs/full_line_hold_release/published/index.html)。
+
+```text
+python run_full_line_compare.py --output outputs/full_line_trial
+```
+
+**上一版广告保护入口 `ProtectedWhiteLineSegmenter` 继续保留。** 从已知标定或投影端点生成有限条带，用运动对齐与独立的位置/宽度更新稳定 `protection_alpha`，接入实际 `ImageRenderer` 的原视频保护权重；`visible_mask` 继续作为可见像素输出。修改前的标定版本按原字节冻结，`weak-line-v3` 标签保持不变。
 
 已完成 7 张困难原图、168 帧照片派生运动、80 帧真实片段和 96 帧原生 1080p 三区域合成对照，共 351 帧；240 项单元测试通过。照片派生序列的新 alpha 对齐变化比可见基线低约 65%，但缺漆处会保留草地槽，准确投影上的额外修正也可能增加保护面积。这里没有把连续条带当成白漆分割真值，亦未宣称已达到完整直播端到端预算。
 

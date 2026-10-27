@@ -1,0 +1,392 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>Full-parent fixed-width comparison</title><style>body{font:16px system-ui;max-width:1450px;margin:25px auto;padding:0 20px;background:#17191d;color:#eee}a{color:#80caff}img,video{max-width:100%;height:auto}section{border-top:1px solid #888;margin-top:25px}pre{white-space:pre-wrap}</style>
+<h1>synthetic_parent_rescue · 完整父线与固定线宽对比</h1><p>依次：原图、冻结 protection-alpha-v1、完整父线、仅子线消融。新两法使用同一冻结宽度配置。视频只含直播评分帧；预热单列且不混入耗时/效果统计。</p>
+<p>七张裁图没有父线外部支持或物理宽度真值。TS 使用归一化球场坐标图表；相邻标定 H 仅用于代理对齐，不能充当独立运动真值。合成标签只参与评分。</p>
+<p><a href="../report.json">完整指标与生命周期</a> · <a href="../timings.csv">逐帧独立耗时</a></p>
+<details><summary>Summary</summary><pre>{
+  &quot;frames&quot;: 48,
+  &quot;live_frames&quot;: 30,
+  &quot;warmup_frames&quot;: 18,
+  &quot;failed_frames&quot;: 0,
+  &quot;cached_frames&quot;: 3,
+  &quot;methods&quot;: {
+    &quot;protection_v1&quot;: {
+      &quot;live_frames&quot;: 30,
+      &quot;live_process_ms&quot;: {
+        &quot;count&quot;: 30,
+        &quot;mean&quot;: 32.66952333506197,
+        &quot;p50&quot;: 32.51185000408441,
+        &quot;p95&quot;: 34.04313000792172,
+        &quot;max&quot;: 34.377100004348904
+      },
+      &quot;warmup_calls_ms&quot;: {
+        &quot;count&quot;: 18,
+        &quot;mean&quot;: 13.149449999521797,
+        &quot;p50&quot;: 13.059599994448945,
+        &quot;p95&quot;: 14.08894501219038,
+        &quot;max&quot;: 14.475100033450872
+      },
+      &quot;warmup_shared_profile_frames&quot;: 0,
+      &quot;composite_ms&quot;: {
+        &quot;count&quot;: 30,
+        &quot;mean&quot;: 127.56756666543272,
+        &quot;p50&quot;: 127.16155001544394,
+        &quot;p95&quot;: 130.5167700018501,
+        &quot;max&quot;: 131.14989997120574
+      },
+      &quot;compose_alpha_ms&quot;: {
+        &quot;count&quot;: 30,
+        &quot;mean&quot;: 0.5768566586387655,
+        &quot;p50&quot;: 0.5636000132653862,
+        &quot;p95&quot;: 0.6565899879205972,
+        &quot;max&quot;: 0.8217999711632729
+      },
+      &quot;missing_target_count&quot;: 0,
+      &quot;ground_truth_frames&quot;: 30,
+      &quot;ground_truth&quot;: {
+        &quot;paint_ad_mass&quot;: 15373.206755369902,
+        &quot;paint_intrusion_mass&quot;: 0.0,
+        &quot;paint_color_error_mass&quot;: 0.0,
+        &quot;visible_paint_mass&quot;: 18086.125,
+        &quot;unpainted_target_ad_mass&quot;: 32548.200912952423,
+        &quot;unpainted_target_blocked_mass&quot;: 32548.200912952423,
+        &quot;unpainted_target_equivalent_blocked_pixels&quot;: 38292.0,
+        &quot;missing_paint_ad_mass&quot;: 22416.200628757477,
+        &quot;missing_paint_blocked_mass&quot;: 22416.200628757477,
+        &quot;missing_paint_equivalent_blocked_pixels&quot;: 26372.0,
+        &quot;pale_soil_ad_mass&quot;: 27463.50077033043,
+        &quot;pale_soil_blocked_mass&quot;: 9595.100506424904,
+        &quot;pale_soil_equivalent_blocked_pixels&quot;: 11288.353219159744,
+        &quot;outside_expected_footprint_ad_mass&quot;: 782779.5432362513,
+        &quot;outside_expected_footprint_blocked_mass&quot;: 26447.58075287938,
+        &quot;outside_expected_footprint_equivalent_blocked_pixels&quot;: 31114.800012322557,
+        &quot;total_nonpaint_ad_mass&quot;: 815327.7441492038,
+        &quot;total_nonpaint_blocked_mass&quot;: 58995.781665831804,
+        &quot;total_nonpaint_equivalent_blocked_pixels&quot;: 69406.80001232255,
+        &quot;foreground_ad_mass&quot;: 0.0,
+        &quot;foreground_intrusion_mass&quot;: 0.0,
+        &quot;paint_intrusion_ratio&quot;: 0.0,
+        &quot;foreground_intrusion_ratio&quot;: null,
+        &quot;unpainted_target_blocked_ratio&quot;: 1.0,
+        &quot;unpainted_target_equivalent_blocked_pixels_per_frame&quot;: 1276.4,
+        &quot;missing_paint_blocked_ratio&quot;: 1.0,
+        &quot;missing_paint_equivalent_blocked_pixels_per_frame&quot;: 879.0666666666667,
+        &quot;pale_soil_blocked_ratio&quot;: 0.34937645374004006,
+        &quot;pale_soil_equivalent_blocked_pixels_per_frame&quot;: 376.27844063865814,
+        &quot;outside_expected_footprint_blocked_ratio&quot;: 0.03378675513611016,
+        &quot;outside_expected_footprint_equivalent_blocked_pixels_per_frame&quot;: 1037.160000410752,
+        &quot;total_nonpaint_blocked_ratio&quot;: 0.0723583639698095,
+        &quot;total_nonpaint_equivalent_blocked_pixels_per_frame&quot;: 2313.560000410752
+      },
+      &quot;alpha_change&quot;: {
+        &quot;count&quot;: 29,
+        &quot;mean&quot;: 0.08699149512567447,
+        &quot;p50&quot;: 0.08739586263613452,
+        &quot;p95&quot;: 0.11088992312202786,
+        &quot;max&quot;: 0.12404100340193884
+      },
+      &quot;composite_change&quot;: {
+        &quot;count&quot;: 29,
+        &quot;mean&quot;: 0.007923890640727434,
+        &quot;p50&quot;: 0.008010902183362176,
+        &quot;p95&quot;: 0.009810886958037144,
+        &quot;max&quot;: 0.010336968486155325
+      },
+      &quot;temporal_missing_output_pairs&quot;: 0,
+      &quot;normal_position_change_px&quot;: {
+        &quot;count&quot;: 87,
+        &quot;mean&quot;: 2.4258636677970853e-05,
+        &quot;p50&quot;: 5.786367962982225e-14,
+        &quot;p95&quot;: 0.00016010231066286007,
+        &quot;max&quot;: 0.00032340353772907887
+      },
+      &quot;angle_change_degrees&quot;: {
+        &quot;count&quot;: 87,
+        &quot;mean&quot;: 1.3766466623298637e-05,
+        &quot;p50&quot;: 9.54166404439055e-15,
+        &quot;p95&quot;: 9.077630780925587e-05,
+        &quot;max&quot;: 0.0001853320985087017
+      },
+      &quot;width_change_px&quot;: {
+        &quot;count&quot;: 87,
+        &quot;mean&quot;: 6.993128936719377e-15,
+        &quot;p50&quot;: 0.0,
+        &quot;p95&quot;: 4.83391104921794e-14,
+        &quot;max&quot;: 1.1390888232654106e-13
+      },
+      &quot;projected_width_difference_px&quot;: {
+        &quot;count&quot;: 90,
+        &quot;mean&quot;: 0.011805667103935151,
+        &quot;p50&quot;: 2.4580337765200966e-13,
+        &quot;p95&quot;: 0.03572217252611709,
+        &quot;max&quot;: 0.03575282312217043
+      },
+      &quot;truth_normal_error_px&quot;: {
+        &quot;count&quot;: 90,
+        &quot;mean&quot;: 0.00015264427271826454,
+        &quot;p50&quot;: 2.765698518630738e-13,
+        &quot;p95&quot;: 0.001015689989317247,
+        &quot;max&quot;: 0.002100919104642218
+      },
+      &quot;truth_angle_error_degrees&quot;: {
+        &quot;count&quot;: 90,
+        &quot;mean&quot;: 8.678998542685829e-05,
+        &quot;p50&quot;: 2.919649805249713e-14,
+        &quot;p95&quot;: 0.0005770261898944654,
+        &quot;max&quot;: 0.0012072125934977055
+      }
+    },
+    &quot;full_parent&quot;: {
+      &quot;live_frames&quot;: 30,
+      &quot;live_process_ms&quot;: {
+        &quot;count&quot;: 30,
+        &quot;mean&quot;: 32.081133332879595,
+        &quot;p50&quot;: 32.07494999514893,
+        &quot;p95&quot;: 32.809140006429516,
+        &quot;max&quot;: 33.22159999515861
+      },
+      &quot;warmup_calls_ms&quot;: {
+        &quot;count&quot;: 18,
+        &quot;mean&quot;: 12.844149999889648,
+        &quot;p50&quot;: 12.231100001372397,
+        &quot;p95&quot;: 15.370694996090604,
+        &quot;max&quot;: 16.228599997702986
+      },
+      &quot;warmup_shared_profile_frames&quot;: 0,
+      &quot;composite_ms&quot;: {
+        &quot;count&quot;: 30,
+        &quot;mean&quot;: 129.52197999499427,
+        &quot;p50&quot;: 128.38819998432882,
+        &quot;p95&quot;: 137.95508500188586,
+        &quot;max&quot;: 144.86129995202646
+      },
+      &quot;compose_alpha_ms&quot;: {
+        &quot;count&quot;: 30,
+        &quot;mean&quot;: 0.40033666882663965,
+        &quot;p50&quot;: 0.3990500117652118,
+        &quot;p95&quot;: 0.44638501713052386,
+        &quot;max&quot;: 0.4659999976865947
+      },
+      &quot;missing_target_count&quot;: 0,
+      &quot;ground_truth_frames&quot;: 30,
+      &quot;ground_truth&quot;: {
+        &quot;paint_ad_mass&quot;: 15373.206755369902,
+        &quot;paint_intrusion_mass&quot;: 0.0,
+        &quot;paint_color_error_mass&quot;: 0.0,
+        &quot;visible_paint_mass&quot;: 18086.125,
+        &quot;unpainted_target_ad_mass&quot;: 32548.200912952423,
+        &quot;unpainted_target_blocked_mass&quot;: 32548.200912952423,
+        &quot;unpainted_target_equivalent_blocked_pixels&quot;: 38292.0,
+        &quot;missing_paint_ad_mass&quot;: 22416.200628757477,
+        &quot;missing_paint_blocked_mass&quot;: 22416.200628757477,
+        &quot;missing_paint_equivalent_blocked_pixels&quot;: 26372.0,
+        &quot;pale_soil_ad_mass&quot;: 27463.50077033043,
+        &quot;pale_soil_blocked_mass&quot;: 9653.29709032178,
+        &quot;pale_soil_equivalent_blocked_pixels&quot;: 11356.819788722818,
+        &quot;outside_expected_footprint_ad_mass&quot;: 782779.5432362513,
+        &quot;outside_expected_footprint_blocked_mass&quot;: 27526.04827210307,
+        &quot;outside_expected_footprint_equivalent_blocked_pixels&quot;: 32383.58529441054,
+        &quot;total_nonpaint_ad_mass&quot;: 815327.7441492038,
+        &quot;total_nonpaint_blocked_mass&quot;: 60074.249185055494,
+        &quot;total_nonpaint_equivalent_blocked_pixels&quot;: 70675.58529441054,
+        &quot;foreground_ad_mass&quot;: 0.0,
+        &quot;foreground_intrusion_mass&quot;: 0.0,
+        &quot;paint_intrusion_ratio&quot;: 0.0,
+        &quot;foreground_intrusion_ratio&quot;: null,
+        &quot;unpainted_target_blocked_ratio&quot;: 1.0,
+        &quot;unpainted_target_equivalent_blocked_pixels_per_frame&quot;: 1276.4,
+        &quot;missing_paint_blocked_ratio&quot;: 1.0,
+        &quot;missing_paint_equivalent_blocked_pixels_per_frame&quot;: 879.0666666666667,
+        &quot;pale_soil_blocked_ratio&quot;: 0.35149550565492726,
+        &quot;pale_soil_equivalent_blocked_pixels_per_frame&quot;: 378.56065962409394,
+        &quot;outside_expected_footprint_blocked_ratio&quot;: 0.035164496198127414,
+        &quot;outside_expected_footprint_equivalent_blocked_pixels_per_frame&quot;: 1079.452843147018,
+        &quot;total_nonpaint_blocked_ratio&quot;: 0.07368110507234499,
+        &quot;total_nonpaint_equivalent_blocked_pixels_per_frame&quot;: 2355.852843147018
+      },
+      &quot;alpha_change&quot;: {
+        &quot;count&quot;: 29,
+        &quot;mean&quot;: 0.08624165364203216,
+        &quot;p50&quot;: 0.08599213273473931,
+        &quot;p95&quot;: 0.11006566370491173,
+        &quot;max&quot;: 0.11841368975059509
+      },
+      &quot;composite_change&quot;: {
+        &quot;count&quot;: 29,
+        &quot;mean&quot;: 0.007945105423118538,
+        &quot;p50&quot;: 0.007967582875488648,
+        &quot;p95&quot;: 0.009860220889244768,
+        &quot;max&quot;: 0.010201750883803156
+      },
+      &quot;temporal_missing_output_pairs&quot;: 0,
+      &quot;normal_position_change_px&quot;: {
+        &quot;count&quot;: 87,
+        &quot;mean&quot;: 0.0028255095342368326,
+        &quot;p50&quot;: 0.002061530062800774,
+        &quot;p95&quot;: 0.009233771358224084,
+        &quot;max&quot;: 0.014085124661342815
+      },
+      &quot;angle_change_degrees&quot;: {
+        &quot;count&quot;: 87,
+        &quot;mean&quot;: 0.0003206744896798868,
+        &quot;p50&quot;: 0.00020525794604581946,
+        &quot;p95&quot;: 0.0010307557491682036,
+        &quot;max&quot;: 0.004247183171326959
+      },
+      &quot;width_change_px&quot;: {
+        &quot;count&quot;: 87,
+        &quot;mean&quot;: 3.0159921252646555e-09,
+        &quot;p50&quot;: 2.2512858244283507e-09,
+        &quot;p95&quot;: 6.907828287161522e-09,
+        &quot;max&quot;: 1.8234511456327596e-08
+      },
+      &quot;projected_width_difference_px&quot;: {
+        &quot;count&quot;: 90,
+        &quot;mean&quot;: 0.0,
+        &quot;p50&quot;: 0.0,
+        &quot;p95&quot;: 0.0,
+        &quot;max&quot;: 0.0
+      },
+      &quot;truth_normal_error_px&quot;: {
+        &quot;count&quot;: 90,
+        &quot;mean&quot;: 0.1266236763495348,
+        &quot;p50&quot;: 0.12833367525119976,
+        &quot;p95&quot;: 0.14120817950637182,
+        &quot;max&quot;: 0.1473374307157851
+      },
+      &quot;truth_angle_error_degrees&quot;: {
+        &quot;count&quot;: 90,
+        &quot;mean&quot;: 0.0007768195075438598,
+        &quot;p50&quot;: 0.0005840785859704285,
+        &quot;p95&quot;: 0.0018388788745599658,
+        &quot;max&quot;: 0.004039577525114068
+      }
+    },
+    &quot;child_only&quot;: {
+      &quot;live_frames&quot;: 30,
+      &quot;live_process_ms&quot;: {
+        &quot;count&quot;: 30,
+        &quot;mean&quot;: 20.132486663836364,
+        &quot;p50&quot;: 20.10754999355413,
+        &quot;p95&quot;: 21.565504986210726,
+        &quot;max&quot;: 22.214299999177456
+      },
+      &quot;warmup_calls_ms&quot;: {
+        &quot;count&quot;: 0,
+        &quot;mean&quot;: null,
+        &quot;p50&quot;: null,
+        &quot;p95&quot;: null,
+        &quot;max&quot;: null
+      },
+      &quot;warmup_shared_profile_frames&quot;: 18,
+      &quot;composite_ms&quot;: {
+        &quot;count&quot;: 30,
+        &quot;mean&quot;: 128.5716366643707,
+        &quot;p50&quot;: 128.6305999965407,
+        &quot;p95&quot;: 130.44189500506036,
+        &quot;max&quot;: 131.9554999936372
+      },
+      &quot;compose_alpha_ms&quot;: {
+        &quot;count&quot;: 30,
+        &quot;mean&quot;: 0.41615333369312185,
+        &quot;p50&quot;: 0.3955999854952097,
+        &quot;p95&quot;: 0.5595449852989982,
+        &quot;max&quot;: 0.6456999690271914
+      },
+      &quot;missing_target_count&quot;: 0,
+      &quot;ground_truth_frames&quot;: 30,
+      &quot;ground_truth&quot;: {
+        &quot;paint_ad_mass&quot;: 15373.206755369902,
+        &quot;paint_intrusion_mass&quot;: 0.0,
+        &quot;paint_color_error_mass&quot;: 0.0,
+        &quot;visible_paint_mass&quot;: 18086.125,
+        &quot;unpainted_target_ad_mass&quot;: 32548.200912952423,
+        &quot;unpainted_target_blocked_mass&quot;: 32548.200912952423,
+        &quot;unpainted_target_equivalent_blocked_pixels&quot;: 38292.0,
+        &quot;missing_paint_ad_mass&quot;: 22416.200628757477,
+        &quot;missing_paint_blocked_mass&quot;: 22416.200628757477,
+        &quot;missing_paint_equivalent_blocked_pixels&quot;: 26372.0,
+        &quot;pale_soil_ad_mass&quot;: 27463.50077033043,
+        &quot;pale_soil_blocked_mass&quot;: 9715.808070868254,
+        &quot;pale_soil_equivalent_blocked_pixels&quot;: 11430.36211338832,
+        &quot;outside_expected_footprint_ad_mass&quot;: 782779.5432362513,
+        &quot;outside_expected_footprint_blocked_mass&quot;: 27497.282040566206,
+        &quot;outside_expected_footprint_equivalent_blocked_pixels&quot;: 32349.742666468836,
+        &quot;total_nonpaint_ad_mass&quot;: 815327.7441492038,
+        &quot;total_nonpaint_blocked_mass&quot;: 60045.48295351863,
+        &quot;total_nonpaint_equivalent_blocked_pixels&quot;: 70641.74266646884,
+        &quot;foreground_ad_mass&quot;: 0.0,
+        &quot;foreground_intrusion_mass&quot;: 0.0,
+        &quot;paint_intrusion_ratio&quot;: 0.0,
+        &quot;foreground_intrusion_ratio&quot;: null,
+        &quot;unpainted_target_blocked_ratio&quot;: 1.0,
+        &quot;unpainted_target_equivalent_blocked_pixels_per_frame&quot;: 1276.4,
+        &quot;missing_paint_blocked_ratio&quot;: 1.0,
+        &quot;missing_paint_equivalent_blocked_pixels_per_frame&quot;: 879.0666666666667,
+        &quot;pale_soil_blocked_ratio&quot;: 0.35377165322508725,
+        &quot;pale_soil_equivalent_blocked_pixels_per_frame&quot;: 381.01207044627733,
+        &quot;outside_expected_footprint_blocked_ratio&quot;: 0.035127747369181346,
+        &quot;outside_expected_footprint_equivalent_blocked_pixels_per_frame&quot;: 1078.324755548961,
+        &quot;total_nonpaint_blocked_ratio&quot;: 0.07364582327095494,
+        &quot;total_nonpaint_equivalent_blocked_pixels_per_frame&quot;: 2354.724755548961
+      },
+      &quot;alpha_change&quot;: {
+        &quot;count&quot;: 29,
+        &quot;mean&quot;: 0.08625950114739829,
+        &quot;p50&quot;: 0.08616871990527994,
+        &quot;p95&quot;: 0.10939072950476646,
+        &quot;max&quot;: 0.1205255397023707
+      },
+      &quot;composite_change&quot;: {
+        &quot;count&quot;: 29,
+        &quot;mean&quot;: 0.007940611096469433,
+        &quot;p50&quot;: 0.008010986412792362,
+        &quot;p95&quot;: 0.009837080179792181,
+        &quot;max&quot;: 0.010278405992396137
+      },
+      &quot;temporal_missing_output_pairs&quot;: 0,
+      &quot;normal_position_change_px&quot;: {
+        &quot;count&quot;: 87,
+        &quot;mean&quot;: 0.001750292693052571,
+        &quot;p50&quot;: 1.1348783429324323e-13,
+        &quot;p95&quot;: 0.005965162840297911,
+        &quot;max&quot;: 0.07163903155005841
+      },
+      &quot;angle_change_degrees&quot;: {
+        &quot;count&quot;: 87,
+        &quot;mean&quot;: 0.0008036519652245609,
+        &quot;p50&quot;: 1.669791207768346e-14,
+        &quot;p95&quot;: 0.0030463224793225467,
+        &quot;max&quot;: 0.03662171625647019
+      },
+      &quot;width_change_px&quot;: {
+        &quot;count&quot;: 87,
+        &quot;mean&quot;: 1.4614483087306706e-08,
+        &quot;p50&quot;: 1.7763568394002505e-13,
+        &quot;p95&quot;: 9.454299119138201e-08,
+        &quot;max&quot;: 1.173698411793822e-07
+      },
+      &quot;projected_width_difference_px&quot;: {
+        &quot;count&quot;: 90,
+        &quot;mean&quot;: 0.0,
+        &quot;p50&quot;: 0.0,
+        &quot;p95&quot;: 0.0,
+        &quot;max&quot;: 0.0
+      },
+      &quot;truth_normal_error_px&quot;: {
+        &quot;count&quot;: 90,
+        &quot;mean&quot;: 0.009153660580051954,
+        &quot;p50&quot;: 2.2731853224199975e-13,
+        &quot;p95&quot;: 0.0569568777306629,
+        &quot;max&quot;: 0.057027180878156884
+      },
+      &quot;truth_angle_error_degrees&quot;: {
+        &quot;count&quot;: 90,
+        &quot;mean&quot;: 0.004408364690059916,
+        &quot;p50&quot;: 5.859178077258573e-14,
+        &quot;p95&quot;: 0.029030688104517432,
+        &quot;max&quot;: 0.029030693436590777
+      }
+    }
+  }
+}</pre></details><video controls preload="metadata" src="../comparison.mp4"></video><section><h2>018 · synthetic_full_line_parent_rescue · live</h2><p>[&#x27;first / periodic / scene-cut live checkpoint&#x27;, &#x27;largest full-parent GT paint intrusion in session&#x27;]</p><img loading="lazy" src="../frames/00018/comparison.jpg"><img loading="lazy" src="../frames/00018/region_0.jpg"><img loading="lazy" src="../frames/00018/region_1.jpg"><img loading="lazy" src="../frames/00018/region_2.jpg"></section><section><h2>033 · synthetic_full_line_parent_rescue · live</h2><p>[&#x27;first / periodic / scene-cut live checkpoint&#x27;]</p><img loading="lazy" src="../frames/00033/comparison.jpg"><img loading="lazy" src="../frames/00033/region_0.jpg"><img loading="lazy" src="../frames/00033/region_1.jpg"><img loading="lazy" src="../frames/00033/region_2.jpg"></section><section><h2>047 · synthetic_full_line_parent_rescue · live</h2><p>[&#x27;last live frame in width session&#x27;]</p><img loading="lazy" src="../frames/00047/comparison.jpg"><img loading="lazy" src="../frames/00047/region_0.jpg"><img loading="lazy" src="../frames/00047/region_1.jpg"><img loading="lazy" src="../frames/00047/region_2.jpg"></section></html>

@@ -1,0 +1,290 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>Full-parent fixed-width comparison</title><style>body{font:16px system-ui;max-width:1450px;margin:25px auto;padding:0 20px;background:#17191d;color:#eee}a{color:#80caff}img,video{max-width:100%;height:auto}section{border-top:1px solid #888;margin-top:25px}pre{white-space:pre-wrap}</style>
+<h1>seven_static · 完整父线与固定线宽对比</h1><p>依次：原图、冻结 protection-alpha-v1、完整父线、仅子线消融。新两法使用同一冻结宽度配置。视频只含直播评分帧；预热单列且不混入耗时/效果统计。</p>
+<p>七张裁图没有父线外部支持或物理宽度真值。TS 使用归一化球场坐标图表；相邻标定 H 仅用于代理对齐，不能充当独立运动真值。合成标签只参与评分。</p>
+<p><a href="../report.json">完整指标与生命周期</a> · <a href="../timings.csv">逐帧独立耗时</a></p>
+<details><summary>Summary</summary><pre>{
+  &quot;frames&quot;: 7,
+  &quot;live_frames&quot;: 7,
+  &quot;warmup_frames&quot;: 0,
+  &quot;failed_frames&quot;: 0,
+  &quot;cached_frames&quot;: 7,
+  &quot;methods&quot;: {
+    &quot;protection_v1&quot;: {
+      &quot;live_frames&quot;: 7,
+      &quot;live_process_ms&quot;: {
+        &quot;count&quot;: 7,
+        &quot;mean&quot;: 14.430228587506074,
+        &quot;p50&quot;: 13.424400007352233,
+        &quot;p95&quot;: 19.63308004196733,
+        &quot;max&quot;: 20.568600040860474
+      },
+      &quot;warmup_calls_ms&quot;: {
+        &quot;count&quot;: 0,
+        &quot;mean&quot;: null,
+        &quot;p50&quot;: null,
+        &quot;p95&quot;: null,
+        &quot;max&quot;: null
+      },
+      &quot;warmup_shared_profile_frames&quot;: 0,
+      &quot;composite_ms&quot;: {
+        &quot;count&quot;: 7,
+        &quot;mean&quot;: 3.1388714227692356,
+        &quot;p50&quot;: 2.6736000436358154,
+        &quot;p95&quot;: 6.042909977259112,
+        &quot;max&quot;: 7.045599981211126
+      },
+      &quot;compose_alpha_ms&quot;: {
+        &quot;count&quot;: 7,
+        &quot;mean&quot;: 0.09315714539427843,
+        &quot;p50&quot;: 0.0754999928176403,
+        &quot;p95&quot;: 0.14740996412001547,
+        &quot;max&quot;: 0.16249995678663254
+      },
+      &quot;missing_target_count&quot;: 0,
+      &quot;ground_truth_frames&quot;: 0,
+      &quot;ground_truth&quot;: null,
+      &quot;alpha_change&quot;: {
+        &quot;count&quot;: 0,
+        &quot;mean&quot;: null,
+        &quot;p50&quot;: null,
+        &quot;p95&quot;: null,
+        &quot;max&quot;: null
+      },
+      &quot;composite_change&quot;: {
+        &quot;count&quot;: 0,
+        &quot;mean&quot;: null,
+        &quot;p50&quot;: null,
+        &quot;p95&quot;: null,
+        &quot;max&quot;: null
+      },
+      &quot;temporal_missing_output_pairs&quot;: 0,
+      &quot;normal_position_change_px&quot;: {
+        &quot;count&quot;: 0,
+        &quot;mean&quot;: null,
+        &quot;p50&quot;: null,
+        &quot;p95&quot;: null,
+        &quot;max&quot;: null
+      },
+      &quot;angle_change_degrees&quot;: {
+        &quot;count&quot;: 0,
+        &quot;mean&quot;: null,
+        &quot;p50&quot;: null,
+        &quot;p95&quot;: null,
+        &quot;max&quot;: null
+      },
+      &quot;width_change_px&quot;: {
+        &quot;count&quot;: 0,
+        &quot;mean&quot;: null,
+        &quot;p50&quot;: null,
+        &quot;p95&quot;: null,
+        &quot;max&quot;: null
+      },
+      &quot;projected_width_difference_px&quot;: {
+        &quot;count&quot;: 7,
+        &quot;mean&quot;: 0.13971597571747182,
+        &quot;p50&quot;: 0.0,
+        &quot;p95&quot;: 0.5666750992357577,
+        &quot;max&quot;: 0.6831788755726675
+      },
+      &quot;truth_normal_error_px&quot;: {
+        &quot;count&quot;: 0,
+        &quot;mean&quot;: null,
+        &quot;p50&quot;: null,
+        &quot;p95&quot;: null,
+        &quot;max&quot;: null
+      },
+      &quot;truth_angle_error_degrees&quot;: {
+        &quot;count&quot;: 0,
+        &quot;mean&quot;: null,
+        &quot;p50&quot;: null,
+        &quot;p95&quot;: null,
+        &quot;max&quot;: null
+      }
+    },
+    &quot;full_parent&quot;: {
+      &quot;live_frames&quot;: 7,
+      &quot;live_process_ms&quot;: {
+        &quot;count&quot;: 7,
+        &quot;mean&quot;: 7.715285722432392,
+        &quot;p50&quot;: 7.683000003453344,
+        &quot;p95&quot;: 10.733350017108021,
+        &quot;max&quot;: 11.72830001451075
+      },
+      &quot;warmup_calls_ms&quot;: {
+        &quot;count&quot;: 0,
+        &quot;mean&quot;: null,
+        &quot;p50&quot;: null,
+        &quot;p95&quot;: null,
+        &quot;max&quot;: null
+      },
+      &quot;warmup_shared_profile_frames&quot;: 0,
+      &quot;composite_ms&quot;: {
+        &quot;count&quot;: 7,
+        &quot;mean&quot;: 3.053857138313885,
+        &quot;p50&quot;: 2.7385999565012753,
+        &quot;p95&quot;: 6.028779986081642,
+        &quot;max&quot;: 7.235199969727546
+      },
+      &quot;compose_alpha_ms&quot;: {
+        &quot;count&quot;: 7,
+        &quot;mean&quot;: 0.08232858298080308,
+        &quot;p50&quot;: 0.05339999916031957,
+        &quot;p95&quot;: 0.16981002409011123,
+        &quot;max&quot;: 0.1792000257410109
+      },
+      &quot;missing_target_count&quot;: 0,
+      &quot;ground_truth_frames&quot;: 0,
+      &quot;ground_truth&quot;: null,
+      &quot;alpha_change&quot;: {
+        &quot;count&quot;: 0,
+        &quot;mean&quot;: null,
+        &quot;p50&quot;: null,
+        &quot;p95&quot;: null,
+        &quot;max&quot;: null
+      },
+      &quot;composite_change&quot;: {
+        &quot;count&quot;: 0,
+        &quot;mean&quot;: null,
+        &quot;p50&quot;: null,
+        &quot;p95&quot;: null,
+        &quot;max&quot;: null
+      },
+      &quot;temporal_missing_output_pairs&quot;: 0,
+      &quot;normal_position_change_px&quot;: {
+        &quot;count&quot;: 0,
+        &quot;mean&quot;: null,
+        &quot;p50&quot;: null,
+        &quot;p95&quot;: null,
+        &quot;max&quot;: null
+      },
+      &quot;angle_change_degrees&quot;: {
+        &quot;count&quot;: 0,
+        &quot;mean&quot;: null,
+        &quot;p50&quot;: null,
+        &quot;p95&quot;: null,
+        &quot;max&quot;: null
+      },
+      &quot;width_change_px&quot;: {
+        &quot;count&quot;: 0,
+        &quot;mean&quot;: null,
+        &quot;p50&quot;: null,
+        &quot;p95&quot;: null,
+        &quot;max&quot;: null
+      },
+      &quot;projected_width_difference_px&quot;: {
+        &quot;count&quot;: 7,
+        &quot;mean&quot;: 0.0,
+        &quot;p50&quot;: 0.0,
+        &quot;p95&quot;: 0.0,
+        &quot;max&quot;: 0.0
+      },
+      &quot;truth_normal_error_px&quot;: {
+        &quot;count&quot;: 0,
+        &quot;mean&quot;: null,
+        &quot;p50&quot;: null,
+        &quot;p95&quot;: null,
+        &quot;max&quot;: null
+      },
+      &quot;truth_angle_error_degrees&quot;: {
+        &quot;count&quot;: 0,
+        &quot;mean&quot;: null,
+        &quot;p50&quot;: null,
+        &quot;p95&quot;: null,
+        &quot;max&quot;: null
+      }
+    },
+    &quot;child_only&quot;: {
+      &quot;live_frames&quot;: 7,
+      &quot;live_process_ms&quot;: {
+        &quot;count&quot;: 7,
+        &quot;mean&quot;: 7.0659000027392596,
+        &quot;p50&quot;: 6.815000029746443,
+        &quot;p95&quot;: 9.85269002849236,
+        &quot;max&quot;: 10.659900028258562
+      },
+      &quot;warmup_calls_ms&quot;: {
+        &quot;count&quot;: 0,
+        &quot;mean&quot;: null,
+        &quot;p50&quot;: null,
+        &quot;p95&quot;: null,
+        &quot;max&quot;: null
+      },
+      &quot;warmup_shared_profile_frames&quot;: 0,
+      &quot;composite_ms&quot;: {
+        &quot;count&quot;: 7,
+        &quot;mean&quot;: 2.9730857349932194,
+        &quot;p50&quot;: 2.5710000190883875,
+        &quot;p95&quot;: 5.834740039426832,
+        &quot;max&quot;: 6.7702000378631055
+      },
+      &quot;compose_alpha_ms&quot;: {
+        &quot;count&quot;: 7,
+        &quot;mean&quot;: 0.07165713967489344,
+        &quot;p50&quot;: 0.043000036384910345,
+        &quot;p95&quot;: 0.1473399868700653,
+        &quot;max&quot;: 0.16029999824240804
+      },
+      &quot;missing_target_count&quot;: 0,
+      &quot;ground_truth_frames&quot;: 0,
+      &quot;ground_truth&quot;: null,
+      &quot;alpha_change&quot;: {
+        &quot;count&quot;: 0,
+        &quot;mean&quot;: null,
+        &quot;p50&quot;: null,
+        &quot;p95&quot;: null,
+        &quot;max&quot;: null
+      },
+      &quot;composite_change&quot;: {
+        &quot;count&quot;: 0,
+        &quot;mean&quot;: null,
+        &quot;p50&quot;: null,
+        &quot;p95&quot;: null,
+        &quot;max&quot;: null
+      },
+      &quot;temporal_missing_output_pairs&quot;: 0,
+      &quot;normal_position_change_px&quot;: {
+        &quot;count&quot;: 0,
+        &quot;mean&quot;: null,
+        &quot;p50&quot;: null,
+        &quot;p95&quot;: null,
+        &quot;max&quot;: null
+      },
+      &quot;angle_change_degrees&quot;: {
+        &quot;count&quot;: 0,
+        &quot;mean&quot;: null,
+        &quot;p50&quot;: null,
+        &quot;p95&quot;: null,
+        &quot;max&quot;: null
+      },
+      &quot;width_change_px&quot;: {
+        &quot;count&quot;: 0,
+        &quot;mean&quot;: null,
+        &quot;p50&quot;: null,
+        &quot;p95&quot;: null,
+        &quot;max&quot;: null
+      },
+      &quot;projected_width_difference_px&quot;: {
+        &quot;count&quot;: 7,
+        &quot;mean&quot;: 0.0,
+        &quot;p50&quot;: 0.0,
+        &quot;p95&quot;: 0.0,
+        &quot;max&quot;: 0.0
+      },
+      &quot;truth_normal_error_px&quot;: {
+        &quot;count&quot;: 0,
+        &quot;mean&quot;: null,
+        &quot;p50&quot;: null,
+        &quot;p95&quot;: null,
+        &quot;max&quot;: null
+      },
+      &quot;truth_angle_error_degrees&quot;: {
+        &quot;count&quot;: 0,
+        &quot;mean&quot;: null,
+        &quot;p50&quot;: null,
+        &quot;p95&quot;: null,
+        &quot;max&quot;: null
+      }
+    }
+  }
+}</pre></details><video controls preload="metadata" src="../comparison.mp4"></video><section><h2>000 · original_roi_18075025-FCB3-4273-A10A-C8C2C97F82F6 · live</h2><p>[&#x27;first / periodic / scene-cut live checkpoint&#x27;, &#x27;last live frame in width session&#x27;]</p><img loading="lazy" src="../frames/00000/comparison.jpg"><img loading="lazy" src="../frames/00000/region_0.jpg"></section><section><h2>001 · original_roi_2222222 · live</h2><p>[&#x27;first / periodic / scene-cut live checkpoint&#x27;, &#x27;last live frame in width session&#x27;]</p><img loading="lazy" src="../frames/00001/comparison.jpg"><img loading="lazy" src="../frames/00001/region_0.jpg"></section><section><h2>002 · original_roi_5D0AE877-161C-4923-F861-24487086A8C4 · live</h2><p>[&#x27;first / periodic / scene-cut live checkpoint&#x27;, &#x27;last live frame in width session&#x27;]</p><img loading="lazy" src="../frames/00002/comparison.jpg"><img loading="lazy" src="../frames/00002/region_0.jpg"></section><section><h2>003 · original_roi_7AD8ACED-464A-42B9-F185-BDEE39EB425B · live</h2><p>[&#x27;first / periodic / scene-cut live checkpoint&#x27;, &#x27;last live frame in width session&#x27;]</p><img loading="lazy" src="../frames/00003/comparison.jpg"><img loading="lazy" src="../frames/00003/region_0.jpg"></section><section><h2>004 · original_roi_8AA7717B-2370-4BE3-AF49-CF7FED42678A · live</h2><p>[&#x27;first / periodic / scene-cut live checkpoint&#x27;, &#x27;last live frame in width session&#x27;]</p><img loading="lazy" src="../frames/00004/comparison.jpg"><img loading="lazy" src="../frames/00004/region_0.jpg"></section><section><h2>005 · original_roi_A5F334C2-9B70-4487-96BF-13C43B3EE6E3 · live</h2><p>[&#x27;first / periodic / scene-cut live checkpoint&#x27;, &#x27;last live frame in width session&#x27;]</p><img loading="lazy" src="../frames/00005/comparison.jpg"><img loading="lazy" src="../frames/00005/region_0.jpg"></section><section><h2>006 · original_roi_A950DEF4-411F-44E6-B338-9D056AEB6F7F · live</h2><p>[&#x27;first / periodic / scene-cut live checkpoint&#x27;, &#x27;last live frame in width session&#x27;]</p><img loading="lazy" src="../frames/00006/comparison.jpg"><img loading="lazy" src="../frames/00006/region_0.jpg"></section></html>

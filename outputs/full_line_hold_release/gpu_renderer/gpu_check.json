@@ -1,0 +1,467 @@
+{
+  "schema": "full-line-protection-real-renderer-check-v1",
+  "passed": true,
+  "purpose": "same original and prepared ad, three saved full-line protection alphas, real CUDA compositor",
+  "methods": [
+    "baseline_protection",
+    "full_parent",
+    "child_only"
+  ],
+  "method_input_keys": {
+    "baseline_protection": "alpha__protection_v1",
+    "full_parent": "alpha__full_parent",
+    "child_only": "alpha__child_only"
+  },
+  "provenance": {
+    "input_npz": "E:\\dev\\virtualAds\\white_line_segmentation\\outputs\\full_line_hold_release\\gpu_renderer\\gpu_input.npz",
+    "input_npz_sha256": "106fe55c2a9a1ae9b966331e004badf0776d9557f38eb211dd03822a74371786",
+    "arrays": {
+      "frame_bgr": {
+        "shape": [
+          1080,
+          1920,
+          3
+        ],
+        "dtype": "uint8",
+        "sha256": "ed26e689311d1528b30b379ff2508f12925276119e2a7ce62d37cf6bf2ed200d"
+      },
+      "ad_bgr": {
+        "shape": [
+          1080,
+          1920,
+          3
+        ],
+        "dtype": "uint8",
+        "sha256": "7e13efc8a31853925e9ce10b65a7fdd84d491ac7969ba5841002d7a7465bef90"
+      },
+      "ad_alpha": {
+        "shape": [
+          1080,
+          1920
+        ],
+        "dtype": "float32",
+        "sha256": "d81fffee9215f16e02f0655892825f8f045f80db974a35f5287933a3ec0444e9"
+      },
+      "foreground_alpha": {
+        "shape": [
+          1080,
+          1920
+        ],
+        "dtype": "float32",
+        "sha256": "788ae0147bdf979a6575938ca2d7d4403788588f7be2010f03776c968fd1ab49"
+      },
+      "alpha__protection_v1": {
+        "shape": [
+          1080,
+          1920
+        ],
+        "dtype": "float32",
+        "sha256": "13ba4e9ad5e1aa7ff8bbdf4e350e1d5663afc59de90075e41583e606979f35f5"
+      },
+      "alpha__full_parent": {
+        "shape": [
+          1080,
+          1920
+        ],
+        "dtype": "float32",
+        "sha256": "a0108e20fee74e25226dc8c8b55822aab20e61dd2966c7bc5fd53e49753595a7"
+      },
+      "alpha__child_only": {
+        "shape": [
+          1080,
+          1920
+        ],
+        "dtype": "float32",
+        "sha256": "8ff3b6a5585897b7052281317ed4c6364c92601adf89ea53f3f8da26d0e5dfc2"
+      }
+    },
+    "source_manifest": {
+      "schema": "full-line-gpu-checkpoint-export-v1",
+      "checkpoint": "E:\\dev\\virtualAds\\white_line_segmentation\\outputs\\full_line_hold_release\\synthetic_projection_jitter\\frames\\00033",
+      "frame_index": 33,
+      "frame_id": 33,
+      "scene_id": "synthetic_full_line_projection_jitter",
+      "phase": "live",
+      "decoded_bgr_sha256": "ed26e689311d1528b30b379ff2508f12925276119e2a7ce62d37cf6bf2ed200d",
+      "method_keys": {
+        "baseline_protection": "alpha__protection_v1",
+        "full_parent": "alpha__full_parent",
+        "child_only": "alpha__child_only"
+      },
+      "source_files": [
+        {
+          "path": "E:\\dev\\virtualAds\\white_line_segmentation\\outputs\\full_line_hold_release\\synthetic_projection_jitter\\frames\\00033\\input.png",
+          "sha256": "3e3f42b46fb1e29f164947982d6df2ba05cd6d05c384990bee764e0f521e1576"
+        },
+        {
+          "path": "E:\\dev\\virtualAds\\white_line_segmentation\\outputs\\full_line_hold_release\\synthetic_projection_jitter\\frames\\00033\\arrays.npz",
+          "sha256": "94a2c44c8ee133d680dfdcf7724fe5238fc392c5578678c38da314d3c313cf6e"
+        },
+        {
+          "path": "E:\\dev\\virtualAds\\white_line_segmentation\\outputs\\full_line_hold_release\\synthetic_projection_jitter\\frames\\00033\\result.json",
+          "sha256": "25f3344af764771427651f09149dca3a8085f5734fa3301bce7858a841c5552c"
+        }
+      ],
+      "exporter": {
+        "path": "E:\\dev\\virtualAds\\white_line_segmentation\\scripts\\check_full_line_renderer.py",
+        "sha256": "619c1a35db37cba78083d51083de997b16a988aecf73ed6a0be9af869eae56ae"
+      }
+    },
+    "verified_source_files": [
+      "E:\\dev\\virtualAds\\white_line_segmentation\\outputs\\full_line_hold_release\\synthetic_projection_jitter\\frames\\00033\\input.png",
+      "E:\\dev\\virtualAds\\white_line_segmentation\\outputs\\full_line_hold_release\\synthetic_projection_jitter\\frames\\00033\\arrays.npz",
+      "E:\\dev\\virtualAds\\white_line_segmentation\\outputs\\full_line_hold_release\\synthetic_projection_jitter\\frames\\00033\\result.json"
+    ],
+    "unavailable_source_files": [],
+    "source_manifest_path": null,
+    "source_manifest_sha256": null
+  },
+  "python": "E:\\dev\\virtualAds\\env\\paste_gpu_performance\\Scripts\\python.exe",
+  "torch": "2.9.1+cu128",
+  "cuda": "12.8",
+  "gpu": "NVIDIA GeForce RTX 4090",
+  "renderer_module": "E:\\dev\\virtualAds\\paste_gpu_performance\\virtualads\\__init__.py",
+  "renderer_version": "2026-10-23-perf4.9-prepare",
+  "renderer_git": {
+    "commit": "eed04b5fd2dcd6e8a86970af5a9e4129d96b5283",
+    "status": ""
+  },
+  "source_sha256": {
+    "E:\\dev\\virtualAds\\white_line_segmentation\\scripts\\check_full_line_renderer.py": "619c1a35db37cba78083d51083de997b16a988aecf73ed6a0be9af869eae56ae",
+    "E:\\dev\\virtualAds\\white_line_segmentation\\scripts\\check_protection_renderer.py": "e0ee9012fbca3f5a7ca70b4e72fc6bc4be9612872ad6341cd25e9287847d035d",
+    "E:\\dev\\virtualAds\\white_line_segmentation\\white_line\\protection_compositing.py": "5d9ff3b3c1ab08747b9c10cf57695a8d68fcfb3f8b1826a32fc9d1b3e0ee209f",
+    "E:\\dev\\virtualAds\\paste_gpu_performance\\virtualads\\__init__.py": "b4a8cd5a3f32aa062aebc5d81e1d3117c720448da9691b9eba0934735d3f350e",
+    "E:\\dev\\virtualAds\\paste_gpu_performance\\virtualads\\dynamic_paste_example.py": "7c7322cbcb02e3e697370b8bbcfb9b6ea1ab25ff21c445a217d2eeea6fc97a18",
+    "E:\\dev\\virtualAds\\paste_gpu_performance\\virtualads\\paste_asset_cache.py": "14746cc056f61111a2e6ba62fc66a611b1ac6623502cdd2aab5a67d83f6c663d",
+    "E:\\dev\\virtualAds\\paste_gpu_performance\\virtualads\\paste_camera_filter.py": "a59a6d91baa2f004c88af3f7b500cc1e19ce6fa1b389c95b2ba83fd2c5850fe9",
+    "E:\\dev\\virtualAds\\paste_gpu_performance\\virtualads\\paste_execution_policy.py": "e7b54e58e88b4f1d0a3471a1d630b4081f16232ad35041f8dfb5eaefed26b4ce",
+    "E:\\dev\\virtualAds\\paste_gpu_performance\\virtualads\\paste_frame_upload.py": "61ba81e15d72842883ab96df58876cad3b208aea8709cd615942adc26f3dfd11",
+    "E:\\dev\\virtualAds\\paste_gpu_performance\\virtualads\\paste_gaussian_kernels.py": "3ae9f5d2ce880af09f1f763152092d78a8728d18feb58299c112c9f47a587fbe",
+    "E:\\dev\\virtualAds\\paste_gpu_performance\\virtualads\\paste_gpu_batch.py": "f00e2f639366b68485bc8b3e39dd7601b1fda30680a42c363b59d05c133cc904",
+    "E:\\dev\\virtualAds\\paste_gpu_performance\\virtualads\\paste_gpu_batch_adapter.py": "20af50cbb922d41a0955e18b3a73ebe333c0e359f38526436b0281d63bde546d",
+    "E:\\dev\\virtualAds\\paste_gpu_performance\\virtualads\\paste_gpu_kernels.py": "fa0f39d7eeaaa9bb087e6651e6cfc0ca122d8820cc35df24823556455c94e83c",
+    "E:\\dev\\virtualAds\\paste_gpu_performance\\virtualads\\paste_mask_kernels.py": "e0f1d9ccda631676ca8ba93343566f3182db4971f7120b850085863927533b6b",
+    "E:\\dev\\virtualAds\\paste_gpu_performance\\virtualads\\paste_render_executor.py": "80fcf9004d097d202ab842442726ff4c6bad4ca3da1e6b9ecb403ba73d220521",
+    "E:\\dev\\virtualAds\\paste_gpu_performance\\virtualads\\paste_renderer.py": "7613057a7a048f66517ef63715b445c4f0bb829074280c1237592cfd47b42d58",
+    "E:\\dev\\virtualAds\\paste_gpu_performance\\virtualads\\paste_route_plan.py": "f5eab3da6cedb748d1a89ed2f819e60c35205d0d97f73c7ee42974d290b055ca",
+    "E:\\dev\\virtualAds\\paste_gpu_performance\\virtualads\\paste_route_preparation.py": "7fb845360f013d60bf8bca742aa5389a6997f60b22af342b896102da6a3bbe6a",
+    "E:\\dev\\virtualAds\\paste_gpu_performance\\virtualads\\paste_shared_kernels.py": "d894830ff42c9697ef4098fc6fd3932de61b74e263ad8d8e75c39907180dbfd0",
+    "E:\\dev\\virtualAds\\paste_gpu_performance\\virtualads\\paste_shared_mask.py": "96d11956a80c3909e19ffc58b4400b2514f32094d43affc03fc3655043572806",
+    "E:\\dev\\virtualAds\\paste_gpu_performance\\virtualads\\paste_shared_params.py": "4b770641a1ec0f932c5c3a9ab2b6387c8c2e4bb7de173844cb488bb50f20ce2a",
+    "E:\\dev\\virtualAds\\paste_gpu_performance\\virtualads\\paste_shared_types.py": "f9b5522fad85fdd3b5f496346f9f3426b48724770ac14d5572d0b49dee186a44",
+    "E:\\dev\\virtualAds\\paste_gpu_performance\\virtualads\\paste_upload_buffer.py": "69d718fb5b3358669ee9db66f311ee2f8ada1c7c0510ba5fb34a1db53d08011f",
+    "E:\\dev\\virtualAds\\paste_gpu_performance\\virtualads\\shared_paste_example.py": "0b66c6accee924c82dc4d39e8ab31d793859777f2967910bc6d31298f3a3688f"
+  },
+  "public_entry": "virtualads.ImageRenderer.render_img",
+  "mask_radius": 0,
+  "owner_callbacks": "synthetic identity blur only; not production camera/motion callbacks",
+  "correctness_render_calls": 6,
+  "rows": [
+    {
+      "case": "baseline_protection",
+      "shape": [
+        1080,
+        1920,
+        3
+      ],
+      "max_final_uint8_difference": 1,
+      "changed_channels_vs_quantized_reference": 895,
+      "gpu_alpha_exact": true,
+      "full_protection_pixels": 2504,
+      "fractional_protection_pixels": 1222,
+      "full_protection_original_pixels_exact": true,
+      "zero_protection_ad_pixels_exact": true,
+      "ad_changes_output": true,
+      "mask_radius": 0,
+      "execution": [
+        {
+          "batch": 1,
+          "chunk_size": 0,
+          "blur_launch_config": null,
+          "reason": "explicit"
+        }
+      ],
+      "method": "baseline_protection",
+      "input_alpha_key": "alpha__protection_v1"
+    },
+    {
+      "case": "full_parent",
+      "shape": [
+        1080,
+        1920,
+        3
+      ],
+      "max_final_uint8_difference": 1,
+      "changed_channels_vs_quantized_reference": 930,
+      "gpu_alpha_exact": true,
+      "full_protection_pixels": 2557,
+      "fractional_protection_pixels": 1219,
+      "full_protection_original_pixels_exact": true,
+      "zero_protection_ad_pixels_exact": true,
+      "ad_changes_output": true,
+      "mask_radius": 0,
+      "execution": [
+        {
+          "batch": 1,
+          "chunk_size": 0,
+          "blur_launch_config": null,
+          "reason": "explicit"
+        }
+      ],
+      "method": "full_parent",
+      "input_alpha_key": "alpha__full_parent"
+    },
+    {
+      "case": "child_only",
+      "shape": [
+        1080,
+        1920,
+        3
+      ],
+      "max_final_uint8_difference": 1,
+      "changed_channels_vs_quantized_reference": 890,
+      "gpu_alpha_exact": true,
+      "full_protection_pixels": 2550,
+      "fractional_protection_pixels": 1222,
+      "full_protection_original_pixels_exact": true,
+      "zero_protection_ad_pixels_exact": true,
+      "ad_changes_output": true,
+      "mask_radius": 0,
+      "execution": [
+        {
+          "batch": 1,
+          "chunk_size": 0,
+          "blur_launch_config": null,
+          "reason": "explicit"
+        }
+      ],
+      "method": "child_only",
+      "input_alpha_key": "alpha__child_only"
+    }
+  ],
+  "compositor_timing": {
+    "scope": "render_with_protection -> ImageRenderer.render_img -> ready independent NumPy uint8",
+    "includes": [
+      "attach/validation/alpha copies",
+      "shared camera/mask/background preparation",
+      "CPU-to-GPU uploads",
+      "GPU advertisement rendering and protection union",
+      "synchronized independent NumPy output"
+    ],
+    "excludes": [
+      "geometry/alpha production",
+      "video decode/encode",
+      "NPZ loading",
+      "prepared ad creation",
+      "input mutation probes"
+    ],
+    "shape": [
+      1080,
+      1920,
+      3
+    ],
+    "batch": 1,
+    "slots": 1,
+    "mask_radius": 0,
+    "protection_layout": "saved full-frame alpha as one bbox, plus optional full-frame foreground; not three local ROI uploads",
+    "ad": "saved prepared ad_bgr/ad_alpha",
+    "owner_callbacks": "synthetic identity blur; production Gaussian/motion callbacks not timed",
+    "method_order": "rotating balanced serial order",
+    "warmup_per_method": 6,
+    "measured_per_method": 30,
+    "mutable_input_probe": true,
+    "inputs_updated": "same original/ad for all methods each round; original and alpha values change every round",
+    "statistics": {
+      "baseline_protection": {
+        "samples": 30,
+        "mean_ms": 12.898559992512068,
+        "p95_ms": 13.840399991022423,
+        "median_ms": 12.82684996840544,
+        "min_ms": 12.224399950355291,
+        "max_ms": 14.313899970147759,
+        "samples_ms": [
+          12.224399950355291,
+          12.88699998985976,
+          13.436999986879528,
+          12.883100018370897,
+          12.839299975894392,
+          12.507399951573461,
+          12.311599974054843,
+          12.51670002238825,
+          12.73290003882721,
+          12.625699979253113,
+          12.49739999184385,
+          12.413799995556474,
+          12.686399975791574,
+          12.648000032640994,
+          12.71380000980571,
+          14.313899970147759,
+          13.354399998206645,
+          13.025099993683398,
+          12.81439996091649,
+          12.782100006006658,
+          13.374000031035393,
+          12.844400014728308,
+          12.84989999840036,
+          13.888999994378537,
+          13.780999986920506,
+          12.971999996807426,
+          13.231899996753782,
+          12.878199981059879,
+          12.555999972391874,
+          12.365999980829656
+        ]
+      },
+      "full_parent": {
+        "samples": 30,
+        "mean_ms": 12.93253333424218,
+        "p95_ms": 13.6960949836066,
+        "median_ms": 12.88420002674684,
+        "min_ms": 12.028000026475638,
+        "max_ms": 14.10200004465878,
+        "samples_ms": [
+          12.537700007669628,
+          13.136499968823045,
+          12.851800012867898,
+          13.536199985537678,
+          13.727999990805984,
+          12.643699999898672,
+          12.749799992889166,
+          12.296600034460425,
+          12.451799993868917,
+          12.743100000079721,
+          12.087100010830909,
+          13.234599959105253,
+          12.923199974466115,
+          12.863600044511259,
+          13.406199985183775,
+          13.139599992427975,
+          13.657099974807352,
+          12.130799994338304,
+          12.810699990950525,
+          12.444899999536574,
+          12.028000026475638,
+          12.833000044338405,
+          13.348800013773143,
+          12.90480000898242,
+          13.280400016810745,
+          14.10200004465878,
+          13.449399964883924,
+          13.137900037690997,
+          13.3907999843359,
+          12.127899972256273
+        ]
+      },
+      "child_only": {
+        "samples": 30,
+        "mean_ms": 12.965006664550552,
+        "p95_ms": 13.819010014412925,
+        "median_ms": 12.970550014870241,
+        "min_ms": 12.213999987579882,
+        "max_ms": 14.006800018250942,
+        "samples_ms": [
+          12.33569998294115,
+          12.914099963381886,
+          13.228000025264919,
+          12.93869997607544,
+          12.651700002606958,
+          12.767400010488927,
+          12.548999977298081,
+          12.213999987579882,
+          12.741999991703779,
+          13.068099971860647,
+          12.666700000409037,
+          13.15820001764223,
+          13.074699963908643,
+          13.778200023807585,
+          12.995900004170835,
+          13.308900000993162,
+          13.090599968563765,
+          12.497099989559501,
+          13.21589999133721,
+          12.352799996733665,
+          13.852400006726384,
+          14.006800018250942,
+          12.250700034201145,
+          13.566799985710531,
+          12.990000017452985,
+          12.951100012287498,
+          13.09429999673739,
+          12.93600001372397,
+          13.22790002450347,
+          12.526499980594963
+        ]
+      }
+    },
+    "output_consumption_checksum": 4158,
+    "limitation": "Compositing-only cost on this fixture; not CPU segmentation + GPU end-to-end latency. Full-frame saved alpha upload differs from production per-region ROI upload. Do not add independently measured process means and call the sum an end-to-end measurement."
+  },
+  "timed_render_calls": 108,
+  "same_original_and_prepared_ad_verified": true,
+  "output_ownership_verified": true,
+  "mask_cache_before_close": {
+    "device": "cuda:0",
+    "shape": [
+      1080,
+      1920
+    ],
+    "workspace_bytes": 24883200,
+    "patch_capacity_bytes": 8294400,
+    "kernel_bytes": 4,
+    "host_kernel_bytes": 4,
+    "builds": 117,
+    "workspace_allocations": 1,
+    "kernel_uploads": 1,
+    "effective_backend": "identity",
+    "patch_upload": {
+      "device": "cuda:0",
+      "dtype": "torch.float32",
+      "shape": [
+        4147200
+      ],
+      "host_bytes": 16588800,
+      "device_bytes": 16588800,
+      "capacity_bytes": 16588800,
+      "max_cached_bytes": 33554432,
+      "temporary_host_bytes": 0,
+      "temporary_device_bytes": 0,
+      "reallocations": 1,
+      "uploads": 114,
+      "oversize_uploads": 0,
+      "context_changes": 1,
+      "copy_event_recorded": true
+    }
+  },
+  "mask_cache_after_close": {
+    "device": null,
+    "shape": null,
+    "workspace_bytes": 0,
+    "patch_capacity_bytes": 0,
+    "kernel_bytes": 0,
+    "host_kernel_bytes": 4,
+    "builds": 0,
+    "workspace_allocations": 0,
+    "kernel_uploads": 0,
+    "effective_backend": null,
+    "patch_upload": {
+      "device": null,
+      "dtype": null,
+      "shape": null,
+      "host_bytes": 0,
+      "device_bytes": 0,
+      "capacity_bytes": 0,
+      "max_cached_bytes": 33554432,
+      "temporary_host_bytes": 0,
+      "temporary_device_bytes": 0,
+      "reallocations": 1,
+      "uploads": 114,
+      "oversize_uploads": 0,
+      "context_changes": 1,
+      "copy_event_recorded": false
+    }
+  },
+  "arrays_file": "gpu_check.npz",
+  "arrays_sha256": "7644c7632b75431a2ac37d0a0f44b7c09a4dac776440f0fe9bc4214b85802cf4",
+  "visualization_format": "NPZ full-frame BGR composites and alpha for all three methods; no cv2 in CUDA path",
+  "limitation": "Only compositor cost, including attach/validation/uploads and ready independent NumPy output. Alpha production, LSD, motion, decoding/encoding and real camera callbacks are excluded. Do not add independently measured CPU and GPU means and call the sum end-to-end latency. Saved full-frame alpha uploads differ from production local ROI uploads. Fractional protection permits <=1/255 difference from the quantized unprotected oracle; alpha union and fully protected/unprotected pixels must match exactly."
+}
