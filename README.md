@@ -27,6 +27,8 @@ Linux/macOS 可用 `python3 -m venv .venv` 创建环境，并将上述 Python �
 
 修改前的 `full-line-lsd-v1.1` 已按原始字节冻结在 `white_line/baselines/full_line_v1/`。本轮还修复了预热宽度被少量范围内样本误导的问题，加入共享预处理、五方法消融和逐帧 CPU 到真实 GPU 局部 ROI 合成测量。接口、实测收益和未通过的条件见[本轮说明](docs/REFINED_LINE.md)。
 
+补充的[公开留出验证](docs/PUBLIC_HOLDOUT_V1.md)保持算法冻结，另测 4 个此前未使用的 TS 片段、120 帧。三个片段可冻结模板坐标宽度，但缺少独立实测漆宽；自适应跟踪在两段改善、两段退化，尚不支持替换默认。新清单、复现下载器及全部数字证据已保留，广播媒体仅作本地缓存。
+
 ```text
 python run_refined_compare.py --output outputs/refined_trial
 ```

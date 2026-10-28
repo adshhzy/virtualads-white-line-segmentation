@@ -1,0 +1,2354 @@
+{
+  "schema_version": "width-warmup-audit-v1",
+  "dataset": "TS-WorldCup-public-holdout-v1",
+  "world_coordinates": "centred normalized pitch chart, numerically 105 x 68; not surveyed metres",
+  "target_ids": [
+    "center_midline",
+    "left_penalty_front",
+    "right_penalty_front"
+  ],
+  "segments_world": [
+    [
+      [
+        0.0,
+        -9.143471830038994,
+        0.0
+      ],
+      [
+        0.0,
+        9.143471830038997,
+        0.0
+      ]
+    ],
+    [
+      [
+        -36.04088652791083,
+        -7.314777464031195,
+        0.0
+      ],
+      [
+        -36.04088652791083,
+        7.314777464031195,
+        0.0
+      ]
+    ],
+    [
+      [
+        36.04088652791083,
+        -7.314777464031195,
+        0.0
+      ],
+      [
+        36.04088652791083,
+        7.314777464031195,
+        0.0
+      ]
+    ]
+  ],
+  "source_template": {
+    "size_yards": [
+      114.83,
+      74.37
+    ],
+    "physical_size_metres": [
+      105.000552,
+      68.003928
+    ],
+    "yard_to_metre": 0.9144,
+    "origin": "top-left corner",
+    "original_homography_direction": "image_pixels_to_yard_template",
+    "template_to_normalized_world": [
+      [
+        0.9143951928938431,
+        0.0,
+        -52.5
+      ],
+      [
+        0.0,
+        0.9143471830038994,
+        -34.0
+      ],
+      [
+        0.0,
+        0.0,
+        1.0
+      ]
+    ],
+    "target_segments_template_yards": [
+      [
+        [
+          57.415,
+          27.185000000000002
+        ],
+        [
+          57.415,
+          47.185
+        ]
+      ],
+      [
+        [
+          18.0,
+          29.185000000000002
+        ],
+        [
+          18.0,
+          45.185
+        ]
+      ],
+      [
+        [
+          96.83,
+          29.185000000000002
+        ],
+        [
+          96.83,
+          45.185
+        ]
+      ]
+    ],
+    "conversion": "world_to_image = inverse(template_to_normalized_world @ original_image_to_template)",
+    "normalization_note": "105 x 68 is an explicit anisotropic coordinate normalization; both H and target endpoints use it. It is not a yard-to-metre conversion.",
+    "target_definition": "circle radius 10 yd; penalty front 18 yd, penalty spot 12 yd; arc intersection +/-sqrt(10^2-(18-12)^2)=8 yd"
+  },
+  "source_url": "https://cgv.cs.nthu.edu.tw/KpSFR_data/TS-WorldCup.zip",
+  "calibration_kind": "published_ground_plane_homography_annotation",
+  "camera_intrinsics_extrinsics_available": false,
+  "pixel_segmentation_ground_truth_available": false,
+  "redistribution": "Original broadcast images are local download cache, not bundled repository assets; consult upstream terms for other uses.",
+  "frames": [
+    {
+      "image_path": "../../outputs/datasets/ts_public_holdout_v1/right/2014_Match_Highlights5_clip_00010-2/IMG_001.jpg",
+      "image_size": [
+        1280,
+        720
+      ],
+      "image_sha256": "44940b1a73198333f9b0ad976eb6a6990be6bb53d141b6ad5b011c3625345009",
+      "world_to_image": [
+        [
+          41.72272924850256,
+          10.065640529908434,
+          -675.6163385747501
+        ],
+        [
+          -2.7814248152497028,
+          3.7098256832640586,
+          511.11724500641844
+        ],
+        [
+          0.0020980560920300035,
+          -0.013028280858570346,
+          1.0
+        ]
+      ],
+      "original_image_to_template": [
+        [
+          0.0709767640460019,
+          0.16982126167981146,
+          103.19349771484633
+        ],
+        [
+          0.028847869633093753,
+          0.37301259568568096,
+          -79.17107873702962
+        ],
+        [
+          0.00015567143620222063,
+          0.003089457327520589,
+          1.0
+        ]
+      ],
+      "original_homography_sha256": "12441f7c02d474a284f1b7049c02dadd843e05642b3242e53c62b998fddabe80",
+      "original_homography_path": "../../outputs/datasets/ts_public_holdout_v1/right/2014_Match_Highlights5_clip_00010-2/IMG_001_homography.npy",
+      "scene_id": "holdout_right_2014_Match_Highlights5_clip_00010-2",
+      "frame_id": 1,
+      "source_frame_id": "1",
+      "timestamp_ms": 0.0,
+      "calibration_source": "published_annotation_not_estimated_by_this_project",
+      "source_url": "https://cgv.cs.nthu.edu.tw/KpSFR_data/TS-WorldCup.zip",
+      "archive_image_member": "TS-WorldCup/Dataset/80_95/right/2014_Match_Highlights5_clip_00010-2/IMG_001.jpg",
+      "archive_homography_member": "TS-WorldCup/Annotations/80_95/right/2014_Match_Highlights5_clip_00010-2/IMG_001_homography.npy",
+      "phase": "warmup",
+      "source_sequence_id": "right/2014_Match_Highlights5_clip_00010-2",
+      "split": "warmup"
+    },
+    {
+      "image_path": "../../outputs/datasets/ts_public_holdout_v1/right/2014_Match_Highlights5_clip_00010-2/IMG_002.jpg",
+      "image_size": [
+        1280,
+        720
+      ],
+      "image_sha256": "8d543930829d6037df0e5de7a35cb54f4faad3c516534c8792c6a79a3ab72e81",
+      "world_to_image": [
+        [
+          43.4985423582331,
+          10.845918163600395,
+          -725.5622841931553
+        ],
+        [
+          -2.6626542972875926,
+          3.914444201642298,
+          518.1677932447272
+        ],
+        [
+          0.0029183457613554866,
+          -0.012986811868469303,
+          1.0
+        ]
+      ],
+      "original_image_to_template": [
+        [
+          0.06512496406815517,
+          0.1641717163631567,
+          103.87314974179635
+        ],
+        [
+          0.027250485246919493,
+          0.3618962303213782,
+          -75.98545617676862
+        ],
+        [
+          0.00011627169898514567,
+          0.002995505346995142,
+          1.0
+        ]
+      ],
+      "original_homography_sha256": "839683260bab4c9c744d4917f948996b409df43d5b196529ee9b1bc6cb8cd7cb",
+      "original_homography_path": "../../outputs/datasets/ts_public_holdout_v1/right/2014_Match_Highlights5_clip_00010-2/IMG_002_homography.npy",
+      "scene_id": "holdout_right_2014_Match_Highlights5_clip_00010-2",
+      "frame_id": 2,
+      "source_frame_id": "2",
+      "timestamp_ms": 40.0,
+      "calibration_source": "published_annotation_not_estimated_by_this_project",
+      "source_url": "https://cgv.cs.nthu.edu.tw/KpSFR_data/TS-WorldCup.zip",
+      "archive_image_member": "TS-WorldCup/Dataset/80_95/right/2014_Match_Highlights5_clip_00010-2/IMG_002.jpg",
+      "archive_homography_member": "TS-WorldCup/Annotations/80_95/right/2014_Match_Highlights5_clip_00010-2/IMG_002_homography.npy",
+      "phase": "warmup",
+      "source_sequence_id": "right/2014_Match_Highlights5_clip_00010-2",
+      "split": "warmup"
+    },
+    {
+      "image_path": "../../outputs/datasets/ts_public_holdout_v1/right/2014_Match_Highlights5_clip_00010-2/IMG_003.jpg",
+      "image_size": [
+        1280,
+        720
+      ],
+      "image_sha256": "227b450b9dd792eda680f433b4305b934a2a030ddc27033e0d66f773e9e5f1b7",
+      "world_to_image": [
+        [
+          43.29653623534993,
+          10.901709341791397,
+          -731.0447857325092
+        ],
+        [
+          -2.6748880698139614,
+          3.8952748835350435,
+          517.3813536419593
+        ],
+        [
+          0.002832132997222668,
+          -0.012970280413648658,
+          1.0
+        ]
+      ],
+      "original_image_to_template": [
+        [
+          0.06550298505825912,
+          0.16410646740967275,
+          104.341175494347
+        ],
+        [
+          0.027338448578665547,
+          0.3621948945898633,
+          -75.85425092294943
+        ],
+        [
+          0.00011961873198951455,
+          0.0029949700892682504,
+          1.0
+        ]
+      ],
+      "original_homography_sha256": "021af1432febd941f6c77c92ad516301835ac3c0925cf03e9c3d3ad6fa4de8b4",
+      "original_homography_path": "../../outputs/datasets/ts_public_holdout_v1/right/2014_Match_Highlights5_clip_00010-2/IMG_003_homography.npy",
+      "scene_id": "holdout_right_2014_Match_Highlights5_clip_00010-2",
+      "frame_id": 3,
+      "source_frame_id": "3",
+      "timestamp_ms": 80.0,
+      "calibration_source": "published_annotation_not_estimated_by_this_project",
+      "source_url": "https://cgv.cs.nthu.edu.tw/KpSFR_data/TS-WorldCup.zip",
+      "archive_image_member": "TS-WorldCup/Dataset/80_95/right/2014_Match_Highlights5_clip_00010-2/IMG_003.jpg",
+      "archive_homography_member": "TS-WorldCup/Annotations/80_95/right/2014_Match_Highlights5_clip_00010-2/IMG_003_homography.npy",
+      "phase": "warmup",
+      "source_sequence_id": "right/2014_Match_Highlights5_clip_00010-2",
+      "split": "warmup"
+    },
+    {
+      "image_path": "../../outputs/datasets/ts_public_holdout_v1/right/2014_Match_Highlights5_clip_00010-2/IMG_004.jpg",
+      "image_size": [
+        1280,
+        720
+      ],
+      "image_sha256": "efced3bb9349ef242d6d7c46a43ec23efdfebd1a29e6ceaad73d98d05310b2f1",
+      "world_to_image": [
+        [
+          46.430117620189435,
+          11.591640637383083,
+          -816.9014328596622
+        ],
+        [
+          -2.543462846329781,
+          4.085149091345322,
+          531.2647077539384
+        ],
+        [
+          0.004202766238671086,
+          -0.013538452542607762,
+          1.0
+        ]
+      ],
+      "original_image_to_template": [
+        [
+          0.06080010408604098,
+          0.17478722875632569,
+          104.79815485176978
+        ],
+        [
+          0.026764793785620623,
+          0.3637582628373579,
+          -75.54236399181404
+        ],
+        [
+          7.878203926760996e-05,
+          0.0030905210978676135,
+          1.0
+        ]
+      ],
+      "original_homography_sha256": "36c95151a4106083f697866284ccf0a7b62ef153afb9348de9a5af0bf4e0c4bf",
+      "original_homography_path": "../../outputs/datasets/ts_public_holdout_v1/right/2014_Match_Highlights5_clip_00010-2/IMG_004_homography.npy",
+      "scene_id": "holdout_right_2014_Match_Highlights5_clip_00010-2",
+      "frame_id": 4,
+      "source_frame_id": "4",
+      "timestamp_ms": 120.0,
+      "calibration_source": "published_annotation_not_estimated_by_this_project",
+      "source_url": "https://cgv.cs.nthu.edu.tw/KpSFR_data/TS-WorldCup.zip",
+      "archive_image_member": "TS-WorldCup/Dataset/80_95/right/2014_Match_Highlights5_clip_00010-2/IMG_004.jpg",
+      "archive_homography_member": "TS-WorldCup/Annotations/80_95/right/2014_Match_Highlights5_clip_00010-2/IMG_004_homography.npy",
+      "phase": "warmup",
+      "source_sequence_id": "right/2014_Match_Highlights5_clip_00010-2",
+      "split": "warmup"
+    },
+    {
+      "image_path": "../../outputs/datasets/ts_public_holdout_v1/right/2014_Match_Highlights5_clip_00010-2/IMG_005.jpg",
+      "image_size": [
+        1280,
+        720
+      ],
+      "image_sha256": "90dfa49042365e552b12bb97d338a214ec7e2e44f0f5b92688b9a7596ccf63aa",
+      "world_to_image": [
+        [
+          46.839703708766315,
+          11.819699533903579,
+          -835.625033033264
+        ],
+        [
+          -2.5113179371169214,
+          4.132534796152863,
+          533.3695823913567
+        ],
+        [
+          0.004433800035338655,
+          -0.01359502105460925,
+          1.0
+        ]
+      ],
+      "original_image_to_template": [
+        [
+          0.059832822299914094,
+          0.17499527795903388,
+          105.21352276196913
+        ],
+        [
+          0.02652262465541634,
+          0.3624066505993824,
+          -74.92299057471028
+        ],
+        [
+          7.085602022835388e-05,
+          0.0030870941963316045,
+          1.0
+        ]
+      ],
+      "original_homography_sha256": "26d191d0f0700cfd8a57afd43bd03b81da967e36c57c8552e0d6bed4d12fa10c",
+      "original_homography_path": "../../outputs/datasets/ts_public_holdout_v1/right/2014_Match_Highlights5_clip_00010-2/IMG_005_homography.npy",
+      "scene_id": "holdout_right_2014_Match_Highlights5_clip_00010-2",
+      "frame_id": 5,
+      "source_frame_id": "5",
+      "timestamp_ms": 160.0,
+      "calibration_source": "published_annotation_not_estimated_by_this_project",
+      "source_url": "https://cgv.cs.nthu.edu.tw/KpSFR_data/TS-WorldCup.zip",
+      "archive_image_member": "TS-WorldCup/Dataset/80_95/right/2014_Match_Highlights5_clip_00010-2/IMG_005.jpg",
+      "archive_homography_member": "TS-WorldCup/Annotations/80_95/right/2014_Match_Highlights5_clip_00010-2/IMG_005_homography.npy",
+      "phase": "warmup",
+      "source_sequence_id": "right/2014_Match_Highlights5_clip_00010-2",
+      "split": "warmup"
+    },
+    {
+      "image_path": "../../outputs/datasets/ts_public_holdout_v1/right/2014_Match_Highlights5_clip_00010-2/IMG_006.jpg",
+      "image_size": [
+        1280,
+        720
+      ],
+      "image_sha256": "b602a49b9e711660fe9dade92e9948085447fa78139daecb1c1c5c5756f0246d",
+      "world_to_image": [
+        [
+          46.8000165438103,
+          11.941389244454564,
+          -844.5760828375825
+        ],
+        [
+          -2.511317937117943,
+          4.132534796151145,
+          533.3695823912914
+        ],
+        [
+          0.004433800035331517,
+          -0.01359502105460832,
+          1.0
+        ]
+      ],
+      "original_image_to_template": [
+        [
+          0.05979489823686243,
+          0.17488436004299024,
+          105.68206199078959
+        ],
+        [
+          0.026505813720357475,
+          0.36217694502727593,
+          -74.63824699472787
+        ],
+        [
+          7.081110929047376e-05,
+          0.003085137491791578,
+          1.0
+        ]
+      ],
+      "original_homography_sha256": "def2d9e5a7abf1830f6771907ecb35b50e29909b4daa7274e2cff2ab965432f0",
+      "original_homography_path": "../../outputs/datasets/ts_public_holdout_v1/right/2014_Match_Highlights5_clip_00010-2/IMG_006_homography.npy",
+      "scene_id": "holdout_right_2014_Match_Highlights5_clip_00010-2",
+      "frame_id": 6,
+      "source_frame_id": "6",
+      "timestamp_ms": 200.0,
+      "calibration_source": "published_annotation_not_estimated_by_this_project",
+      "source_url": "https://cgv.cs.nthu.edu.tw/KpSFR_data/TS-WorldCup.zip",
+      "archive_image_member": "TS-WorldCup/Dataset/80_95/right/2014_Match_Highlights5_clip_00010-2/IMG_006.jpg",
+      "archive_homography_member": "TS-WorldCup/Annotations/80_95/right/2014_Match_Highlights5_clip_00010-2/IMG_006_homography.npy",
+      "phase": "warmup",
+      "source_sequence_id": "right/2014_Match_Highlights5_clip_00010-2",
+      "split": "warmup"
+    },
+    {
+      "image_path": "../../outputs/datasets/ts_public_holdout_v1/right/2014_Match_Highlights5_clip_00010-2/IMG_007.jpg",
+      "image_size": [
+        1280,
+        720
+      ],
+      "image_sha256": "a58914aad3876e8cfec480f4f04fe3f511032c7451453daf25cce7340d1e0397",
+      "world_to_image": [
+        [
+          48.00814457456593,
+          12.591791977830797,
+          -880.8332213807611
+        ],
+        [
+          -2.422581520708927,
+          4.296960418266317,
+          538.5716193164051
+        ],
+        [
+          0.005050303073002276,
+          -0.013481107967702712,
+          1.0
+        ]
+      ],
+      "original_image_to_template": [
+        [
+          0.056034699420192874,
+          0.16903313638168374,
+          106.2157486222447
+        ],
+        [
+          0.02547256408773529,
+          0.35390080564175286,
+          -72.37921808123835
+        ],
+        [
+          4.627711297245639e-05,
+          0.003001748895099911,
+          1.0
+        ]
+      ],
+      "original_homography_sha256": "d96d9879ae8abed8521b2c4dc2aeb14388a8f224cabc261c201981f7ac9eea5d",
+      "original_homography_path": "../../outputs/datasets/ts_public_holdout_v1/right/2014_Match_Highlights5_clip_00010-2/IMG_007_homography.npy",
+      "scene_id": "holdout_right_2014_Match_Highlights5_clip_00010-2",
+      "frame_id": 7,
+      "source_frame_id": "7",
+      "timestamp_ms": 240.0,
+      "calibration_source": "published_annotation_not_estimated_by_this_project",
+      "source_url": "https://cgv.cs.nthu.edu.tw/KpSFR_data/TS-WorldCup.zip",
+      "archive_image_member": "TS-WorldCup/Dataset/80_95/right/2014_Match_Highlights5_clip_00010-2/IMG_007.jpg",
+      "archive_homography_member": "TS-WorldCup/Annotations/80_95/right/2014_Match_Highlights5_clip_00010-2/IMG_007_homography.npy",
+      "phase": "warmup",
+      "source_sequence_id": "right/2014_Match_Highlights5_clip_00010-2",
+      "split": "warmup"
+    },
+    {
+      "image_path": "../../outputs/datasets/ts_public_holdout_v1/right/2014_Match_Highlights5_clip_00010-2/IMG_008.jpg",
+      "image_size": [
+        1280,
+        720
+      ],
+      "image_sha256": "5baf9cee8a5013cf0acfb2541557c5db82a132caa81be1d515353cdab963c156",
+      "world_to_image": [
+        [
+          50.85388860752749,
+          13.194467992542737,
+          -962.2669734996437
+        ],
+        [
+          -2.4107168501693974,
+          4.418915007457337,
+          555.6508556023481
+        ],
+        [
+          0.006321274150491642,
+          -0.014069513085942354,
+          1.0
+        ]
+      ],
+      "original_image_to_template": [
+        [
+          0.05350635562169262,
+          0.18027314289837687,
+          106.79826544562535
+        ],
+        [
+          0.02612015378775815,
+          0.3585475912472245,
+          -73.39575222990793
+        ],
+        [
+          2.3328678243155663e-05,
+          0.0031142720700286226,
+          1.0
+        ]
+      ],
+      "original_homography_sha256": "1ccdc49634b9ffd88e094eefc6ee8df2a38846c250933cc15bdf27710a24fc14",
+      "original_homography_path": "../../outputs/datasets/ts_public_holdout_v1/right/2014_Match_Highlights5_clip_00010-2/IMG_008_homography.npy",
+      "scene_id": "holdout_right_2014_Match_Highlights5_clip_00010-2",
+      "frame_id": 8,
+      "source_frame_id": "8",
+      "timestamp_ms": 280.0,
+      "calibration_source": "published_annotation_not_estimated_by_this_project",
+      "source_url": "https://cgv.cs.nthu.edu.tw/KpSFR_data/TS-WorldCup.zip",
+      "archive_image_member": "TS-WorldCup/Dataset/80_95/right/2014_Match_Highlights5_clip_00010-2/IMG_008.jpg",
+      "archive_homography_member": "TS-WorldCup/Annotations/80_95/right/2014_Match_Highlights5_clip_00010-2/IMG_008_homography.npy",
+      "phase": "warmup",
+      "source_sequence_id": "right/2014_Match_Highlights5_clip_00010-2",
+      "split": "warmup"
+    },
+    {
+      "image_path": "../../outputs/datasets/ts_public_holdout_v1/right/2014_Match_Highlights5_clip_00010-2/IMG_009.jpg",
+      "image_size": [
+        1280,
+        720
+      ],
+      "image_sha256": "c922ef32c71424ecd4b21f4621b5ee77758b46a1be50ec3057a5adc8872b7ccf",
+      "world_to_image": [
+        [
+          50.58192611677953,
+          13.25754892458425,
+          -964.1794235498369
+        ],
+        [
+          -2.416914554971884,
+          4.411000810453464,
+          555.1070462574797
+        ],
+        [
+          0.0062660504726202906,
+          -0.014046292203696142,
+          1.0
+        ]
+      ],
+      "original_image_to_template": [
+        [
+          0.05374429364393799,
+          0.1797882415550405,
+          107.18584376415313
+        ],
+        [
+          0.02618793277706046,
+          0.35835020405623713,
+          -73.1775556107276
+        ],
+        [
+          2.4726258657272955e-05,
+          0.0031100612331139248,
+          1.0
+        ]
+      ],
+      "original_homography_sha256": "a8ea9c5648537dbbbf0dcd66c3d560173e545cc444a25c7947ad47388e6e2fb2",
+      "original_homography_path": "../../outputs/datasets/ts_public_holdout_v1/right/2014_Match_Highlights5_clip_00010-2/IMG_009_homography.npy",
+      "scene_id": "holdout_right_2014_Match_Highlights5_clip_00010-2",
+      "frame_id": 9,
+      "source_frame_id": "9",
+      "timestamp_ms": 320.0,
+      "calibration_source": "published_annotation_not_estimated_by_this_project",
+      "source_url": "https://cgv.cs.nthu.edu.tw/KpSFR_data/TS-WorldCup.zip",
+      "archive_image_member": "TS-WorldCup/Dataset/80_95/right/2014_Match_Highlights5_clip_00010-2/IMG_009.jpg",
+      "archive_homography_member": "TS-WorldCup/Annotations/80_95/right/2014_Match_Highlights5_clip_00010-2/IMG_009_homography.npy",
+      "phase": "warmup",
+      "source_sequence_id": "right/2014_Match_Highlights5_clip_00010-2",
+      "split": "warmup"
+    },
+    {
+      "image_path": "../../outputs/datasets/ts_public_holdout_v1/right/2014_Match_Highlights5_clip_00010-2/IMG_010.jpg",
+      "image_size": [
+        1280,
+        720
+      ],
+      "image_sha256": "ecf050724197952cd42d5761aa2fe2708f9087144a46b32806ef6219277045a6",
+      "world_to_image": [
+        [
+          46.438314392468456,
+          12.505467744402402,
+          -876.4321984411147
+        ],
+        [
+          -2.6439003551069753,
+          4.009423089286658,
+          535.478924801869
+        ],
+        [
+          0.004354329171645887,
+          -0.013553281993417432,
+          1.0
+        ]
+      ],
+      "original_image_to_template": [
+        [
+          0.0610101776527749,
+          0.17594795468003124,
+          108.34354375841183
+        ],
+        [
+          0.027935286656358135,
+          0.36665692053897125,
+          -75.29592941921372
+        ],
+        [
+          8.380770284907291e-05,
+          0.0031189593091635478,
+          1.0
+        ]
+      ],
+      "original_homography_sha256": "3041bd8123cf54e675e3183d47e7f03e1a91b4011d749c3f93a1bd3f1a23beb1",
+      "original_homography_path": "../../outputs/datasets/ts_public_holdout_v1/right/2014_Match_Highlights5_clip_00010-2/IMG_010_homography.npy",
+      "scene_id": "holdout_right_2014_Match_Highlights5_clip_00010-2",
+      "frame_id": 10,
+      "source_frame_id": "10",
+      "timestamp_ms": 360.0,
+      "calibration_source": "published_annotation_not_estimated_by_this_project",
+      "source_url": "https://cgv.cs.nthu.edu.tw/KpSFR_data/TS-WorldCup.zip",
+      "archive_image_member": "TS-WorldCup/Dataset/80_95/right/2014_Match_Highlights5_clip_00010-2/IMG_010.jpg",
+      "archive_homography_member": "TS-WorldCup/Annotations/80_95/right/2014_Match_Highlights5_clip_00010-2/IMG_010_homography.npy",
+      "phase": "warmup",
+      "source_sequence_id": "right/2014_Match_Highlights5_clip_00010-2",
+      "split": "warmup"
+    },
+    {
+      "image_path": "../../outputs/datasets/ts_public_holdout_v1/right/2014_Match_Highlights5_clip_00010-2/IMG_011.jpg",
+      "image_size": [
+        1280,
+        720
+      ],
+      "image_sha256": "3b5ee90d5af1aae186f59af3889c231204556910d058248630343004d0e5f33a",
+      "world_to_image": [
+        [
+          47.66897642617649,
+          12.923264806412122,
+          -917.0238966342827
+        ],
+        [
+          -2.563478970030071,
+          4.127261196796311,
+          541.0598786120794
+        ],
+        [
+          0.004958321765702351,
+          -0.013711076151972444,
+          1.0
+        ]
+      ],
+      "original_image_to_template": [
+        [
+          0.05859702596415287,
+          0.17758853976178815,
+          108.68725080657667
+        ],
+        [
+          0.027335751107334064,
+          0.3645258395579339,
+          -74.34228128109423
+        ],
+        [
+          6.38783358278103e-05,
+          0.0031220605840693687,
+          1.0
+        ]
+      ],
+      "original_homography_sha256": "9322a8904b65074aace02152014bea4a204750f65f3c6b511acbadaf64d52610",
+      "original_homography_path": "../../outputs/datasets/ts_public_holdout_v1/right/2014_Match_Highlights5_clip_00010-2/IMG_011_homography.npy",
+      "scene_id": "holdout_right_2014_Match_Highlights5_clip_00010-2",
+      "frame_id": 11,
+      "source_frame_id": "11",
+      "timestamp_ms": 400.0,
+      "calibration_source": "published_annotation_not_estimated_by_this_project",
+      "source_url": "https://cgv.cs.nthu.edu.tw/KpSFR_data/TS-WorldCup.zip",
+      "archive_image_member": "TS-WorldCup/Dataset/80_95/right/2014_Match_Highlights5_clip_00010-2/IMG_011.jpg",
+      "archive_homography_member": "TS-WorldCup/Annotations/80_95/right/2014_Match_Highlights5_clip_00010-2/IMG_011_homography.npy",
+      "phase": "live",
+      "source_sequence_id": "right/2014_Match_Highlights5_clip_00010-2",
+      "split": "heldout"
+    },
+    {
+      "image_path": "../../outputs/datasets/ts_public_holdout_v1/right/2014_Match_Highlights5_clip_00010-2/IMG_030.jpg",
+      "image_size": [
+        1280,
+        720
+      ],
+      "image_sha256": "edeb8efaef553b6682d8d13c2875bf12a26be24599fbd109bd8c2fad0be59b05",
+      "world_to_image": [
+        [
+          52.0927791918393,
+          18.15818902121555,
+          -1298.537092894574
+        ],
+        [
+          -2.761043843973763,
+          4.650590461076722,
+          580.4310715674115
+        ],
+        [
+          0.007306152845173092,
+          -0.013757182491670038,
+          1.0
+        ]
+      ],
+      "original_image_to_template": [
+        [
+          0.04804635992897393,
+          0.1656715979451447,
+          119.42166496966007
+        ],
+        [
+          0.02669868489115438,
+          0.3383423044690647,
+          -62.49948085042771
+        ],
+        [
+          1.3701403189067285e-05,
+          0.0029046612329694486,
+          1.0
+        ]
+      ],
+      "original_homography_sha256": "6cc207e8549e118fc3ea24924608b6eb72d14cec5aa8e13ca8c7ce0df8110568",
+      "original_homography_path": "../../outputs/datasets/ts_public_holdout_v1/right/2014_Match_Highlights5_clip_00010-2/IMG_030_homography.npy",
+      "scene_id": "holdout_right_2014_Match_Highlights5_clip_00010-2",
+      "frame_id": 30,
+      "source_frame_id": "30",
+      "timestamp_ms": 1160.0,
+      "calibration_source": "published_annotation_not_estimated_by_this_project",
+      "source_url": "https://cgv.cs.nthu.edu.tw/KpSFR_data/TS-WorldCup.zip",
+      "archive_image_member": "TS-WorldCup/Dataset/80_95/right/2014_Match_Highlights5_clip_00010-2/IMG_030.jpg",
+      "archive_homography_member": "TS-WorldCup/Annotations/80_95/right/2014_Match_Highlights5_clip_00010-2/IMG_030_homography.npy",
+      "phase": "live",
+      "source_sequence_id": "right/2014_Match_Highlights5_clip_00010-2",
+      "split": "heldout"
+    }
+  ],
+  "coordinate_units": "normalized_pitch_chart",
+  "sequence_type": "real_contiguous_frames",
+  "fps": 25.0,
+  "replay_fps": 25.0,
+  "timing_source": "25 fps is a replay assumption; original acquisition timestamps/fps were not supplied by the archive",
+  "selection_plan_path": "selection_plan.json",
+  "selection_plan_sha256": "6203cffcd8c4e7f6e047e7abb7fcb21896163a8cfdd2e1c86a4b17ac8c927972",
+  "selection_rule": "Use four year/side strata (2014-left,2014-right,2018-left,2018-right). Exclude all sequences whose 2014 Highlights source group was already used. Within each stratum select the lexicographically first remaining source sequence; filenames identify source groups, not independently verified matches. Take original frames 1-30. Do not change selection after image inspection, projection visibility checks, or segmentation results.",
+  "references": [
+    "https://github.com/ericsujw/KpSFR/blob/main/dataset/DATASET.md",
+    "https://github.com/ericsujw/KpSFR/blob/main/utils.py"
+  ],
+  "source_checked_utc": "2026-10-28T15:55:48.743860+00:00",
+  "warmup_frames_per_scene": 10,
+  "live_frames_per_scene": 20,
+  "surveyed_metric_calibration_available": false,
+  "independent_physical_width_gt_available": false,
+  "pixel_ground_truth_available": false,
+  "source_scene_identity": "dataset sequence IDs; match identity is not inferred from filenames",
+  "center_category_available": false,
+  "parent_segments_world": [
+    [
+      [
+        0.0,
+        -34.0
+      ],
+      [
+        0.0,
+        34.0
+      ]
+    ],
+    [
+      [
+        -36.04088652791083,
+        -20.115638026085787
+      ],
+      [
+        -36.04088652791083,
+        20.11563802608579
+      ]
+    ],
+    [
+      [
+        36.04088652791083,
+        -20.115638026085787
+      ],
+      [
+        36.04088652791083,
+        20.11563802608579
+      ]
+    ]
+  ],
+  "selection_unchanged_after_visibility_review": true,
+  "download": {
+    "transport": "bounded HTTP Range; no whole archive download",
+    "incremental_network_bytes": 25982174,
+    "network_cap_bytes": 83886080,
+    "archive_bytes": 615281886,
+    "archive_etag": "\"24ac74de-5e52b5a5172f8\"",
+    "full_archive_sha256": null,
+    "integrity": "Selected member ZIP CRC plus per-file SHA256; whole archive was not downloaded or hashed"
+  },
+  "selected_members": [
+    {
+      "member": "TS-WorldCup/Dataset/80_95/left/2014_Match_Highlights2_clip_00006-1/IMG_001.jpg",
+      "crc32": "bef97d75",
+      "bytes": 149995,
+      "sha256": "b2a75e7be71e51de048345776761f807a8dcf9d0c769d2bde8a2d10e30109299"
+    },
+    {
+      "member": "TS-WorldCup/Annotations/80_95/left/2014_Match_Highlights2_clip_00006-1/IMG_001_homography.npy",
+      "crc32": "7e377b98",
+      "bytes": 200,
+      "sha256": "c67400ee926d366aa7b8f3a2f8fd078395b3567769d316863bb74acdeeea3526"
+    },
+    {
+      "member": "TS-WorldCup/Dataset/80_95/left/2014_Match_Highlights2_clip_00006-1/IMG_002.jpg",
+      "crc32": "229fe1ff",
+      "bytes": 235991,
+      "sha256": "a5281f60e47b041b77ebd078f85f56b8f9d97c72947368fb60522de712e99c50"
+    },
+    {
+      "member": "TS-WorldCup/Annotations/80_95/left/2014_Match_Highlights2_clip_00006-1/IMG_002_homography.npy",
+      "crc32": "81a12987",
+      "bytes": 200,
+      "sha256": "b5bd58670bef9d1718159e59074cf1ac7fc33aa9d9f01f9a38fb6a480aa513f3"
+    },
+    {
+      "member": "TS-WorldCup/Dataset/80_95/left/2014_Match_Highlights2_clip_00006-1/IMG_003.jpg",
+      "crc32": "33f65f6f",
+      "bytes": 240857,
+      "sha256": "c7782c44df3024e05a339de1cf1feee86146fd8d11e3642ba160857c15c7be9a"
+    },
+    {
+      "member": "TS-WorldCup/Annotations/80_95/left/2014_Match_Highlights2_clip_00006-1/IMG_003_homography.npy",
+      "crc32": "f92f0032",
+      "bytes": 200,
+      "sha256": "3882c695eab7c635338ce34cfc04a53b2ccff3afb071fc05d1821b8848556170"
+    },
+    {
+      "member": "TS-WorldCup/Dataset/80_95/left/2014_Match_Highlights2_clip_00006-1/IMG_004.jpg",
+      "crc32": "38b68843",
+      "bytes": 247679,
+      "sha256": "51bbdf6fb35a43623de4a3ee92fd0c3eded17a57c0bf121ad28baa84264df047"
+    },
+    {
+      "member": "TS-WorldCup/Annotations/80_95/left/2014_Match_Highlights2_clip_00006-1/IMG_004_homography.npy",
+      "crc32": "20845e63",
+      "bytes": 200,
+      "sha256": "8f3006934ea8256184204200212548e8d07dfd08a5bac19800122778028d7e6e"
+    },
+    {
+      "member": "TS-WorldCup/Dataset/80_95/left/2014_Match_Highlights2_clip_00006-1/IMG_005.jpg",
+      "crc32": "e62fb1b6",
+      "bytes": 239950,
+      "sha256": "4271e4621e99636405f4964a3bee8930360a61d4351b8781c83103fa8f433f4f"
+    },
+    {
+      "member": "TS-WorldCup/Annotations/80_95/left/2014_Match_Highlights2_clip_00006-1/IMG_005_homography.npy",
+      "crc32": "87e6a330",
+      "bytes": 200,
+      "sha256": "2ffa84089e17c490d2853535d21cd9428a3d31c20d68d7502d1a790b7e0b3e32"
+    },
+    {
+      "member": "TS-WorldCup/Dataset/80_95/left/2014_Match_Highlights2_clip_00006-1/IMG_006.jpg",
+      "crc32": "53babf0b",
+      "bytes": 240741,
+      "sha256": "ca9a479da7313342a143a5e60c1cecf30c37b23dfa21010e2d2b54f7f452fb86"
+    },
+    {
+      "member": "TS-WorldCup/Annotations/80_95/left/2014_Match_Highlights2_clip_00006-1/IMG_006_homography.npy",
+      "crc32": "66e1fbdd",
+      "bytes": 200,
+      "sha256": "34f78393ab695aa1d5df9394998c1eb6e642e962cef443aec5e32a75890bd1d4"
+    },
+    {
+      "member": "TS-WorldCup/Dataset/80_95/left/2014_Match_Highlights2_clip_00006-1/IMG_007.jpg",
+      "crc32": "198dcf4e",
+      "bytes": 247715,
+      "sha256": "2d9ab75082fb10173886f95049bab1bb65769e41c9b663b048ed1bddcabc14c0"
+    },
+    {
+      "member": "TS-WorldCup/Annotations/80_95/left/2014_Match_Highlights2_clip_00006-1/IMG_007_homography.npy",
+      "crc32": "fa8927c1",
+      "bytes": 200,
+      "sha256": "73acb7dc6655621623747ce756633daec71449759aa5463c45ad46b1fc55c965"
+    },
+    {
+      "member": "TS-WorldCup/Dataset/80_95/left/2014_Match_Highlights2_clip_00006-1/IMG_008.jpg",
+      "crc32": "10349348",
+      "bytes": 239318,
+      "sha256": "555255580012d719b0fa36e62bc70a7dfc1927d44ce4f450edda28c49d34c18d"
+    },
+    {
+      "member": "TS-WorldCup/Annotations/80_95/left/2014_Match_Highlights2_clip_00006-1/IMG_008_homography.npy",
+      "crc32": "09327842",
+      "bytes": 200,
+      "sha256": "cc0532bcab2b1af641db209bf265874a13932980751f974e9e8b1b320c36ac11"
+    },
+    {
+      "member": "TS-WorldCup/Dataset/80_95/left/2014_Match_Highlights2_clip_00006-1/IMG_009.jpg",
+      "crc32": "919c48cd",
+      "bytes": 240141,
+      "sha256": "3a97c723c4151916a8d648eb63d9468912015f0a869e61d68a27b35573ca0a8f"
+    },
+    {
+      "member": "TS-WorldCup/Annotations/80_95/left/2014_Match_Highlights2_clip_00006-1/IMG_009_homography.npy",
+      "crc32": "26ced3f6",
+      "bytes": 200,
+      "sha256": "0f9f8914f72ed69a69b46522eb6576f5d245c05c54ac48361434274a4de40f4a"
+    },
+    {
+      "member": "TS-WorldCup/Dataset/80_95/left/2014_Match_Highlights2_clip_00006-1/IMG_010.jpg",
+      "crc32": "990bb167",
+      "bytes": 247100,
+      "sha256": "220c647e4c0ffa4a0df3a06ee2b008955e8dc262060415beeac35da3591d686e"
+    },
+    {
+      "member": "TS-WorldCup/Annotations/80_95/left/2014_Match_Highlights2_clip_00006-1/IMG_010_homography.npy",
+      "crc32": "78d8b83b",
+      "bytes": 200,
+      "sha256": "a421d91ab5fec611f36371689c952eb9481098a78a8dcab2a9aba0c51b579945"
+    },
+    {
+      "member": "TS-WorldCup/Dataset/80_95/left/2014_Match_Highlights2_clip_00006-1/IMG_011.jpg",
+      "crc32": "f9dcb9ba",
+      "bytes": 238677,
+      "sha256": "e04173cf9fbf362498853d1d1ce06d301a6d4978a88b72e5ecb9ec604c5c780b"
+    },
+    {
+      "member": "TS-WorldCup/Annotations/80_95/left/2014_Match_Highlights2_clip_00006-1/IMG_011_homography.npy",
+      "crc32": "c519545d",
+      "bytes": 200,
+      "sha256": "ddbf58d95fa7bf498228dc96118872f05a8fbd4dd5aa6916f0c3670e50557723"
+    },
+    {
+      "member": "TS-WorldCup/Dataset/80_95/left/2014_Match_Highlights2_clip_00006-1/IMG_012.jpg",
+      "crc32": "69f0180c",
+      "bytes": 242035,
+      "sha256": "9e96b88ab4cc62fcde1c3157eea1faf7341bfea913f4014fe4c91a9e3c0c4955"
+    },
+    {
+      "member": "TS-WorldCup/Annotations/80_95/left/2014_Match_Highlights2_clip_00006-1/IMG_012_homography.npy",
+      "crc32": "0115067b",
+      "bytes": 200,
+      "sha256": "be8450eec941909f108b672dfa2ae89c996b0d93d05eca28f1581df05faa5948"
+    },
+    {
+      "member": "TS-WorldCup/Dataset/80_95/left/2014_Match_Highlights2_clip_00006-1/IMG_013.jpg",
+      "crc32": "49be3fe4",
+      "bytes": 243264,
+      "sha256": "568da4d1dfe452f0debcf87c408e5b840d8a2b4784297b3962ae6033bba7d785"
+    },
+    {
+      "member": "TS-WorldCup/Annotations/80_95/left/2014_Match_Highlights2_clip_00006-1/IMG_013_homography.npy",
+      "crc32": "1b49ab05",
+      "bytes": 200,
+      "sha256": "39a70cb181d8eb92c9533a366eb1d57daf4399b092597f18d59261001b01268c"
+    },
+    {
+      "member": "TS-WorldCup/Dataset/80_95/left/2014_Match_Highlights2_clip_00006-1/IMG_014.jpg",
+      "crc32": "b0e22070",
+      "bytes": 238547,
+      "sha256": "89c4feac387beb79881ee1414d70ea6a56a9052233f982162bc30f984f41cc16"
+    },
+    {
+      "member": "TS-WorldCup/Annotations/80_95/left/2014_Match_Highlights2_clip_00006-1/IMG_014_homography.npy",
+      "crc32": "74e32426",
+      "bytes": 200,
+      "sha256": "9d6b04a5a0c66f43727979a454c8bbd06badab54b4c65ae0335f60473d8081ad"
+    },
+    {
+      "member": "TS-WorldCup/Dataset/80_95/left/2014_Match_Highlights2_clip_00006-1/IMG_015.jpg",
+      "crc32": "ccba2199",
+      "bytes": 240389,
+      "sha256": "8caf911a90bb6b4bfbfc54221041572578a8510a65f1feaf066d7d19518b39ed"
+    },
+    {
+      "member": "TS-WorldCup/Annotations/80_95/left/2014_Match_Highlights2_clip_00006-1/IMG_015_homography.npy",
+      "crc32": "2a16e479",
+      "bytes": 200,
+      "sha256": "83a7acf888fdb704cdd8be8f2f7c08dbf6c8c87099463932428ab0b75192b8ad"
+    },
+    {
+      "member": "TS-WorldCup/Dataset/80_95/left/2014_Match_Highlights2_clip_00006-1/IMG_016.jpg",
+      "crc32": "9b887613",
+      "bytes": 246246,
+      "sha256": "b38d31019a113fa8dd2a95ded33030a2a6a48b45a882e0cc2ec7d90b17e6ed01"
+    },
+    {
+      "member": "TS-WorldCup/Annotations/80_95/left/2014_Match_Highlights2_clip_00006-1/IMG_016_homography.npy",
+      "crc32": "44c3429b",
+      "bytes": 200,
+      "sha256": "4154f6ca0198ff4c9963f110a3e9ec06f0aa7405dc5c864469d52617663716a1"
+    },
+    {
+      "member": "TS-WorldCup/Dataset/80_95/left/2014_Match_Highlights2_clip_00006-1/IMG_017.jpg",
+      "crc32": "74b8f162",
+      "bytes": 239696,
+      "sha256": "33ee597e09ea86732d60e293975bf1ecb82a947fc8c17fdb89597ac7713de381"
+    },
+    {
+      "member": "TS-WorldCup/Annotations/80_95/left/2014_Match_Highlights2_clip_00006-1/IMG_017_homography.npy",
+      "crc32": "c1fdaa00",
+      "bytes": 200,
+      "sha256": "34e08a7b7f3b800cb87b90a94a4fd4809cdab848c293c2c254f2f3b3768cbe6b"
+    },
+    {
+      "member": "TS-WorldCup/Dataset/80_95/left/2014_Match_Highlights2_clip_00006-1/IMG_018.jpg",
+      "crc32": "c29afae6",
+      "bytes": 241564,
+      "sha256": "be8e0fbca8d2df71fbc322407790188df3aabb60e9ddfbb089be955d2a2a657c"
+    },
+    {
+      "member": "TS-WorldCup/Annotations/80_95/left/2014_Match_Highlights2_clip_00006-1/IMG_018_homography.npy",
+      "crc32": "5b72081e",
+      "bytes": 200,
+      "sha256": "12d3c208c2af845ebbb2ee346b798b85a0b3fd3f26bf72102a9589148c331bd5"
+    },
+    {
+      "member": "TS-WorldCup/Dataset/80_95/left/2014_Match_Highlights2_clip_00006-1/IMG_019.jpg",
+      "crc32": "089e940b",
+      "bytes": 246462,
+      "sha256": "51b5e0f7ae65a63b47e7d7730f77bb5cbd2df3f6b92a708a4064b409a15399f3"
+    },
+    {
+      "member": "TS-WorldCup/Annotations/80_95/left/2014_Match_Highlights2_clip_00006-1/IMG_019_homography.npy",
+      "crc32": "dc683e12",
+      "bytes": 200,
+      "sha256": "600990b80baec1c59d3223cddd3ad3f9d11911f99ec7bee16939af079c93d0b2"
+    },
+    {
+      "member": "TS-WorldCup/Dataset/80_95/left/2014_Match_Highlights2_clip_00006-1/IMG_020.jpg",
+      "crc32": "048e659f",
+      "bytes": 239821,
+      "sha256": "814ec95b0264d8fd980e0d4a703c025283076e83e8e9fd1062b804f87336bde8"
+    },
+    {
+      "member": "TS-WorldCup/Annotations/80_95/left/2014_Match_Highlights2_clip_00006-1/IMG_020_homography.npy",
+      "crc32": "18cf521f",
+      "bytes": 200,
+      "sha256": "f180ee067fa8a11cfdcb76b67d336ef920af97de1d9ed43bbfed4580f314b36b"
+    },
+    {
+      "member": "TS-WorldCup/Dataset/80_95/left/2014_Match_Highlights2_clip_00006-1/IMG_021.jpg",
+      "crc32": "65a875f0",
+      "bytes": 241772,
+      "sha256": "205b1cd630457bf4050e43b18daa771c527598b05977d2d6d1a2aa05a81d1311"
+    },
+    {
+      "member": "TS-WorldCup/Annotations/80_95/left/2014_Match_Highlights2_clip_00006-1/IMG_021_homography.npy",
+      "crc32": "c823c580",
+      "bytes": 200,
+      "sha256": "ac2d64389edbed1514d5e87491eacc50a120df65aa2a78298b9bc9fb730e1d1f"
+    },
+    {
+      "member": "TS-WorldCup/Dataset/80_95/left/2014_Match_Highlights2_clip_00006-1/IMG_022.jpg",
+      "crc32": "9a7803d7",
+      "bytes": 246503,
+      "sha256": "8dd622b115c5f4e69ce75a221ead118fc44dfd6e9e3975c77078b85b0ceb62a1"
+    },
+    {
+      "member": "TS-WorldCup/Annotations/80_95/left/2014_Match_Highlights2_clip_00006-1/IMG_022_homography.npy",
+      "crc32": "3ccee8a9",
+      "bytes": 200,
+      "sha256": "d46bba2dabb81478fcbae6d00f812dcef44e481f37cbf75a3d430e44bc6493f2"
+    },
+    {
+      "member": "TS-WorldCup/Dataset/80_95/left/2014_Match_Highlights2_clip_00006-1/IMG_023.jpg",
+      "crc32": "afbeb1ef",
+      "bytes": 239088,
+      "sha256": "be31877484ce869585a7f53e0391b54d0708c46bd3a34dfd46c8c095b45c65ae"
+    },
+    {
+      "member": "TS-WorldCup/Annotations/80_95/left/2014_Match_Highlights2_clip_00006-1/IMG_023_homography.npy",
+      "crc32": "c83cc405",
+      "bytes": 200,
+      "sha256": "50e23c88c470b8417df5dbfb57d6d466163bec806b987bc7f9bf39a1706b37c2"
+    },
+    {
+      "member": "TS-WorldCup/Dataset/80_95/left/2014_Match_Highlights2_clip_00006-1/IMG_024.jpg",
+      "crc32": "262e33a4",
+      "bytes": 240546,
+      "sha256": "7ca1f148e3ef5899175260c130e9186a4cd2ff07f523c55815a7b14410975335"
+    },
+    {
+      "member": "TS-WorldCup/Annotations/80_95/left/2014_Match_Highlights2_clip_00006-1/IMG_024_homography.npy",
+      "crc32": "38934993",
+      "bytes": 200,
+      "sha256": "232175d8864cff181c2c5903f1ba16367076a759b431aeb18c9d136fec8a443b"
+    },
+    {
+      "member": "TS-WorldCup/Dataset/80_95/left/2014_Match_Highlights2_clip_00006-1/IMG_025.jpg",
+      "crc32": "573b9730",
+      "bytes": 240861,
+      "sha256": "5b006b15d47956a1da22f60432b7342ab42a3483f0bde92319c1c6a179836e24"
+    },
+    {
+      "member": "TS-WorldCup/Annotations/80_95/left/2014_Match_Highlights2_clip_00006-1/IMG_025_homography.npy",
+      "crc32": "c4190759",
+      "bytes": 200,
+      "sha256": "4c85bd69e7b24ecd55e575e2499c73a44bf08166a2b0baf19a021ce4fe37bf09"
+    },
+    {
+      "member": "TS-WorldCup/Dataset/80_95/left/2014_Match_Highlights2_clip_00006-1/IMG_026.jpg",
+      "crc32": "3914fe66",
+      "bytes": 237887,
+      "sha256": "cd974ddb5c8192e7efa8fd837057b84931ecc645eb5105eb9286a4fe0911b2de"
+    },
+    {
+      "member": "TS-WorldCup/Annotations/80_95/left/2014_Match_Highlights2_clip_00006-1/IMG_026_homography.npy",
+      "crc32": "14d4eea1",
+      "bytes": 200,
+      "sha256": "6e8084c7364c7fa00cefb13b419ab815219f775c5e67dfc15d32c2ab98c6787a"
+    },
+    {
+      "member": "TS-WorldCup/Dataset/80_95/left/2014_Match_Highlights2_clip_00006-1/IMG_027.jpg",
+      "crc32": "ee408ffa",
+      "bytes": 239311,
+      "sha256": "bd6e1a5844364bfd646dd2435bcb834feaa2bf08c49c8c0d85429719f4bf1df5"
+    },
+    {
+      "member": "TS-WorldCup/Annotations/80_95/left/2014_Match_Highlights2_clip_00006-1/IMG_027_homography.npy",
+      "crc32": "d1d82700",
+      "bytes": 200,
+      "sha256": "74996aed94c37104da64d282a0207043f75914f581ac557f1b827757dbfeeec1"
+    },
+    {
+      "member": "TS-WorldCup/Dataset/80_95/left/2014_Match_Highlights2_clip_00006-1/IMG_028.jpg",
+      "crc32": "caa31497",
+      "bytes": 244264,
+      "sha256": "0934c6b360f4f9c2b99839c747ce805eb8198a25fb22fccca95d006c525599d1"
+    },
+    {
+      "member": "TS-WorldCup/Annotations/80_95/left/2014_Match_Highlights2_clip_00006-1/IMG_028_homography.npy",
+      "crc32": "4f484490",
+      "bytes": 200,
+      "sha256": "59d09a18d485e5d2bccf11a9129d7525556ffe82dc076f3851869bb36cf89b54"
+    },
+    {
+      "member": "TS-WorldCup/Dataset/80_95/left/2014_Match_Highlights2_clip_00006-1/IMG_029.jpg",
+      "crc32": "992abd3a",
+      "bytes": 242230,
+      "sha256": "75d2bad66d8c472ee874cea20fccb2cbb895babc4fa6ef329c41ae788e8f7a15"
+    },
+    {
+      "member": "TS-WorldCup/Annotations/80_95/left/2014_Match_Highlights2_clip_00006-1/IMG_029_homography.npy",
+      "crc32": "09a89df5",
+      "bytes": 200,
+      "sha256": "f502634c9d4edb1a06d8e232dabcf4cb49a2705f640726f0bd0ff733adff0649"
+    },
+    {
+      "member": "TS-WorldCup/Dataset/80_95/left/2014_Match_Highlights2_clip_00006-1/IMG_030.jpg",
+      "crc32": "42853370",
+      "bytes": 238691,
+      "sha256": "fed5f34ef1573fb24607065f8f39a79c0c4af6576f35c7b5ee1b508afcc5734d"
+    },
+    {
+      "member": "TS-WorldCup/Annotations/80_95/left/2014_Match_Highlights2_clip_00006-1/IMG_030_homography.npy",
+      "crc32": "0d0a828d",
+      "bytes": 200,
+      "sha256": "26de7808fd8651525fcd2a096023af608d83edef7646cf3f1ba00162fe4a506f"
+    },
+    {
+      "member": "TS-WorldCup/Dataset/80_95/right/2014_Match_Highlights5_clip_00010-2/IMG_001.jpg",
+      "crc32": "a6d9b621",
+      "bytes": 86248,
+      "sha256": "44940b1a73198333f9b0ad976eb6a6990be6bb53d141b6ad5b011c3625345009"
+    },
+    {
+      "member": "TS-WorldCup/Annotations/80_95/right/2014_Match_Highlights5_clip_00010-2/IMG_001_homography.npy",
+      "crc32": "ed952af5",
+      "bytes": 200,
+      "sha256": "12441f7c02d474a284f1b7049c02dadd843e05642b3242e53c62b998fddabe80"
+    },
+    {
+      "member": "TS-WorldCup/Dataset/80_95/right/2014_Match_Highlights5_clip_00010-2/IMG_002.jpg",
+      "crc32": "b7d359ea",
+      "bytes": 86304,
+      "sha256": "8d543930829d6037df0e5de7a35cb54f4faad3c516534c8792c6a79a3ab72e81"
+    },
+    {
+      "member": "TS-WorldCup/Annotations/80_95/right/2014_Match_Highlights5_clip_00010-2/IMG_002_homography.npy",
+      "crc32": "6540bb75",
+      "bytes": 200,
+      "sha256": "839683260bab4c9c744d4917f948996b409df43d5b196529ee9b1bc6cb8cd7cb"
+    },
+    {
+      "member": "TS-WorldCup/Dataset/80_95/right/2014_Match_Highlights5_clip_00010-2/IMG_003.jpg",
+      "crc32": "a8b3493c",
+      "bytes": 86171,
+      "sha256": "227b450b9dd792eda680f433b4305b934a2a030ddc27033e0d66f773e9e5f1b7"
+    },
+    {
+      "member": "TS-WorldCup/Annotations/80_95/right/2014_Match_Highlights5_clip_00010-2/IMG_003_homography.npy",
+      "crc32": "cdf4a4c9",
+      "bytes": 200,
+      "sha256": "021af1432febd941f6c77c92ad516301835ac3c0925cf03e9c3d3ad6fa4de8b4"
+    },
+    {
+      "member": "TS-WorldCup/Dataset/80_95/right/2014_Match_Highlights5_clip_00010-2/IMG_004.jpg",
+      "crc32": "bc56d818",
+      "bytes": 86861,
+      "sha256": "efced3bb9349ef242d6d7c46a43ec23efdfebd1a29e6ceaad73d98d05310b2f1"
+    },
+    {
+      "member": "TS-WorldCup/Annotations/80_95/right/2014_Match_Highlights5_clip_00010-2/IMG_004_homography.npy",
+      "crc32": "eda3aeed",
+      "bytes": 200,
+      "sha256": "36c95151a4106083f697866284ccf0a7b62ef153afb9348de9a5af0bf4e0c4bf"
+    },
+    {
+      "member": "TS-WorldCup/Dataset/80_95/right/2014_Match_Highlights5_clip_00010-2/IMG_005.jpg",
+      "crc32": "182203e7",
+      "bytes": 87320,
+      "sha256": "90dfa49042365e552b12bb97d338a214ec7e2e44f0f5b92688b9a7596ccf63aa"
+    },
+    {
+      "member": "TS-WorldCup/Annotations/80_95/right/2014_Match_Highlights5_clip_00010-2/IMG_005_homography.npy",
+      "crc32": "40615990",
+      "bytes": 200,
+      "sha256": "26d191d0f0700cfd8a57afd43bd03b81da967e36c57c8552e0d6bed4d12fa10c"
+    },
+    {
+      "member": "TS-WorldCup/Dataset/80_95/right/2014_Match_Highlights5_clip_00010-2/IMG_006.jpg",
+      "crc32": "d6f39287",
+      "bytes": 73026,
+      "sha256": "b602a49b9e711660fe9dade92e9948085447fa78139daecb1c1c5c5756f0246d"
+    },
+    {
+      "member": "TS-WorldCup/Annotations/80_95/right/2014_Match_Highlights5_clip_00010-2/IMG_006_homography.npy",
+      "crc32": "f0a4da0e",
+      "bytes": 200,
+      "sha256": "def2d9e5a7abf1830f6771907ecb35b50e29909b4daa7274e2cff2ab965432f0"
+    },
+    {
+      "member": "TS-WorldCup/Dataset/80_95/right/2014_Match_Highlights5_clip_00010-2/IMG_007.jpg",
+      "crc32": "59fed115",
+      "bytes": 88180,
+      "sha256": "a58914aad3876e8cfec480f4f04fe3f511032c7451453daf25cce7340d1e0397"
+    },
+    {
+      "member": "TS-WorldCup/Annotations/80_95/right/2014_Match_Highlights5_clip_00010-2/IMG_007_homography.npy",
+      "crc32": "4d7ce23e",
+      "bytes": 200,
+      "sha256": "d96d9879ae8abed8521b2c4dc2aeb14388a8f224cabc261c201981f7ac9eea5d"
+    },
+    {
+      "member": "TS-WorldCup/Dataset/80_95/right/2014_Match_Highlights5_clip_00010-2/IMG_008.jpg",
+      "crc32": "bae81762",
+      "bytes": 87338,
+      "sha256": "5baf9cee8a5013cf0acfb2541557c5db82a132caa81be1d515353cdab963c156"
+    },
+    {
+      "member": "TS-WorldCup/Annotations/80_95/right/2014_Match_Highlights5_clip_00010-2/IMG_008_homography.npy",
+      "crc32": "f9486571",
+      "bytes": 200,
+      "sha256": "1ccdc49634b9ffd88e094eefc6ee8df2a38846c250933cc15bdf27710a24fc14"
+    },
+    {
+      "member": "TS-WorldCup/Dataset/80_95/right/2014_Match_Highlights5_clip_00010-2/IMG_009.jpg",
+      "crc32": "5ab58daa",
+      "bytes": 87570,
+      "sha256": "c922ef32c71424ecd4b21f4621b5ee77758b46a1be50ec3057a5adc8872b7ccf"
+    },
+    {
+      "member": "TS-WorldCup/Annotations/80_95/right/2014_Match_Highlights5_clip_00010-2/IMG_009_homography.npy",
+      "crc32": "84f0ae37",
+      "bytes": 200,
+      "sha256": "a8ea9c5648537dbbbf0dcd66c3d560173e545cc444a25c7947ad47388e6e2fb2"
+    },
+    {
+      "member": "TS-WorldCup/Dataset/80_95/right/2014_Match_Highlights5_clip_00010-2/IMG_010.jpg",
+      "crc32": "44acc905",
+      "bytes": 87796,
+      "sha256": "ecf050724197952cd42d5761aa2fe2708f9087144a46b32806ef6219277045a6"
+    },
+    {
+      "member": "TS-WorldCup/Annotations/80_95/right/2014_Match_Highlights5_clip_00010-2/IMG_010_homography.npy",
+      "crc32": "9548c52c",
+      "bytes": 200,
+      "sha256": "3041bd8123cf54e675e3183d47e7f03e1a91b4011d749c3f93a1bd3f1a23beb1"
+    },
+    {
+      "member": "TS-WorldCup/Dataset/80_95/right/2014_Match_Highlights5_clip_00010-2/IMG_011.jpg",
+      "crc32": "3ffde4da",
+      "bytes": 87175,
+      "sha256": "3b5ee90d5af1aae186f59af3889c231204556910d058248630343004d0e5f33a"
+    },
+    {
+      "member": "TS-WorldCup/Annotations/80_95/right/2014_Match_Highlights5_clip_00010-2/IMG_011_homography.npy",
+      "crc32": "56e387ea",
+      "bytes": 200,
+      "sha256": "9322a8904b65074aace02152014bea4a204750f65f3c6b511acbadaf64d52610"
+    },
+    {
+      "member": "TS-WorldCup/Dataset/80_95/right/2014_Match_Highlights5_clip_00010-2/IMG_012.jpg",
+      "crc32": "54dfdeeb",
+      "bytes": 86730,
+      "sha256": "7eac0921c3a3ef9bb58008e03dd2414467707ac45f9ea7e89d25419f2ca2a049"
+    },
+    {
+      "member": "TS-WorldCup/Annotations/80_95/right/2014_Match_Highlights5_clip_00010-2/IMG_012_homography.npy",
+      "crc32": "0f9faf3e",
+      "bytes": 200,
+      "sha256": "119dc52aee3492748f740d1570cf9fd6a11c4a838a1449a268b0ee318cf989ee"
+    },
+    {
+      "member": "TS-WorldCup/Dataset/80_95/right/2014_Match_Highlights5_clip_00010-2/IMG_013.jpg",
+      "crc32": "305ebe55",
+      "bytes": 86699,
+      "sha256": "2f1e56784fc3191e12613913858e21c4f7224529c0d4e59ddd5fbbdbcac43eee"
+    },
+    {
+      "member": "TS-WorldCup/Annotations/80_95/right/2014_Match_Highlights5_clip_00010-2/IMG_013_homography.npy",
+      "crc32": "4ce2404b",
+      "bytes": 200,
+      "sha256": "d2230e35578dd405ddf31073e994e79dfc570a45e365576ed3747528737680ff"
+    },
+    {
+      "member": "TS-WorldCup/Dataset/80_95/right/2014_Match_Highlights5_clip_00010-2/IMG_014.jpg",
+      "crc32": "8f2c160d",
+      "bytes": 86532,
+      "sha256": "d15f87414efe100a989ea65e8607be93439f3ef013c2ac2b9c7663ac1855b22b"
+    },
+    {
+      "member": "TS-WorldCup/Annotations/80_95/right/2014_Match_Highlights5_clip_00010-2/IMG_014_homography.npy",
+      "crc32": "52534a90",
+      "bytes": 200,
+      "sha256": "aa0a13e3710f3751dbd18dcd67a85d1c9076e932d6bd4a37fff1ae8e3d1ff299"
+    },
+    {
+      "member": "TS-WorldCup/Dataset/80_95/right/2014_Match_Highlights5_clip_00010-2/IMG_015.jpg",
+      "crc32": "3b9f2cbf",
+      "bytes": 86965,
+      "sha256": "df2604771016da659504ac3e0cb2123fec346c6dfc3977935c7a7e9bfa996140"
+    },
+    {
+      "member": "TS-WorldCup/Annotations/80_95/right/2014_Match_Highlights5_clip_00010-2/IMG_015_homography.npy",
+      "crc32": "4507ab5d",
+      "bytes": 200,
+      "sha256": "4203b7e7daaaa59efe55134154bbd8065020003e14de66027680b002e9d6ade7"
+    },
+    {
+      "member": "TS-WorldCup/Dataset/80_95/right/2014_Match_Highlights5_clip_00010-2/IMG_016.jpg",
+      "crc32": "de54d30f",
+      "bytes": 87977,
+      "sha256": "7175a1db9f95da8296eec9a442378afdcdbe65c407c98e3c7143252b0762153d"
+    },
+    {
+      "member": "TS-WorldCup/Annotations/80_95/right/2014_Match_Highlights5_clip_00010-2/IMG_016_homography.npy",
+      "crc32": "54d22407",
+      "bytes": 200,
+      "sha256": "bd04a316ed78729ef8fde384904d56ea2b9b3408554d031bd30639ace72c83fe"
+    },
+    {
+      "member": "TS-WorldCup/Dataset/80_95/right/2014_Match_Highlights5_clip_00010-2/IMG_017.jpg",
+      "crc32": "18f11de9",
+      "bytes": 88588,
+      "sha256": "5e277f023098774a77851f7f1dc16e690686493d2670172c3f6d1dd0ded8005c"
+    },
+    {
+      "member": "TS-WorldCup/Annotations/80_95/right/2014_Match_Highlights5_clip_00010-2/IMG_017_homography.npy",
+      "crc32": "d716dc61",
+      "bytes": 200,
+      "sha256": "1ad8f060809ccc08e85b3a5cdfe15901fce83ccf7a6b13cafce7e26bf300696f"
+    },
+    {
+      "member": "TS-WorldCup/Dataset/80_95/right/2014_Match_Highlights5_clip_00010-2/IMG_018.jpg",
+      "crc32": "0d696dbc",
+      "bytes": 73799,
+      "sha256": "962b82e20b2aaf2b62965215a862486b2ed2983489b5e0a39eaa75dc57a8bfa4"
+    },
+    {
+      "member": "TS-WorldCup/Annotations/80_95/right/2014_Match_Highlights5_clip_00010-2/IMG_018_homography.npy",
+      "crc32": "69fc120a",
+      "bytes": 200,
+      "sha256": "48059db0aeba4aa83d3eaf2cf312b027831d39ffc2be2e90491fe4d4727c4dca"
+    },
+    {
+      "member": "TS-WorldCup/Dataset/80_95/right/2014_Match_Highlights5_clip_00010-2/IMG_019.jpg",
+      "crc32": "43fe1edf",
+      "bytes": 90096,
+      "sha256": "ef6b19e0bc30c0e9c56baf62d4d7e9cf91bc0ab95af8390edda1bf8d4ba71711"
+    },
+    {
+      "member": "TS-WorldCup/Annotations/80_95/right/2014_Match_Highlights5_clip_00010-2/IMG_019_homography.npy",
+      "crc32": "4b6d2feb",
+      "bytes": 200,
+      "sha256": "05a2a6805952438e6dccb48f2a6b75768e59c503d7d06fc0167d858ca447b909"
+    },
+    {
+      "member": "TS-WorldCup/Dataset/80_95/right/2014_Match_Highlights5_clip_00010-2/IMG_020.jpg",
+      "crc32": "6f207450",
+      "bytes": 89652,
+      "sha256": "0638b5cd4f3288ab57a3c9e34556c6fc024612401aed2d7501ebf41b05181444"
+    },
+    {
+      "member": "TS-WorldCup/Annotations/80_95/right/2014_Match_Highlights5_clip_00010-2/IMG_020_homography.npy",
+      "crc32": "582fc98e",
+      "bytes": 200,
+      "sha256": "6e6e9adae1f4c30209a5968fb1b67680e918c03096b613bb869f1eef3f359fa0"
+    },
+    {
+      "member": "TS-WorldCup/Dataset/80_95/right/2014_Match_Highlights5_clip_00010-2/IMG_021.jpg",
+      "crc32": "57026059",
+      "bytes": 88545,
+      "sha256": "d1cae9d1911ce27125db59ee7a15e84a5dc9947e934432d0487fe89d227f41ee"
+    },
+    {
+      "member": "TS-WorldCup/Annotations/80_95/right/2014_Match_Highlights5_clip_00010-2/IMG_021_homography.npy",
+      "crc32": "877f547e",
+      "bytes": 200,
+      "sha256": "391366e84b0289d151acdd7688a532d04130985b82bd5d9a8e098ae171143905"
+    },
+    {
+      "member": "TS-WorldCup/Dataset/80_95/right/2014_Match_Highlights5_clip_00010-2/IMG_022.jpg",
+      "crc32": "dabdfc63",
+      "bytes": 88546,
+      "sha256": "e02c380c3ce05af26b879bf439ad84b474cad8e4193cfe3ab829ff81830b25b8"
+    },
+    {
+      "member": "TS-WorldCup/Annotations/80_95/right/2014_Match_Highlights5_clip_00010-2/IMG_022_homography.npy",
+      "crc32": "8cb4e344",
+      "bytes": 200,
+      "sha256": "16037bccacf10b641d99e0261ab934fd729c2643741b87a08df95b2b5ad02ebb"
+    },
+    {
+      "member": "TS-WorldCup/Dataset/80_95/right/2014_Match_Highlights5_clip_00010-2/IMG_023.jpg",
+      "crc32": "bd11894b",
+      "bytes": 88847,
+      "sha256": "b5d5b6144369b3e73df89ab4e1ab293d1531409917c097d0169ca7a4c539ca18"
+    },
+    {
+      "member": "TS-WorldCup/Annotations/80_95/right/2014_Match_Highlights5_clip_00010-2/IMG_023_homography.npy",
+      "crc32": "d6d6f0f3",
+      "bytes": 200,
+      "sha256": "6e154aebff97a1f7985f642d4aaa83686b1db1818f1132aec239d3c0099c119f"
+    },
+    {
+      "member": "TS-WorldCup/Dataset/80_95/right/2014_Match_Highlights5_clip_00010-2/IMG_024.jpg",
+      "crc32": "2f9b7385",
+      "bytes": 89416,
+      "sha256": "bbf6db4d87ae0ea08453039c091f3561302e22474aa8dde0ef2f708f3040acee"
+    },
+    {
+      "member": "TS-WorldCup/Annotations/80_95/right/2014_Match_Highlights5_clip_00010-2/IMG_024_homography.npy",
+      "crc32": "c4881308",
+      "bytes": 200,
+      "sha256": "686303fb187df8a93eadbb0e97cdca3ef0f12438213b2c7a765a16cf2044dbe4"
+    },
+    {
+      "member": "TS-WorldCup/Dataset/80_95/right/2014_Match_Highlights5_clip_00010-2/IMG_025.jpg",
+      "crc32": "43d5f778",
+      "bytes": 90303,
+      "sha256": "4244a0d4766b6f78283239a037b871ee1a9ea322be9b013d6cb8647945312d72"
+    },
+    {
+      "member": "TS-WorldCup/Annotations/80_95/right/2014_Match_Highlights5_clip_00010-2/IMG_025_homography.npy",
+      "crc32": "bc831b31",
+      "bytes": 200,
+      "sha256": "a98abb106d82f12d08b1749c080dd48959b137be7f4d915e467f8fe3e642efec"
+    },
+    {
+      "member": "TS-WorldCup/Dataset/80_95/right/2014_Match_Highlights5_clip_00010-2/IMG_026.jpg",
+      "crc32": "5d753585",
+      "bytes": 90994,
+      "sha256": "8db36787172cb3a3d75afd646279a8309a1d14d651e783013aa51e2ad9615ae6"
+    },
+    {
+      "member": "TS-WorldCup/Annotations/80_95/right/2014_Match_Highlights5_clip_00010-2/IMG_026_homography.npy",
+      "crc32": "3f0a8e31",
+      "bytes": 200,
+      "sha256": "65661cd805ee1bbe01297338e8c1ba3d0617213825819a3e8a03759d6e3253a7"
+    },
+    {
+      "member": "TS-WorldCup/Dataset/80_95/right/2014_Match_Highlights5_clip_00010-2/IMG_027.jpg",
+      "crc32": "81080cd5",
+      "bytes": 91794,
+      "sha256": "d56a57b38f9640bffa782ebfb0534544a972c82fcdbc08f6fd92e7e44b0f31d8"
+    },
+    {
+      "member": "TS-WorldCup/Annotations/80_95/right/2014_Match_Highlights5_clip_00010-2/IMG_027_homography.npy",
+      "crc32": "79ba44cd",
+      "bytes": 200,
+      "sha256": "e70590ae0a7fde25fcb257c36d766deeae22d02994274bd6926d681abd9e3391"
+    },
+    {
+      "member": "TS-WorldCup/Dataset/80_95/right/2014_Match_Highlights5_clip_00010-2/IMG_028.jpg",
+      "crc32": "7f12246f",
+      "bytes": 91904,
+      "sha256": "bfc465f2db8f4955f80af98236c76cec5139e4d27b516ea0c10fb7aa05d7d262"
+    },
+    {
+      "member": "TS-WorldCup/Annotations/80_95/right/2014_Match_Highlights5_clip_00010-2/IMG_028_homography.npy",
+      "crc32": "83edbb45",
+      "bytes": 200,
+      "sha256": "9354f314e291baf769b3cb279f46b72b7cc2b6e04bb20326fe66343ae3d86770"
+    },
+    {
+      "member": "TS-WorldCup/Dataset/80_95/right/2014_Match_Highlights5_clip_00010-2/IMG_029.jpg",
+      "crc32": "634c72aa",
+      "bytes": 91302,
+      "sha256": "25076a3053f3672d4cc52127bc0d145589a0a830a29bfc76d17db5617173beb5"
+    },
+    {
+      "member": "TS-WorldCup/Annotations/80_95/right/2014_Match_Highlights5_clip_00010-2/IMG_029_homography.npy",
+      "crc32": "26d339f1",
+      "bytes": 200,
+      "sha256": "22bb90b456cf66a1683dc2636eff7b18d40b245f10b1b391f1384a261ee4ee48"
+    },
+    {
+      "member": "TS-WorldCup/Dataset/80_95/right/2014_Match_Highlights5_clip_00010-2/IMG_030.jpg",
+      "crc32": "5eaada30",
+      "bytes": 78227,
+      "sha256": "edeb8efaef553b6682d8d13c2875bf12a26be24599fbd109bd8c2fad0be59b05"
+    },
+    {
+      "member": "TS-WorldCup/Annotations/80_95/right/2014_Match_Highlights5_clip_00010-2/IMG_030_homography.npy",
+      "crc32": "e306b120",
+      "bytes": 200,
+      "sha256": "6cc207e8549e118fc3ea24924608b6eb72d14cec5aa8e13ca8c7ce0df8110568"
+    },
+    {
+      "member": "TS-WorldCup/Dataset/80_95/left/2018_Match_Highlights2_clip_00015-1/IMG_001.jpg",
+      "crc32": "ef6e4b32",
+      "bytes": 65680,
+      "sha256": "4c40f56e645d5687622c598d07a9c015fec027f9dfb8602c6a3bfa1f95334dce"
+    },
+    {
+      "member": "TS-WorldCup/Annotations/80_95/left/2018_Match_Highlights2_clip_00015-1/IMG_001_homography.npy",
+      "crc32": "f90c3218",
+      "bytes": 200,
+      "sha256": "c166ada76f70b60210bda4be4ffdf745cc3e8a9fda9dfc95e7a944a210ac111c"
+    },
+    {
+      "member": "TS-WorldCup/Dataset/80_95/left/2018_Match_Highlights2_clip_00015-1/IMG_002.jpg",
+      "crc32": "2df7f8d5",
+      "bytes": 108179,
+      "sha256": "97e286b3857a5fb3d7f3d78efe3f6c0045696851e81e0a5971a64fd1598e19d9"
+    },
+    {
+      "member": "TS-WorldCup/Annotations/80_95/left/2018_Match_Highlights2_clip_00015-1/IMG_002_homography.npy",
+      "crc32": "19ca1795",
+      "bytes": 200,
+      "sha256": "ad85cdf63e1b0789834be601d02c273cdcf7eb26d7b25e1e22cf86582e315fd5"
+    },
+    {
+      "member": "TS-WorldCup/Dataset/80_95/left/2018_Match_Highlights2_clip_00015-1/IMG_003.jpg",
+      "crc32": "7422577d",
+      "bytes": 117528,
+      "sha256": "2c36e52ccd0ed50b2e603a139855ff0c91a392c49fe9e4d5e2e14c6f5e13dfcb"
+    },
+    {
+      "member": "TS-WorldCup/Annotations/80_95/left/2018_Match_Highlights2_clip_00015-1/IMG_003_homography.npy",
+      "crc32": "214814ac",
+      "bytes": 200,
+      "sha256": "9aaa2636023bb16a8bd78cc2c00d42eeb02f52fe42dc954af32607fb40adebe8"
+    },
+    {
+      "member": "TS-WorldCup/Dataset/80_95/left/2018_Match_Highlights2_clip_00015-1/IMG_004.jpg",
+      "crc32": "bce6c989",
+      "bytes": 121075,
+      "sha256": "367d1369e730c3de2196864ebce2c29b82cf4e23d30be2ae7b147bc18e090801"
+    },
+    {
+      "member": "TS-WorldCup/Annotations/80_95/left/2018_Match_Highlights2_clip_00015-1/IMG_004_homography.npy",
+      "crc32": "e1efc8bd",
+      "bytes": 200,
+      "sha256": "4247cfec914bd4624dd265d8f1161ec416873284b6e2b9ada2421a35d3b50b04"
+    },
+    {
+      "member": "TS-WorldCup/Dataset/80_95/left/2018_Match_Highlights2_clip_00015-1/IMG_005.jpg",
+      "crc32": "06cbcd83",
+      "bytes": 120503,
+      "sha256": "516a2980d5c98197c829142e4992228f8bfe37e9d09d1865a31bd4b6c8f840d8"
+    },
+    {
+      "member": "TS-WorldCup/Annotations/80_95/left/2018_Match_Highlights2_clip_00015-1/IMG_005_homography.npy",
+      "crc32": "107b5440",
+      "bytes": 200,
+      "sha256": "110d8ec8102e5fe8ec34eb3e8c8a73bbb3b05de69d5ddf8e4133fc39eb8c01d6"
+    },
+    {
+      "member": "TS-WorldCup/Dataset/80_95/left/2018_Match_Highlights2_clip_00015-1/IMG_006.jpg",
+      "crc32": "cfb3627a",
+      "bytes": 125645,
+      "sha256": "f309f7bee0e243af76e574bccf156522d229bb8c258d8b65c374e60b164c58f9"
+    },
+    {
+      "member": "TS-WorldCup/Annotations/80_95/left/2018_Match_Highlights2_clip_00015-1/IMG_006_homography.npy",
+      "crc32": "9531ee10",
+      "bytes": 200,
+      "sha256": "53e89138dad30e0e48e2ab8c64c84b536dcbf3e28277a39b5d952e6dfaab512c"
+    },
+    {
+      "member": "TS-WorldCup/Dataset/80_95/left/2018_Match_Highlights2_clip_00015-1/IMG_007.jpg",
+      "crc32": "06e25530",
+      "bytes": 125139,
+      "sha256": "9f5fabf0700b229abc192f833b48686d41a626468b970b5c7c4a7315feb478ed"
+    },
+    {
+      "member": "TS-WorldCup/Annotations/80_95/left/2018_Match_Highlights2_clip_00015-1/IMG_007_homography.npy",
+      "crc32": "93b3cba6",
+      "bytes": 200,
+      "sha256": "5284f46ed56d2ab1b0951c899619f749e5184487b70819a71e6452a8b246c6cf"
+    },
+    {
+      "member": "TS-WorldCup/Dataset/80_95/left/2018_Match_Highlights2_clip_00015-1/IMG_008.jpg",
+      "crc32": "bce17608",
+      "bytes": 123472,
+      "sha256": "078c2340c6169e8f67b19283172a6e47153f90e459ce341eae1bb29b860d4e08"
+    },
+    {
+      "member": "TS-WorldCup/Annotations/80_95/left/2018_Match_Highlights2_clip_00015-1/IMG_008_homography.npy",
+      "crc32": "fb5486be",
+      "bytes": 200,
+      "sha256": "b18c0507a72e2152da6856327b66de97c1459f3dc9cde415f3720073af1824f3"
+    },
+    {
+      "member": "TS-WorldCup/Dataset/80_95/left/2018_Match_Highlights2_clip_00015-1/IMG_009.jpg",
+      "crc32": "468b311a",
+      "bytes": 125971,
+      "sha256": "7f51dfd81f13d2b1014da50459eec0b7ecd124582652e060122e1592e2378950"
+    },
+    {
+      "member": "TS-WorldCup/Annotations/80_95/left/2018_Match_Highlights2_clip_00015-1/IMG_009_homography.npy",
+      "crc32": "e89a5cd9",
+      "bytes": 200,
+      "sha256": "e71539d56d0c067e4819bb0b158908a5968f8357a60b8c89fadfa85a32ec1de0"
+    },
+    {
+      "member": "TS-WorldCup/Dataset/80_95/left/2018_Match_Highlights2_clip_00015-1/IMG_010.jpg",
+      "crc32": "b0cbc0ec",
+      "bytes": 124598,
+      "sha256": "830bc049e8c0b4066e33940794ec21d7d4b843b8647295775ae5c73d162d134f"
+    },
+    {
+      "member": "TS-WorldCup/Annotations/80_95/left/2018_Match_Highlights2_clip_00015-1/IMG_010_homography.npy",
+      "crc32": "d52268fa",
+      "bytes": 200,
+      "sha256": "2b63e68c9a7375ed3eaa866bbe52a922e2da9ba2ca64f1fffdfb5ae74d1a1ff9"
+    },
+    {
+      "member": "TS-WorldCup/Dataset/80_95/left/2018_Match_Highlights2_clip_00015-1/IMG_011.jpg",
+      "crc32": "ee760efd",
+      "bytes": 125858,
+      "sha256": "bc1139db1ad44f7780cd5862c2abb18ba6cbbf265386fa36c0a1b7c0e8d67e04"
+    },
+    {
+      "member": "TS-WorldCup/Annotations/80_95/left/2018_Match_Highlights2_clip_00015-1/IMG_011_homography.npy",
+      "crc32": "12bca384",
+      "bytes": 200,
+      "sha256": "88c31511c864b327daaf771257bd60821c9a8206b9cee9af3e6a0088844705b9"
+    },
+    {
+      "member": "TS-WorldCup/Dataset/80_95/left/2018_Match_Highlights2_clip_00015-1/IMG_012.jpg",
+      "crc32": "dae786fb",
+      "bytes": 124518,
+      "sha256": "36662d99075210031bd3b299139c6e0074e8d89e25d1334e3027d43a23094a6b"
+    },
+    {
+      "member": "TS-WorldCup/Annotations/80_95/left/2018_Match_Highlights2_clip_00015-1/IMG_012_homography.npy",
+      "crc32": "99e1bd1a",
+      "bytes": 200,
+      "sha256": "87ab563ce02d4915931e6e329c4798c6bec6ac9034478f0bb3bfa43a24dad27c"
+    },
+    {
+      "member": "TS-WorldCup/Dataset/80_95/left/2018_Match_Highlights2_clip_00015-1/IMG_013.jpg",
+      "crc32": "bc38c0f6",
+      "bytes": 107827,
+      "sha256": "c7d7d634002a20a22abdabb9cd9f30651cd373cc5c7c806919c45123ff88f354"
+    },
+    {
+      "member": "TS-WorldCup/Annotations/80_95/left/2018_Match_Highlights2_clip_00015-1/IMG_013_homography.npy",
+      "crc32": "92a36af1",
+      "bytes": 200,
+      "sha256": "47516ec9394259cddaf40f83e68dfa9151180108f3a738775af5b26cb92c632d"
+    },
+    {
+      "member": "TS-WorldCup/Dataset/80_95/left/2018_Match_Highlights2_clip_00015-1/IMG_014.jpg",
+      "crc32": "b1844503",
+      "bytes": 124988,
+      "sha256": "2964e59cbc8e086705a8f49a85c5d6c0802be318275ee280a40bd599e9020203"
+    },
+    {
+      "member": "TS-WorldCup/Annotations/80_95/left/2018_Match_Highlights2_clip_00015-1/IMG_014_homography.npy",
+      "crc32": "368fcb2e",
+      "bytes": 200,
+      "sha256": "d9f47f013132164018b11faf8050b88a431cb3686748bf84e1807b2335070be6"
+    },
+    {
+      "member": "TS-WorldCup/Dataset/80_95/left/2018_Match_Highlights2_clip_00015-1/IMG_015.jpg",
+      "crc32": "7ee7c187",
+      "bytes": 125432,
+      "sha256": "2eb471cbac4e2ab8c192152424398a0b0392855a69c7b7d95a7678da61596078"
+    },
+    {
+      "member": "TS-WorldCup/Annotations/80_95/left/2018_Match_Highlights2_clip_00015-1/IMG_015_homography.npy",
+      "crc32": "072f029c",
+      "bytes": 200,
+      "sha256": "726c50f74a4f9590189302cdf2856156346ad8c76ad6dd6eddd83c4cde6342a6"
+    },
+    {
+      "member": "TS-WorldCup/Dataset/80_95/left/2018_Match_Highlights2_clip_00015-1/IMG_016.jpg",
+      "crc32": "84be8027",
+      "bytes": 127210,
+      "sha256": "e8a0e1334f60f4d247c7e5763d51763df909c52ddb4eca97045d0e02c468f719"
+    },
+    {
+      "member": "TS-WorldCup/Annotations/80_95/left/2018_Match_Highlights2_clip_00015-1/IMG_016_homography.npy",
+      "crc32": "75206505",
+      "bytes": 200,
+      "sha256": "a7d02e0df780c6948acd92f407e92cdb2be604df514e51e55eb14f29c431956f"
+    },
+    {
+      "member": "TS-WorldCup/Dataset/80_95/left/2018_Match_Highlights2_clip_00015-1/IMG_017.jpg",
+      "crc32": "a22d2f24",
+      "bytes": 128466,
+      "sha256": "23f833226c373d6851346ada015350495539f279b031714c6ec999f4d6d17fa7"
+    },
+    {
+      "member": "TS-WorldCup/Annotations/80_95/left/2018_Match_Highlights2_clip_00015-1/IMG_017_homography.npy",
+      "crc32": "cdfb52c5",
+      "bytes": 200,
+      "sha256": "80290bc8d5cb572c61d2e5734803cf54decf953a227eaa2651e1f1ef6ead0ce6"
+    },
+    {
+      "member": "TS-WorldCup/Dataset/80_95/left/2018_Match_Highlights2_clip_00015-1/IMG_018.jpg",
+      "crc32": "b19e878f",
+      "bytes": 128062,
+      "sha256": "942518abfc5e97ef8963484354e76c3c0e07e01a13e01202cec9ab84d09be41a"
+    },
+    {
+      "member": "TS-WorldCup/Annotations/80_95/left/2018_Match_Highlights2_clip_00015-1/IMG_018_homography.npy",
+      "crc32": "f5e705e1",
+      "bytes": 200,
+      "sha256": "545e5f498c76107f02e9316bcdf944f0347d4a672a2f3d0707b42281e8f5bac8"
+    },
+    {
+      "member": "TS-WorldCup/Dataset/80_95/left/2018_Match_Highlights2_clip_00015-1/IMG_019.jpg",
+      "crc32": "78baaa85",
+      "bytes": 128784,
+      "sha256": "e4217b7cedc1e98abeaaf5e1b6c4143b584c27dae3b5826f23eb3bae10b2bd97"
+    },
+    {
+      "member": "TS-WorldCup/Annotations/80_95/left/2018_Match_Highlights2_clip_00015-1/IMG_019_homography.npy",
+      "crc32": "859163e5",
+      "bytes": 200,
+      "sha256": "706bd968613ae2c0e96716d9e868cd303b5a0ea9febcb571384d93b4b6339fa3"
+    },
+    {
+      "member": "TS-WorldCup/Dataset/80_95/left/2018_Match_Highlights2_clip_00015-1/IMG_020.jpg",
+      "crc32": "8b0cc11d",
+      "bytes": 129766,
+      "sha256": "748c2187d9e4ec7984aed72356b89a8e1968593ffd67385b4d891f7a2a4dc1b9"
+    },
+    {
+      "member": "TS-WorldCup/Annotations/80_95/left/2018_Match_Highlights2_clip_00015-1/IMG_020_homography.npy",
+      "crc32": "2ad83cff",
+      "bytes": 200,
+      "sha256": "c0807a9015c07000d0e583cff81cf72bfcf60a1592cdf302ff4205b57c601f3d"
+    },
+    {
+      "member": "TS-WorldCup/Dataset/80_95/left/2018_Match_Highlights2_clip_00015-1/IMG_021.jpg",
+      "crc32": "c68ab818",
+      "bytes": 130913,
+      "sha256": "2537c24255cec40efae5b5ebfbd33924d8553fb0f3c18c157de13935f7b7b62c"
+    },
+    {
+      "member": "TS-WorldCup/Annotations/80_95/left/2018_Match_Highlights2_clip_00015-1/IMG_021_homography.npy",
+      "crc32": "5dd20d8b",
+      "bytes": 200,
+      "sha256": "68aa8caa586efdb6fccb1a39d13a8a88b9f1d2450f34ba4c9f97a3e2b5e16664"
+    },
+    {
+      "member": "TS-WorldCup/Dataset/80_95/left/2018_Match_Highlights2_clip_00015-1/IMG_022.jpg",
+      "crc32": "a208861e",
+      "bytes": 134723,
+      "sha256": "bba89afbb27ac59e078855a91c3a4b0ef31223e2d92d5a180f0367569e7371ce"
+    },
+    {
+      "member": "TS-WorldCup/Annotations/80_95/left/2018_Match_Highlights2_clip_00015-1/IMG_022_homography.npy",
+      "crc32": "31979edc",
+      "bytes": 200,
+      "sha256": "d2583fc7129aa688fce3a89e769d688dadb022e8c22e51bbe2e01c7d68948f37"
+    },
+    {
+      "member": "TS-WorldCup/Dataset/80_95/left/2018_Match_Highlights2_clip_00015-1/IMG_023.jpg",
+      "crc32": "d0155d48",
+      "bytes": 136403,
+      "sha256": "ecf852397985206965a4821ecf30b7913e8d56ae2f1f0f312d9ff4c8ef83f4ae"
+    },
+    {
+      "member": "TS-WorldCup/Annotations/80_95/left/2018_Match_Highlights2_clip_00015-1/IMG_023_homography.npy",
+      "crc32": "9fef4a65",
+      "bytes": 200,
+      "sha256": "2176ecab75d3b3dfa119220c0b598bb0da3f26cc50358701236d34e6c41f4992"
+    },
+    {
+      "member": "TS-WorldCup/Dataset/80_95/left/2018_Match_Highlights2_clip_00015-1/IMG_024.jpg",
+      "crc32": "6531dca8",
+      "bytes": 139768,
+      "sha256": "8d2182cce41c1cd52323d4d20e03de33efb14df720f5ea5d81e6a6aa9addc2c7"
+    },
+    {
+      "member": "TS-WorldCup/Annotations/80_95/left/2018_Match_Highlights2_clip_00015-1/IMG_024_homography.npy",
+      "crc32": "c530c032",
+      "bytes": 200,
+      "sha256": "0ee21ab41fcc78d19436931ba929a5a97c7e62ef3ae6d09f5d7a48fee6049b48"
+    },
+    {
+      "member": "TS-WorldCup/Dataset/80_95/left/2018_Match_Highlights2_clip_00015-1/IMG_025.jpg",
+      "crc32": "5a486851",
+      "bytes": 130576,
+      "sha256": "cfdeb2118dbefd4586077d3f2b4499251d03fe3ded7fa8425e65c6b356b1ba92"
+    },
+    {
+      "member": "TS-WorldCup/Annotations/80_95/left/2018_Match_Highlights2_clip_00015-1/IMG_025_homography.npy",
+      "crc32": "71950a81",
+      "bytes": 200,
+      "sha256": "b230b73c7b5a2726f88302ab7f90d6ecfc21eadc015e19a8159794a1b2207fbc"
+    },
+    {
+      "member": "TS-WorldCup/Dataset/80_95/left/2018_Match_Highlights2_clip_00015-1/IMG_026.jpg",
+      "crc32": "ae0e154e",
+      "bytes": 151504,
+      "sha256": "478cc313966140658682df3e10f6e1037dc8f5a46834bc61adc31046873c3d5e"
+    },
+    {
+      "member": "TS-WorldCup/Annotations/80_95/left/2018_Match_Highlights2_clip_00015-1/IMG_026_homography.npy",
+      "crc32": "38be8457",
+      "bytes": 200,
+      "sha256": "c20ff8accbe098ee25cf75fe5761cac1cf87619acc38a2c6ce6f1ae691b39670"
+    },
+    {
+      "member": "TS-WorldCup/Dataset/80_95/left/2018_Match_Highlights2_clip_00015-1/IMG_027.jpg",
+      "crc32": "a26eb8ce",
+      "bytes": 154945,
+      "sha256": "8332fe0bc33ca99a981ccf34028dcb0e64522714529c10f36a82f65d240f0619"
+    },
+    {
+      "member": "TS-WorldCup/Annotations/80_95/left/2018_Match_Highlights2_clip_00015-1/IMG_027_homography.npy",
+      "crc32": "f10f94d8",
+      "bytes": 200,
+      "sha256": "df7f9c5d5f2b9236d5bde3eeaee1397bd661289f5ff9b8dcd5f0dbbcc62cdfdc"
+    },
+    {
+      "member": "TS-WorldCup/Dataset/80_95/left/2018_Match_Highlights2_clip_00015-1/IMG_028.jpg",
+      "crc32": "ef0ff542",
+      "bytes": 152237,
+      "sha256": "61cc2ed655231b632356336aabe29b67d4bf9975eb4f324d2ff4584442dba14d"
+    },
+    {
+      "member": "TS-WorldCup/Annotations/80_95/left/2018_Match_Highlights2_clip_00015-1/IMG_028_homography.npy",
+      "crc32": "dfff75a0",
+      "bytes": 200,
+      "sha256": "a4292b8fc505efff20369e7e67f5bfc1cfef4c3d5919490186b7952df26d929e"
+    },
+    {
+      "member": "TS-WorldCup/Dataset/80_95/left/2018_Match_Highlights2_clip_00015-1/IMG_029.jpg",
+      "crc32": "86deecc7",
+      "bytes": 153065,
+      "sha256": "ebf590a0f7f8fe1e5521dae885c28123d6f111c8032ac2fd3712b75acec02276"
+    },
+    {
+      "member": "TS-WorldCup/Annotations/80_95/left/2018_Match_Highlights2_clip_00015-1/IMG_029_homography.npy",
+      "crc32": "eeb81fac",
+      "bytes": 200,
+      "sha256": "0df0c3675b43f7917382e5d89d939c91b10a784d06909bb97e08f42944151fee"
+    },
+    {
+      "member": "TS-WorldCup/Dataset/80_95/left/2018_Match_Highlights2_clip_00015-1/IMG_030.jpg",
+      "crc32": "c51f31d2",
+      "bytes": 157355,
+      "sha256": "5565a1a5dec3ff02e2fd2509ada9087f86922e1f15c446ef476a28a716424ad4"
+    },
+    {
+      "member": "TS-WorldCup/Annotations/80_95/left/2018_Match_Highlights2_clip_00015-1/IMG_030_homography.npy",
+      "crc32": "9eed7e74",
+      "bytes": 200,
+      "sha256": "5dcd89b3c075e7d355f0acbb526464165c388714a670b7a1d9f89e7644edc7df"
+    },
+    {
+      "member": "TS-WorldCup/Dataset/80_95/right/2018_Match_Highlights1_clip_00020-2/IMG_001.jpg",
+      "crc32": "ed69ad8c",
+      "bytes": 187886,
+      "sha256": "465d0ba58f608421b0e97d7b9814cc86446240ce3e844a821a8502f022ef307c"
+    },
+    {
+      "member": "TS-WorldCup/Annotations/80_95/right/2018_Match_Highlights1_clip_00020-2/IMG_001_homography.npy",
+      "crc32": "8f943828",
+      "bytes": 200,
+      "sha256": "b9f6b3f415072209f2dd5ec60264d66dbcb1ea8e81851eea8c3b359819d48055"
+    },
+    {
+      "member": "TS-WorldCup/Dataset/80_95/right/2018_Match_Highlights1_clip_00020-2/IMG_002.jpg",
+      "crc32": "730402c7",
+      "bytes": 188581,
+      "sha256": "6e0a581c150c67decf41b0c6207ea7a3a0c8e4ee1d0aa468f1a0bbd65aa9787f"
+    },
+    {
+      "member": "TS-WorldCup/Annotations/80_95/right/2018_Match_Highlights1_clip_00020-2/IMG_002_homography.npy",
+      "crc32": "590b4e7a",
+      "bytes": 200,
+      "sha256": "eb42cdd01086ab03b68042bce1f86d5f361740ad2efae3d996f1ec18b3de4735"
+    },
+    {
+      "member": "TS-WorldCup/Dataset/80_95/right/2018_Match_Highlights1_clip_00020-2/IMG_003.jpg",
+      "crc32": "8e4eecaa",
+      "bytes": 201908,
+      "sha256": "3d46dcf6c57fc466f04cda4dbcb0f6b4e906042c63f4a061c93aabfad1f6b740"
+    },
+    {
+      "member": "TS-WorldCup/Annotations/80_95/right/2018_Match_Highlights1_clip_00020-2/IMG_003_homography.npy",
+      "crc32": "19c945d3",
+      "bytes": 200,
+      "sha256": "8271697a94b96857d28b78ad3d1d278eb49891441a1e8499f08af17ad818c750"
+    },
+    {
+      "member": "TS-WorldCup/Dataset/80_95/right/2018_Match_Highlights1_clip_00020-2/IMG_004.jpg",
+      "crc32": "1e227702",
+      "bytes": 206693,
+      "sha256": "c397119ee590f38494c5b3839f67da7ab8b70f0d0c23c7a0b6601d9ba831dab3"
+    },
+    {
+      "member": "TS-WorldCup/Annotations/80_95/right/2018_Match_Highlights1_clip_00020-2/IMG_004_homography.npy",
+      "crc32": "9d9e13f8",
+      "bytes": 200,
+      "sha256": "d51734216de767cbe5250e84d6da6faaf847b99452226bd39914927b675f94c7"
+    },
+    {
+      "member": "TS-WorldCup/Dataset/80_95/right/2018_Match_Highlights1_clip_00020-2/IMG_005.jpg",
+      "crc32": "c8602b8c",
+      "bytes": 220969,
+      "sha256": "2a549a3c0b57997abc8e85085bdaf3f0a417d4582c3be5430cb3d3dd2ce2cdbd"
+    },
+    {
+      "member": "TS-WorldCup/Annotations/80_95/right/2018_Match_Highlights1_clip_00020-2/IMG_005_homography.npy",
+      "crc32": "21b73258",
+      "bytes": 200,
+      "sha256": "1a58b7f5062f65396ae2f0f8cac27405b0835963ec2aa5dfb96069ad823a129c"
+    },
+    {
+      "member": "TS-WorldCup/Dataset/80_95/right/2018_Match_Highlights1_clip_00020-2/IMG_006.jpg",
+      "crc32": "d42660d6",
+      "bytes": 211061,
+      "sha256": "23156a7e250f45d8445e70d7f7c027e88c8c6a87942855696919e205824a91c6"
+    },
+    {
+      "member": "TS-WorldCup/Annotations/80_95/right/2018_Match_Highlights1_clip_00020-2/IMG_006_homography.npy",
+      "crc32": "2eac883a",
+      "bytes": 200,
+      "sha256": "72ecad68d409ba72e5ba83d2b06fb1a585bb39b99b47fd01245e013dbed9174a"
+    },
+    {
+      "member": "TS-WorldCup/Dataset/80_95/right/2018_Match_Highlights1_clip_00020-2/IMG_007.jpg",
+      "crc32": "27d34ff7",
+      "bytes": 231955,
+      "sha256": "c542e3cee2d86e33dee88544f232950a7ca04e1d4a8bc7eafad312b7157bf822"
+    },
+    {
+      "member": "TS-WorldCup/Annotations/80_95/right/2018_Match_Highlights1_clip_00020-2/IMG_007_homography.npy",
+      "crc32": "948948fb",
+      "bytes": 200,
+      "sha256": "32ac2667424ce276ba0c0af5f1715aaa1d7d82ffccf08e0457fd5a2f328d163a"
+    },
+    {
+      "member": "TS-WorldCup/Dataset/80_95/right/2018_Match_Highlights1_clip_00020-2/IMG_008.jpg",
+      "crc32": "0c99c0a1",
+      "bytes": 227279,
+      "sha256": "7e6ba259e2f44384eaf85c23e0eb445fa00e9e6ce94eb52253a20a7b4a3178b9"
+    },
+    {
+      "member": "TS-WorldCup/Annotations/80_95/right/2018_Match_Highlights1_clip_00020-2/IMG_008_homography.npy",
+      "crc32": "cedfa564",
+      "bytes": 200,
+      "sha256": "883b548560603719c109225f6fdec380b0790f26923a07375aed23facc931447"
+    },
+    {
+      "member": "TS-WorldCup/Dataset/80_95/right/2018_Match_Highlights1_clip_00020-2/IMG_009.jpg",
+      "crc32": "7823fb65",
+      "bytes": 235318,
+      "sha256": "ef4925a1931aaac47aeca23b2cf059c53c46a3bf475c1b0ca2ae7d6692edcc0c"
+    },
+    {
+      "member": "TS-WorldCup/Annotations/80_95/right/2018_Match_Highlights1_clip_00020-2/IMG_009_homography.npy",
+      "crc32": "9ef645e1",
+      "bytes": 200,
+      "sha256": "2088d8a4bb9802bf26f473a0b49aa1158878fc30f9d66ce016496d51b9f18cb0"
+    },
+    {
+      "member": "TS-WorldCup/Dataset/80_95/right/2018_Match_Highlights1_clip_00020-2/IMG_010.jpg",
+      "crc32": "f3d672c1",
+      "bytes": 227855,
+      "sha256": "725e3744601193cf275fce17db517e4e05d952899f1eb63652d0baed3f2bc2c2"
+    },
+    {
+      "member": "TS-WorldCup/Annotations/80_95/right/2018_Match_Highlights1_clip_00020-2/IMG_010_homography.npy",
+      "crc32": "0ea65409",
+      "bytes": 200,
+      "sha256": "83cb78fea7d1e95eca053935bb64f14e70638b74343f6d39b7b0c84294264e7c"
+    },
+    {
+      "member": "TS-WorldCup/Dataset/80_95/right/2018_Match_Highlights1_clip_00020-2/IMG_011.jpg",
+      "crc32": "e10f99cb",
+      "bytes": 237347,
+      "sha256": "bf8c24fa21c3a463a2f83d44aa7e89c6e93cbbe0197ddd9c8af9ba198ace9975"
+    },
+    {
+      "member": "TS-WorldCup/Annotations/80_95/right/2018_Match_Highlights1_clip_00020-2/IMG_011_homography.npy",
+      "crc32": "01e1a31f",
+      "bytes": 200,
+      "sha256": "87f9abe9e846f49ff445652333d67c26590ee92da2afa3dd20a3b62a1e328b8a"
+    },
+    {
+      "member": "TS-WorldCup/Dataset/80_95/right/2018_Match_Highlights1_clip_00020-2/IMG_012.jpg",
+      "crc32": "8a0fb880",
+      "bytes": 229404,
+      "sha256": "3e72223075a70246503b6f46eeb87879ca553186b7d6d5b0ecbb754562c35fd7"
+    },
+    {
+      "member": "TS-WorldCup/Annotations/80_95/right/2018_Match_Highlights1_clip_00020-2/IMG_012_homography.npy",
+      "crc32": "3bfd8666",
+      "bytes": 200,
+      "sha256": "862d71418bb52835569de152e52dc5147bde8c42d9b1ad85e43d4793c30ea11e"
+    },
+    {
+      "member": "TS-WorldCup/Dataset/80_95/right/2018_Match_Highlights1_clip_00020-2/IMG_013.jpg",
+      "crc32": "a38ced71",
+      "bytes": 237662,
+      "sha256": "8c9ac689a9b90df542978195bd2d367b6c1a67a8a86297e475a3c444aabaca55"
+    },
+    {
+      "member": "TS-WorldCup/Annotations/80_95/right/2018_Match_Highlights1_clip_00020-2/IMG_013_homography.npy",
+      "crc32": "c70fd9c7",
+      "bytes": 200,
+      "sha256": "1dcbdc57f420c2c7c9b66f422700ef13aed9a84e47808c5d85e9ac9fb772eb0d"
+    },
+    {
+      "member": "TS-WorldCup/Dataset/80_95/right/2018_Match_Highlights1_clip_00020-2/IMG_014.jpg",
+      "crc32": "c51fa576",
+      "bytes": 230544,
+      "sha256": "5d2864b581460674d7c67ee0c4d1c730824d0c2f2a362a4c626205c3ae3f0869"
+    },
+    {
+      "member": "TS-WorldCup/Annotations/80_95/right/2018_Match_Highlights1_clip_00020-2/IMG_014_homography.npy",
+      "crc32": "d6054574",
+      "bytes": 200,
+      "sha256": "fa5f6d3fbd0e242afaa9ad1d663a2f619fe9de3b6783f0bb5fc4b782a07ebed9"
+    },
+    {
+      "member": "TS-WorldCup/Dataset/80_95/right/2018_Match_Highlights1_clip_00020-2/IMG_015.jpg",
+      "crc32": "2ef7580e",
+      "bytes": 231255,
+      "sha256": "6fd599a2a4e450d8a5dc266c6cd1db7a228e41cd205b6c50d38ccedee98ebfcf"
+    },
+    {
+      "member": "TS-WorldCup/Annotations/80_95/right/2018_Match_Highlights1_clip_00020-2/IMG_015_homography.npy",
+      "crc32": "d6054574",
+      "bytes": 200,
+      "sha256": "fa5f6d3fbd0e242afaa9ad1d663a2f619fe9de3b6783f0bb5fc4b782a07ebed9"
+    },
+    {
+      "member": "TS-WorldCup/Dataset/80_95/right/2018_Match_Highlights1_clip_00020-2/IMG_016.jpg",
+      "crc32": "c457db57",
+      "bytes": 237234,
+      "sha256": "131fa357be4646d8a027621f5726c68d11f91f98780d3693033bc751643aacff"
+    },
+    {
+      "member": "TS-WorldCup/Annotations/80_95/right/2018_Match_Highlights1_clip_00020-2/IMG_016_homography.npy",
+      "crc32": "ceb32d08",
+      "bytes": 200,
+      "sha256": "6c084a61610f8daaf18149979470404833776743b65241a95d3cb2fd17727b9a"
+    },
+    {
+      "member": "TS-WorldCup/Dataset/80_95/right/2018_Match_Highlights1_clip_00020-2/IMG_017.jpg",
+      "crc32": "0e764e17",
+      "bytes": 230555,
+      "sha256": "01fabe598058c69db56942853bb95a22c2ca2439f9b064cc6e749bdcd5c46fb1"
+    },
+    {
+      "member": "TS-WorldCup/Annotations/80_95/right/2018_Match_Highlights1_clip_00020-2/IMG_017_homography.npy",
+      "crc32": "ddc1450f",
+      "bytes": 200,
+      "sha256": "7438edac1fa18a5a2118781614a51a284a586dd18db1dbca261a4dab3199831a"
+    },
+    {
+      "member": "TS-WorldCup/Dataset/80_95/right/2018_Match_Highlights1_clip_00020-2/IMG_018.jpg",
+      "crc32": "f09db6e5",
+      "bytes": 231375,
+      "sha256": "cbe2a9894b53da91f079e69346590c2d30b1dd6c7a955e90f07113dcd710af1e"
+    },
+    {
+      "member": "TS-WorldCup/Annotations/80_95/right/2018_Match_Highlights1_clip_00020-2/IMG_018_homography.npy",
+      "crc32": "7cde75b8",
+      "bytes": 200,
+      "sha256": "06a824f612bede1d5f46885fb3981acd6c3969257af0f55c7e7c6c2094008dca"
+    },
+    {
+      "member": "TS-WorldCup/Dataset/80_95/right/2018_Match_Highlights1_clip_00020-2/IMG_019.jpg",
+      "crc32": "c1df9e8a",
+      "bytes": 228423,
+      "sha256": "deec163a23cc4bbfcd54bea7eea84256b411d6b5de7e62f034ad6bba2151d169"
+    },
+    {
+      "member": "TS-WorldCup/Annotations/80_95/right/2018_Match_Highlights1_clip_00020-2/IMG_019_homography.npy",
+      "crc32": "51a25e1a",
+      "bytes": 200,
+      "sha256": "4957e49c34ee9c27b0efba54c00a7d07871f18d2b7d465289a7d5519f4a12d94"
+    },
+    {
+      "member": "TS-WorldCup/Dataset/80_95/right/2018_Match_Highlights1_clip_00020-2/IMG_020.jpg",
+      "crc32": "b398581b",
+      "bytes": 237238,
+      "sha256": "966d8df35a62ef92364d7f245da3cfd6ecbb087d1ffd86292f35fd30862e2e15"
+    },
+    {
+      "member": "TS-WorldCup/Annotations/80_95/right/2018_Match_Highlights1_clip_00020-2/IMG_020_homography.npy",
+      "crc32": "174f9e28",
+      "bytes": 200,
+      "sha256": "0c9f03d81aea4bea3520ba53bff798903dec7a55ef49f0f34489511fedfd72d7"
+    },
+    {
+      "member": "TS-WorldCup/Dataset/80_95/right/2018_Match_Highlights1_clip_00020-2/IMG_021.jpg",
+      "crc32": "34a47bca",
+      "bytes": 229111,
+      "sha256": "60ab0bbe35f33459b72168252fae86ca3f768373523e99d478acf55b6129966e"
+    },
+    {
+      "member": "TS-WorldCup/Annotations/80_95/right/2018_Match_Highlights1_clip_00020-2/IMG_021_homography.npy",
+      "crc32": "09a7a975",
+      "bytes": 200,
+      "sha256": "5b8535164d7b7b7fcc895a54a1d8dd5add2030dd54e352b6919b60ebf7dad6d2"
+    },
+    {
+      "member": "TS-WorldCup/Dataset/80_95/right/2018_Match_Highlights1_clip_00020-2/IMG_022.jpg",
+      "crc32": "f8642e4d",
+      "bytes": 237027,
+      "sha256": "b18a1a85a787311e548c69acf218adc0e0d7d9d3f10bae90bc5f813018519e15"
+    },
+    {
+      "member": "TS-WorldCup/Annotations/80_95/right/2018_Match_Highlights1_clip_00020-2/IMG_022_homography.npy",
+      "crc32": "ceee2336",
+      "bytes": 200,
+      "sha256": "b81ef193bcaf4973af3e84d1bce4c33764dc47bb226fb75cc54963ac003b2bfe"
+    },
+    {
+      "member": "TS-WorldCup/Dataset/80_95/right/2018_Match_Highlights1_clip_00020-2/IMG_023.jpg",
+      "crc32": "a9e08de7",
+      "bytes": 229336,
+      "sha256": "b96bd3aea15cdd7688cd998099babb90bbccd6db251221cea8a9df11c5cedb02"
+    },
+    {
+      "member": "TS-WorldCup/Annotations/80_95/right/2018_Match_Highlights1_clip_00020-2/IMG_023_homography.npy",
+      "crc32": "081de80f",
+      "bytes": 200,
+      "sha256": "2c50090aabd163547e53a8dff99a2d730975f7010d4bec47f36c70a6da5c8b47"
+    },
+    {
+      "member": "TS-WorldCup/Dataset/80_95/right/2018_Match_Highlights1_clip_00020-2/IMG_024.jpg",
+      "crc32": "f9321c31",
+      "bytes": 236755,
+      "sha256": "d1398f9a511f037f391512cc4cfc99c15530c69037a77fdafd336180d46c8cd2"
+    },
+    {
+      "member": "TS-WorldCup/Annotations/80_95/right/2018_Match_Highlights1_clip_00020-2/IMG_024_homography.npy",
+      "crc32": "8446ddbb",
+      "bytes": 200,
+      "sha256": "993ee0306f7005e2ac7b726b115a1da4de7bbc25df2ab56d1fe75c74a1746401"
+    },
+    {
+      "member": "TS-WorldCup/Dataset/80_95/right/2018_Match_Highlights1_clip_00020-2/IMG_025.jpg",
+      "crc32": "dedfc48c",
+      "bytes": 234405,
+      "sha256": "d5775a78a618599fe00bbd900ce0b16ab6b9a065cb1b4302fae60872965b07b7"
+    },
+    {
+      "member": "TS-WorldCup/Annotations/80_95/right/2018_Match_Highlights1_clip_00020-2/IMG_025_homography.npy",
+      "crc32": "cce65013",
+      "bytes": 200,
+      "sha256": "527cae962d68bb07be11ec819dd6f13c4491a50d2a9d89a47d6b0543af4a2c62"
+    },
+    {
+      "member": "TS-WorldCup/Dataset/80_95/right/2018_Match_Highlights1_clip_00020-2/IMG_026.jpg",
+      "crc32": "983c60a4",
+      "bytes": 226958,
+      "sha256": "6c8c6e920715581eb3f9cf429b25bc2fd8b69a4059b3d680ccf8c76255fb5c32"
+    },
+    {
+      "member": "TS-WorldCup/Annotations/80_95/right/2018_Match_Highlights1_clip_00020-2/IMG_026_homography.npy",
+      "crc32": "109b0972",
+      "bytes": 200,
+      "sha256": "134155d50d57fe769e54e2b6a35050557165de799fecfdf767a2a2621c134320"
+    },
+    {
+      "member": "TS-WorldCup/Dataset/80_95/right/2018_Match_Highlights1_clip_00020-2/IMG_027.jpg",
+      "crc32": "82b79f46",
+      "bytes": 234189,
+      "sha256": "db9d466a30537f6fa64f67462580a4fb1f66b07642d6808b7e899b4dc10b28ca"
+    },
+    {
+      "member": "TS-WorldCup/Annotations/80_95/right/2018_Match_Highlights1_clip_00020-2/IMG_027_homography.npy",
+      "crc32": "8b7441ae",
+      "bytes": 200,
+      "sha256": "348f56272ef576c05bdc81009d21e20d529da6a7c96bac80ec073e039ff343be"
+    },
+    {
+      "member": "TS-WorldCup/Dataset/80_95/right/2018_Match_Highlights1_clip_00020-2/IMG_028.jpg",
+      "crc32": "5a4deadc",
+      "bytes": 228074,
+      "sha256": "fa8fd75df7e5c37e2dfb393efebb55c6a31a2314a7e1d4f318fb6db4abb45094"
+    },
+    {
+      "member": "TS-WorldCup/Annotations/80_95/right/2018_Match_Highlights1_clip_00020-2/IMG_028_homography.npy",
+      "crc32": "4899040a",
+      "bytes": 200,
+      "sha256": "b550b0bb45c525335c6a4ac877cfd7cf6aff554222e51bf7defac3520e11111b"
+    },
+    {
+      "member": "TS-WorldCup/Dataset/80_95/right/2018_Match_Highlights1_clip_00020-2/IMG_029.jpg",
+      "crc32": "f9ec15d5",
+      "bytes": 234818,
+      "sha256": "ee270c62c8574d1ecc8f98246fd5f70f90d25704297f276ff8604dd76a261dca"
+    },
+    {
+      "member": "TS-WorldCup/Annotations/80_95/right/2018_Match_Highlights1_clip_00020-2/IMG_029_homography.npy",
+      "crc32": "5c8438d4",
+      "bytes": 200,
+      "sha256": "8d7da272c174e4cbc08f1f4173f972a289358be0351317d05097d42a72dea3bd"
+    },
+    {
+      "member": "TS-WorldCup/Dataset/80_95/right/2018_Match_Highlights1_clip_00020-2/IMG_030.jpg",
+      "crc32": "23d17c5e",
+      "bytes": 216408,
+      "sha256": "8d8b815b6cc14ce464d68d0359616d477361594eaaf055bd0d41a770c32caf5a"
+    },
+    {
+      "member": "TS-WorldCup/Annotations/80_95/right/2018_Match_Highlights1_clip_00020-2/IMG_030_homography.npy",
+      "crc32": "5dcce27b",
+      "bytes": 200,
+      "sha256": "a4070b442736ead7af7a5c56a38385250ed849ea073011d4b824a6fe36740a46"
+    }
+  ],
+  "calibration_visibility": {
+    "left/2014_Match_Highlights2_clip_00006-1": {
+      "center_midline": {
+        "child_visible_frames": 0,
+        "parent_visible_frames": 0
+      },
+      "left_penalty_front": {
+        "child_visible_frames": 30,
+        "parent_visible_frames": 30
+      },
+      "right_penalty_front": {
+        "child_visible_frames": 0,
+        "parent_visible_frames": 0
+      }
+    },
+    "right/2014_Match_Highlights5_clip_00010-2": {
+      "center_midline": {
+        "child_visible_frames": 0,
+        "parent_visible_frames": 0
+      },
+      "left_penalty_front": {
+        "child_visible_frames": 0,
+        "parent_visible_frames": 0
+      },
+      "right_penalty_front": {
+        "child_visible_frames": 30,
+        "parent_visible_frames": 30
+      }
+    },
+    "left/2018_Match_Highlights2_clip_00015-1": {
+      "center_midline": {
+        "child_visible_frames": 0,
+        "parent_visible_frames": 0
+      },
+      "left_penalty_front": {
+        "child_visible_frames": 30,
+        "parent_visible_frames": 30
+      },
+      "right_penalty_front": {
+        "child_visible_frames": 0,
+        "parent_visible_frames": 0
+      }
+    },
+    "right/2018_Match_Highlights1_clip_00020-2": {
+      "center_midline": {
+        "child_visible_frames": 0,
+        "parent_visible_frames": 0
+      },
+      "left_penalty_front": {
+        "child_visible_frames": 0,
+        "parent_visible_frames": 0
+      },
+      "right_penalty_front": {
+        "child_visible_frames": 30,
+        "parent_visible_frames": 30
+      }
+    }
+  },
+  "visibility_definition": "Geometric image intersection under published H and nominal .12 chart width; not observed white paint, segmentation accuracy or surveyed physical width",
+  "previous_use_check": {
+    "previous_manifest_sha256": "0565c070290c40ec6f74439c6f55ba852cf47de2d1dd46439787b32ab00c68df",
+    "prior_source_image_count": 80,
+    "overlapping_source_members": 0,
+    "overlapping_file_sha256": 0
+  },
+  "prepared_utc": "2026-10-28T15:59:54.394415+00:00",
+  "match_id": "holdout_right_2014_Match_Highlights5_clip_00010-2",
+  "target_id": "right_penalty_front",
+  "source_manifest_sha256": "cf6a093d85a41543dc1a19c45467754077709c89606458aa09bc2de7b36bb686",
+  "selection": "Unchanged prespecified clip: IMG001-010 warmup, IMG011 and IMG030 held out; no threshold tuning or source replacement."
+}
