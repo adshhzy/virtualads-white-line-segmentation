@@ -43,6 +43,15 @@ def _sample_valid(valid, x, y):
     return _sample(valid, x, y) >= 1. - 1e-6
 
 
+def _sample_rows(image, x, ys):
+    """Evaluate identical-x probes together without changing interpolation."""
+    map_y = np.asarray(ys, np.float32)
+    map_x = np.empty_like(map_y)
+    map_x[:] = np.asarray(x, np.float32)
+    return cv2.remap(image, map_x, map_y, cv2.INTER_LINEAR,
+                     borderMode=cv2.BORDER_CONSTANT, borderValue=0)
+
+
 def _edge_y(edge, x):
     return edge['y0'] + (np.asarray(x) - edge['x0']) * edge['slope']
 
@@ -81,10 +90,12 @@ def _lsd_edges(gray, valid, detector, *, angle_tangent, min_length,
         slope = (y1 - y0) / span
         x = np.linspace(x0 + 1., x1 - 1., max(5, int(span / sample_spacing)))
         y = y0 + (x - x0) * slope
-        good = _sample_valid(valid, x, y - 2.) & _sample_valid(valid, x, y + 2.)
+        valid_sides = _sample_rows(valid, x, (y - 2., y + 2.)) >= 1. - 1e-6
+        good = valid_sides[0] & valid_sides[1]
         if np.count_nonzero(good) < max(4, math.ceil(.7 * len(x))):
             continue
-        difference = _sample(gray, x, y + 2.) - _sample(gray, x, y - 2.)
+        intensity_sides = _sample_rows(gray, x, (y + 2., y - 2.))
+        difference = intensity_sides[0] - intensity_sides[1]
         contrast = float(np.median(difference[good]))
         if abs(contrast) < min_edge_contrast:
             continue
@@ -95,7 +106,7 @@ def _lsd_edges(gray, valid, detector, *, angle_tangent, min_length,
 
 def _pair_samples(gray, valid, first, second, *, radius, along_start, prior,
                   tile_id, sample_spacing, search_radius, min_contrast,
-                  max_pair_width, min_pair_overlap):
+                  max_pair_width, min_pair_overlap, basis=None):
     left, right = max(first['x0'], second['x0']), min(first['x1'], second['x1'])
     if right - left < min_pair_overlap:
         return []
@@ -106,31 +117,29 @@ def _pair_samples(gray, valid, first, second, *, radius, along_start, prior,
     widths = lower - upper
     middle = (upper + lower) * .5
     outside = np.maximum(2., np.minimum(4., .3 * widths))
+    valid_probes = _sample_rows(valid, x, (middle, upper - outside, lower + outside,
+        upper + .25 * widths, lower - .25 * widths)) >= 1. - 1e-6
     good = ((widths >= 1.) & (widths <= max_pair_width)
-            & (np.abs(middle - radius) <= search_radius)
-            & _sample_valid(valid, x, middle)
-            & _sample_valid(valid, x, upper - outside)
-            & _sample_valid(valid, x, lower + outside)
-            & _sample_valid(valid, x, upper + .25 * widths)
-            & _sample_valid(valid, x, lower - .25 * widths))
-    paint = np.minimum.reduce([_sample(gray, x, upper + .3 * widths),
-        _sample(gray, x, middle), _sample(gray, x, lower - .3 * widths)])
-    background = np.maximum(_sample(gray, x, upper - outside),
-                            _sample(gray, x, lower + outside))
+            & (np.abs(middle - radius) <= search_radius) & np.all(valid_probes, axis=0))
+    intensities = _sample_rows(gray, x, (upper + .3 * widths, middle,
+        lower - .3 * widths, upper - outside, lower + outside))
+    paint = np.minimum.reduce(intensities[:3])
+    background = np.maximum(intensities[3], intensities[4])
     contrast = paint - background
     good &= contrast >= min_contrast
     if np.count_nonzero(good) < 3:
         return []
     records = []
+    direction, prior_normal = (prior.direction, prior.normal) if basis is None else basis[:2]
     # y differences are measured along the prior normal. Convert to the local
     # observed normal before exposing pixel width to the physical-width warm-up.
     observed_slope = .5 * (first['slope'] + second['slope'])
     normal_factor = 1. / math.hypot(1., observed_slope)
-    observed_normal = (prior.normal - observed_slope * prior.direction) * normal_factor
+    observed_normal = (prior_normal - observed_slope * direction) * normal_factor
     for index in np.flatnonzero(good):
         along, normal = float(along_start + x[index]), float(middle[index] - radius)
         quality = float(contrast[index] / (contrast[index] + 10.))
-        point = prior.p0 + along * prior.direction + normal * prior.normal
+        point = prior.p0 + along * direction + normal * prior_normal
         records.append(dict(point=point, along=along, offset=normal, quality=quality,
                             tile_id=tile_id, width_px=float(widths[index] * normal_factor),
                             normal=observed_normal.copy(), paired=True))
@@ -138,25 +147,28 @@ def _pair_samples(gray, valid, first, second, *, radius, along_start, prior,
 
 
 def _single_samples(gray, valid, edge, *, radius, along_start, prior, tile_id,
-                    sample_spacing, min_contrast, single_edge_max_offset):
+                    sample_spacing, min_contrast, single_edge_max_offset, basis=None):
     x = np.arange(edge['x0'] + 2., edge['x1'] - 1., sample_spacing)
     if len(x) < 3:
         return []
     edge_y = _edge_y(edge, x)
     along = along_start + x
-    anchors = prior.p0 + along[:, None] * prior.direction
-    expected = prior.widths_at(anchors)
+    direction, prior_normal, prior_length = ((prior.direction, prior.normal, prior.length)
+                                            if basis is None else basis)
+    anchors = prior.p0 + along[:, None] * direction
+    fractions = (anchors-prior.p0) @ direction / prior_length
+    expected = np.clip(prior.width0 + fractions*(prior.width1-prior.width0), .5, 4096)
     center = edge_y + edge['polarity'] * .5 * expected
     outside = edge_y - edge['polarity'] * 3.
-    good = ((np.abs(center - radius) <= single_edge_max_offset)
-            & _sample_valid(valid, x, center)
-            & _sample_valid(valid, x, outside))
-    contrast = _sample(gray, x, center) - _sample(gray, x, outside)
+    valid_probes = _sample_rows(valid, x, (center, outside)) >= 1. - 1e-6
+    good = (np.abs(center - radius) <= single_edge_max_offset) & valid_probes[0] & valid_probes[1]
+    intensities = _sample_rows(gray, x, (center, outside))
+    contrast = intensities[0] - intensities[1]
     good &= contrast >= min_contrast
     records = []
     for index in np.flatnonzero(good):
         normal = float(center[index] - radius)
-        point = anchors[index] + normal * prior.normal
+        point = anchors[index] + normal * prior_normal
         quality = .6 * float(contrast[index] / (contrast[index] + 10.))
         records.append(dict(point=point, along=float(along[index]), offset=normal,
                             quality=quality, tile_id=tile_id, width_px=None, paired=False))
@@ -275,11 +287,15 @@ def observe_full_line(frame_bgr, prior, *, occlusion_mask=None, tile_length_px=1
         return BlockLineObservation(geometry, float(confidence), float(support), residual,
                                     samples.copy(), weights.copy(), widths or [], diagnostics)
     radius = int(math.ceil(.5 * max(prior.width0, prior.width1) + search_radius_px + 6.))
+    prior_length = prior.length
+    prior_direction = (prior.p1-prior.p0) / prior_length
+    prior_normal = np.array([-prior_direction[1], prior_direction[0]])
+    basis = (prior_direction, prior_normal, prior_length)
     visible = _clip_segment(np.stack((prior.p0, prior.p1)), -search_radius_px, -search_radius_px,
                             shape[1] - 1 + search_radius_px, shape[0] - 1 + search_radius_px)
     if visible is None:
         return finish('parent_out_of_frame')
-    lower, upper = (visible - prior.p0) @ prior.direction
+    lower, upper = (visible - prior.p0) @ prior_direction
     if upper - lower < min_sample_span_px:
         return finish('insufficient_visible_parent_length')
     length = upper - lower
@@ -294,8 +310,8 @@ def observe_full_line(frame_bgr, prior, *, occlusion_mask=None, tile_length_px=1
     for tile_id, begin in enumerate(starts):
         mark = perf_counter()
         along_values = np.arange(begin, min(upper, begin + tile_span) + .001, dtype=np.float32)
-        points = (prior.p0 + along_values[None, :, None] * prior.direction
-                  + normal_values[:, None, None] * prior.normal)
+        points = (prior.p0 + along_values[None, :, None] * prior_direction
+                  + normal_values[:, None, None] * prior_normal)
         mx, my = points[..., 0].astype(np.float32), points[..., 1].astype(np.float32)
         valid = ((mx >= 0) & (mx <= shape[1] - 1) & (my >= 0) & (my <= shape[0] - 1))
         if blocked_image is not None:
@@ -323,7 +339,7 @@ def observe_full_line(frame_bgr, prior, *, occlusion_mask=None, tile_length_px=1
                 records.extend(_pair_samples(tile, valid, first, second, radius=radius,
                     along_start=begin, prior=prior, tile_id=tile_id, sample_spacing=sample_spacing_px,
                     search_radius=search_radius_px, min_contrast=min_contrast,
-                    max_pair_width=max_pair_width_px, min_pair_overlap=min_pair_overlap_px))
+                    max_pair_width=max_pair_width_px, min_pair_overlap=min_pair_overlap_px, basis=basis))
         # A short paired fragment must not suppress useful single-edge evidence
         # elsewhere in this tile. Prefer pairs per along-line bin, retaining the
         # existing stricter single-edge gate only for uncovered bins.
@@ -332,7 +348,7 @@ def observe_full_line(frame_bgr, prior, *, occlusion_mask=None, tile_length_px=1
         for edge in edges:
             singles = _single_samples(tile, valid, edge, radius=radius,
                 along_start=begin, prior=prior, tile_id=tile_id, sample_spacing=sample_spacing_px,
-                min_contrast=min_contrast, single_edge_max_offset=single_edge_max_offset_px)
+                min_contrast=min_contrast, single_edge_max_offset=single_edge_max_offset_px, basis=basis)
             records.extend(record for record in singles
                 if int(math.floor((record['along'] - lower) / sample_spacing_px)) not in paired_bins)
         diagnostics['timings_ms']['sampling'] += (perf_counter() - mark) * 1000.

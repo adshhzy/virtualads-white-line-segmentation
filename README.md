@@ -23,6 +23,8 @@ Linux/macOS 可用 `python3 -m venv .venv` 创建环境，并将上述 Python �
 
 ## 当前实现
 
+**新增保持输出的性能优化和有界 CPU/GPU 流水线。** 默认 LSD/EMA 的 1080p 三目标 CPU 核心由同轮平均 26.79 ms 降至 22.58 ms；687 帧同输入对照中，两种观察器各 573 次输出比较均逐字节相同。加入实际运动估计和固定源素材 GPU 合成后，本机 RTX 4090 短序列的流水线持续吞吐为 36.98–37.78 fps；30 fps 节拍回放无丢帧、无持续输入积压，720 份完整输出与对应串行结果一致。此为有限回放，单帧延迟/输出间隔仍有波动，不含采集编解码和完整生产回调。完整源码基线保留为 `realtime-baseline-b509909`；改动、接入与全部边界见[实时性能说明](docs/REALTIME_PERFORMANCE.md)，[七图新旧对照](outputs/realtime_release/seven_static/index.html)。
+
 **本轮新增剖面定位与观测不确定性跟踪。** `FullLineSegmenter` 可显式选择 `observer_mode="profile", tracking_mode="adaptive"`，沿父线的局部亮度剖面提供位置证据，运动对齐后的几何与协方差共同控制更新幅度；物理宽度仍只在预热学习，直播严格使用相机投影。另保留 LSD 与 LSD 后剖面精修两条路径。默认 `lsd/ema` 保持兼容，原可见 mask 接口不变。
 
 修改前的 `full-line-lsd-v1.1` 已按原始字节冻结在 `white_line/baselines/full_line_v1/`。本轮还修复了预热宽度被少量范围内样本误导的问题，加入共享预处理、五方法消融和逐帧 CPU 到真实 GPU 局部 ROI 合成测量。接口、实测收益和未通过的条件见[本轮说明](docs/REFINED_LINE.md)。

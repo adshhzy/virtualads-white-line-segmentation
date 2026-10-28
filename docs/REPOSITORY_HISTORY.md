@@ -17,6 +17,8 @@
 | `full-line-lsd-v1` | 预热冻结世界线宽、全父线分块 LSD/稳健加权 SVD、运动预测保持、有限子段保护与三方对照；原 protection-alpha-v1 另冻结 19 个来源文件 | `white_line/full_line.py`、`white_line/block_lsd.py`、`white_line/width_calibration.py`、`white_line/baselines/protection_v1/`、`docs/FULL_LINE_LSD.md` |
 | `full-line-lsd-v1.1` | 修复 Windows CI 临时目录短路径/长路径别名导致的测试误判；算法与 v1 的正式对照逐字节一致，v1 标签保留 | `tests/test_full_line_runner.py` |
 | `refined-line-v2` | 剖面/LSD 精修位置观察、带观测不确定性的运动对齐跟踪、预热有效样本比例门控、共享预处理及 CPU 到真实 GPU 合成计时；v1.1 另冻结 22 个来源文件 | `white_line/profile_observation.py`、`white_line/geometry_filter.py`、`white_line/baselines/full_line_v1/`、`docs/REFINED_LINE.md` |
+| `realtime-baseline-b509909` | 性能优化前的完整提交 b509909；算法与 refined-line-v2 一致，包含新增公开留出数据验证 | 可用 `scripts/benchmark_realtime.py --create-snapshot` 从 Git 导出并逐 SHA 校验；不会修改包内旧基线 |
+| `realtime-v1` | 保持输出的 LSD/剖面优化、逐线投影去重、广告素材输入复用、两帧在途的有界 CPU/GPU 流水线及完整对比 | `white_line/render_inputs.py`、`white_line/ordered_pipeline.py`、`docs/REALTIME_PERFORMANCE.md` |
 
 前四个标签标记最初整理时导入各阶段内容的提交，不还原不存在的逐步开发提交。`continuity-v4` 及后续提交记录独立仓库建立后的实际改动。早期历史标签保留原始代码和冻结包，不将历史代码重写到主 `white_line/` 实现中；`weak-line-v3` 标签可直接检出当时完整主实现。main 同时保存全部必要基线，做版本对比无需切换标签。包内 `__version__` 不是上述实验阶段标签。
 
@@ -68,6 +70,8 @@ python run_weak_holdout.py --output outputs/weak_holdout_reproduced
 评估输出使用新的目录；不要覆盖随仓库保留的历史证据。七张实拍 ROI 没有人工像素标注，其派生连续帧不能代替真实直播验收。合成真值、抖动指标和耗时边界见[当前改进说明](CONTINUITY_V4.md)及[v3 说明](WEAK_LINE_RECOVERY.md)。不同机器或依赖版本的时间、数值结果可能不同；`requirements-baseline.txt` 记录原测量环境，并非跨平台锁文件。
 
 ## 保留与重建的评测资料
+
+保持输出的性能阶段保留完整源码基线 Git 标签、687 帧 CPU 同轮数字对照、七图合成差值及真实 GPU 广告接入记录。LSD/profile 各自与同一观察器的优化前版本比较；固定素材和旧全屏预投影素材属于不同工作负载。复现及限制见[实时性能说明](REALTIME_PERFORMANCE.md)。
 
 剖面与自适应跟踪阶段保留五方法同场对照、七图与合成媒体、真实预热诊断，以及当前帧 CPU 分割到 GPU 局部 ROI 合成的直接计时。完整记录及限制见[本轮说明](REFINED_LINE.md)。新增冻结 `full_line_v1` 的原始来源文件、嵌套清单及标签均保持历史字节，默认已有业务入口不会自动切换到新观察模式。
 

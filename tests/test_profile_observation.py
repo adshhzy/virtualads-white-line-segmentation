@@ -10,7 +10,8 @@ import numpy as np
 from white_line.block_lsd import observe_full_line
 from white_line.observation_preprocessing import prepare_observation_frame, line_observation_uncertainty
 from white_line.observations import LineGeometry
-from white_line.profile_observation import observe_profile_line, observe_lsd_profile_line, _profile_centres
+from white_line.profile_observation import (observe_profile_line, observe_lsd_profile_line,
+    _profile_centres, _masked_row_median, _finite_median)
 
 
 class ProfileObservationTests(unittest.TestCase):
@@ -25,6 +26,20 @@ class ProfileObservationTests(unittest.TestCase):
 
     def prior(self, y=96.):
         return LineGeometry([20., y], [380., y], 4., 7.)
+
+    def test_finite_medians_preserve_odd_even_ragged_sample_sets(self):
+        rng = np.random.default_rng(649)
+        values = rng.uniform(-200., 255., (24, 47)).astype(np.float32)
+        valid = np.zeros(values.shape, bool)
+        for index, row in enumerate(valid):
+            row[rng.choice(len(row), index+1, replace=False)] = True
+        expected = np.array([np.median(row[keep]) for row, keep in zip(values, valid)], np.float32)
+        np.testing.assert_array_equal(_masked_row_median(values, valid), expected)
+        for row, keep, median in zip(values, valid, expected):
+            self.assertEqual(_finite_median(row[keep]), float(median))
+        offsets = np.arange(values.shape[1], dtype=np.float32)[None, :]*.5-10.
+        np.testing.assert_array_equal(_masked_row_median(offsets, valid),
+            [np.median(offsets[0, keep]) for keep in valid])
 
     def test_profile_centres_correct_position_keep_widths_and_do_not_measure_width(self):
         image = self.scene()

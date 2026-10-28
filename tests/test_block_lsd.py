@@ -6,7 +6,7 @@ from unittest.mock import patch
 import cv2
 import numpy as np
 
-from white_line.block_lsd import observe_full_line
+from white_line.block_lsd import observe_full_line, _sample, _sample_rows
 from white_line.observations import LineGeometry
 from white_line.observation_preprocessing import prepare_observation_frame
 
@@ -27,6 +27,15 @@ class BlockLSDTests(unittest.TestCase):
 
     def prior(self, *, y=90., width=4.):
         return LineGeometry([20., y], [380., y], width, width)
+
+    def test_stacked_probes_match_individual_remap_including_invalid_boundaries(self):
+        rng = np.random.default_rng(431)
+        image = rng.uniform(-5., 250., (30, 40)).astype(np.float32)[:, ::2]
+        x = np.array([-2.3, -.01, 0., .5, 5.231, 18.98, 19., 20.01])
+        rows = [rng.uniform(-1.5, 31., len(x)) for _ in range(5)]
+        stacked = _sample_rows(image, x, rows)
+        for index, y in enumerate(rows):
+            np.testing.assert_array_equal(stacked[index], _sample(image, x, y))
 
     def test_double_edges_correct_prior_position_without_changing_its_width(self):
         image, p0, p1 = horizontal_scene()

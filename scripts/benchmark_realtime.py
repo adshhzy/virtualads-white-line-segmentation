@@ -1,0 +1,681 @@
+"""Compare immutable and current EMA implementations without changing old harnesses.
+
+Only independent segmenter calls are timed. Input generation, shared frozen-v1
+width calibration, validation, hashing and optional mismatch caches are outside
+those intervals. This CPU benchmark does not include rendering or video I/O.
+"""
+from __future__ import annotations
+
+import argparse
+from copy import deepcopy
+from datetime import datetime, timezone
+import hashlib
+import html
+import importlib
+import importlib.util
+import json
+from pathlib import Path
+from pathlib import PurePosixPath
+import subprocess
+import sys
+import tarfile
+from time import perf_counter, process_time
+
+import cv2
+import numpy as np
+
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+METHODS = ("baseline_lsd", "current_lsd", "baseline_profile", "current_profile")
+PAIRS = (("baseline_lsd", "current_lsd"), ("baseline_profile", "current_profile"))
+IDS = ("center_midline", "left_penalty_front", "right_penalty_front")
+GEOMETRIES = ("geometry", "protection_geometry", "raw_protection_geometry")
+ARRAYS = ("projected_endpoints", "geometry_band", "visible_mask", "visible_confidence",
+          "search_band", "target_extent", "protection_alpha", "raw_protection_alpha")
+INPUT_ARRAYS = ("image", "world_to_image", "parent_segments_world", "segments_world",
+                "motion_h", "occlusion_mask")
+# Independently measured GPU integration files; never imported by this CPU path.
+EXCLUDED_GPU_SOURCES = ("white_line/render_inputs.py", "scripts/check_realtime_renderer.py")
+
+
+def jsonable(value):
+    if isinstance(value, np.ndarray):
+        return value.tolist()
+    if isinstance(value, np.generic):
+        return value.item()
+    if isinstance(value, Path):
+        return str(value)
+    if isinstance(value, dict):
+        return {str(k): jsonable(v) for k, v in value.items()}
+    if isinstance(value, (tuple, list)):
+        return [jsonable(v) for v in value]
+    return value
+
+
+def canonical(value):
+    return json.dumps(jsonable(value), sort_keys=True, separators=(",", ":"), allow_nan=False)
+
+
+def file_hash(path):
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
+def safe_snapshot_path(root, name):
+    """Git/tar names are POSIX paths; Windows drives/ADS/backslashes are rejected."""
+    relative = PurePosixPath(name)
+    if (not name or relative.is_absolute() or ".." in relative.parts or "\\" in name
+            or ":" in name or "\x00" in name):
+        raise ValueError("Unsafe snapshot path: " + name)
+    target = (Path(root) / Path(*relative.parts)).resolve()
+    if target == Path(root).resolve() or not target.is_relative_to(Path(root).resolve()):
+        raise ValueError("Unsafe snapshot path: " + name)
+    return target
+
+
+def extract_snapshot_archive(stream, snapshot, expected_paths, *, max_bytes=16 * 1024 * 1024):
+    """Extract a bounded streamed Git tar, checking paths and every output hash."""
+    class HashedReader:
+        def __init__(self, source):
+            self.source, self.hash = source, hashlib.sha256()
+
+        def read(self, size=-1):
+            data = self.source.read(size)
+            self.hash.update(data)
+            return data
+
+    reader, files, total = HashedReader(stream), {}, 0
+    expected_paths = set(expected_paths)
+    with tarfile.open(fileobj=reader, mode="r|") as archive:
+        for member in archive:
+            path = safe_snapshot_path(snapshot, member.name)
+            if member.isdir():
+                continue
+            if not member.isfile() or member.name not in expected_paths or member.name in files:
+                raise ValueError("Unexpected or linked snapshot member: " + member.name)
+            total += member.size
+            if total > max_bytes:
+                raise ValueError("Snapshot exceeds bounded source-only archive size")
+            path.parent.mkdir(parents=True, exist_ok=True)
+            source, digest = archive.extractfile(member), hashlib.sha256()
+            with path.open("xb") as destination:
+                while True:
+                    chunk = source.read(65536)
+                    if not chunk:
+                        break
+                    destination.write(chunk)
+                    digest.update(chunk)
+            if path.stat().st_size != member.size or file_hash(path) != digest.hexdigest():
+                raise ValueError("Snapshot extraction integrity failure")
+            files[member.name] = dict(sha256=digest.hexdigest(), bytes=member.size)
+    # Include tar padding in the archive digest without buffering the archive.
+    while reader.read(65536):
+        pass
+    if set(files) != expected_paths:
+        raise ValueError("Git archive omitted a selected baseline file")
+    return files, reader.hash.hexdigest()
+
+
+def create_snapshot(snapshot, manifest_path, *, baseline_ref="b509909", repository=ROOT):
+    snapshot, manifest_path = Path(snapshot).resolve(), Path(manifest_path).resolve()
+    if snapshot.exists() or manifest_path.exists():
+        raise FileExistsError("Refusing to overwrite a baseline snapshot or its manifest")
+    repository = Path(repository).resolve()
+    commit = subprocess.check_output(["git", "rev-parse", "--verify", baseline_ref + "^{commit}"],
+                                    cwd=repository, text=True).strip()
+    if len(commit) != 40 or not all(c in "0123456789abcdef" for c in commit):
+        raise ValueError("Unexpected resolved Git commit")
+    paths = subprocess.check_output(["git", "ls-tree", "-r", "--name-only", "-z", commit],
+                                    cwd=repository).decode("utf-8").split("\0")
+    paths = [p for p in paths if p and not p.startswith("outputs/")]
+    for path in paths:
+        safe_snapshot_path(snapshot, path)
+    roots = sorted({path.split("/")[0] for path in paths})
+    process = subprocess.Popen(["git", "archive", "--format=tar", commit, "--", *roots],
+        cwd=repository, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    try:
+        files, archive_hash = extract_snapshot_archive(process.stdout, snapshot, paths)
+        error = process.stderr.read().decode("utf-8", errors="replace")
+        if process.wait() != 0:
+            raise RuntimeError("git archive failed: " + error)
+    except BaseException:
+        if process.poll() is None:
+            process.terminate()
+        process.communicate()
+        raise
+    finally:
+        process.stdout.close()
+        process.stderr.close()
+    manifest = dict(schema="realtime-source-snapshot-v1", created_utc=datetime.now(timezone.utc).isoformat(),
+        repository_commit=commit, requested_ref=baseline_ref, snapshot_path=str(snapshot),
+        archive_sha256=archive_hash, files=files, file_count=len(files),
+        total_bytes=sum(v["bytes"] for v in files.values()),
+        scope="All tracked files except outputs/; streamed from immutable Git objects. Public image caches/dependency environments are external.")
+    manifest_path.parent.mkdir(parents=True, exist_ok=True)
+    manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8", newline="\n")
+    verify_snapshot(snapshot, manifest_path)
+    return manifest
+
+
+def array_record(value):
+    if value is None:
+        return None
+    value = np.asarray(value)
+    if not np.isfinite(value).all():
+        raise ValueError("Nonfinite numeric output/input")
+    return dict(shape=list(value.shape), dtype=value.dtype.str,
+                sha256=hashlib.sha256(np.ascontiguousarray(value).tobytes()).hexdigest())
+
+
+def verify_snapshot(snapshot, manifest_path):
+    """Fail closed before importing a snapshot; no trust in directory names."""
+    snapshot, manifest_path = Path(snapshot).resolve(), Path(manifest_path).resolve()
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    if manifest.get("schema") != "realtime-source-snapshot-v1" or not manifest.get("files"):
+        raise ValueError("Unknown or empty baseline source manifest")
+    for name, entry in manifest["files"].items():
+        path = (snapshot / name).resolve()
+        if not path.is_relative_to(snapshot) or not path.is_file() or file_hash(path) != entry["sha256"]:
+            raise ValueError("Baseline snapshot SHA mismatch: " + name)
+    # Unrecorded Python files could be imported and would invalidate the oracle.
+    if any(p.relative_to(snapshot).as_posix() not in manifest["files"]
+           for p in (snapshot / "white_line").rglob("*.py")):
+        raise ValueError("Unrecorded Python file in baseline package")
+    return manifest
+
+
+def load_snapshot_package(snapshot, *, alias="_realtime_immutable_baseline"):
+    snapshot = Path(snapshot).resolve()
+    path = snapshot / "white_line" / "__init__.py"
+    if alias == "white_line" or not alias.isidentifier():
+        raise ValueError("Snapshot requires an independent package alias")
+    if alias in sys.modules:
+        module = sys.modules[alias]
+        if Path(module.__file__).resolve() != path:
+            raise ValueError("Snapshot package alias already belongs to another source tree")
+        return module
+    spec = importlib.util.spec_from_file_location(alias, path,
+        submodule_search_locations=[str(path.parent)])
+    if spec is None or spec.loader is None:
+        raise ValueError("Cannot import baseline package")
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[alias] = module
+    try:
+        spec.loader.exec_module(module)
+    except BaseException:
+        sys.modules.pop(alias, None)
+        raise
+    return module
+
+
+def execution_sources():
+    paths = list((ROOT / "white_line").rglob("*.py"))
+    paths += list((ROOT / "white_line/baselines").rglob("*.json"))
+    paths += list((ROOT / "configs").rglob("*.json"))
+    paths += list((ROOT / "scripts").glob("*.py")) + list(ROOT.glob("*.py"))
+    paths += [ROOT / "pyproject.toml", ROOT / "requirements.txt", ROOT / "requirements-baseline.txt"]
+    return {p.relative_to(ROOT).as_posix(): file_hash(p) for p in sorted(set(paths))
+            if p.relative_to(ROOT).as_posix() not in EXCLUDED_GPU_SOURCES}
+
+
+def loaded_package_sources(alias, root):
+    root = Path(root).resolve()
+    result = {}
+    for name, module in list(sys.modules.items()):
+        if name != alias and not name.startswith(alias + "."):
+            continue
+        path = getattr(module, "__file__", None)
+        if not path:
+            continue
+        path = Path(path).resolve()
+        if not path.is_relative_to(root):
+            raise ValueError("Package imported outside expected source root: " + name)
+        result[name] = dict(path=path.relative_to(root).as_posix(), sha256=file_hash(path))
+    return result
+
+
+class ComparedSession:
+    """Four independent trackers, one unchanged historical width warmup."""
+    def __init__(self, baseline_alias, *, factory=None, reference_factory=None, fallback_width=.12):
+        if factory is None:
+            old = importlib.import_module(baseline_alias + ".full_line").FullLineSegmenter
+            current = importlib.import_module("white_line.full_line").FullLineSegmenter
+
+            def factory(method, **kwargs):
+                cls = old if method.startswith("baseline_") else current
+                return cls(observer_mode=method.split("_", 1)[1], tracking_mode="ema", **kwargs)
+        if reference_factory is None:
+            reference_factory = importlib.import_module(
+                baseline_alias + ".baselines.full_line_v1.full_line").FullLineSegmenter
+        self.factory, self.reference_factory = factory, reference_factory
+        self.fallback_width = fallback_width
+        self.session = None
+        self.profiles = {}
+        self.pipelines = {}
+        self.profile = None
+
+    def prepare(self, sample):
+        from white_line.evaluate_full_line import algorithm_call
+        key = str(sample.metadata.get("width_session_id", sample.scene_id))
+        direct = sample.world_to_image is None
+        if key != self.session:
+            self.session, self.direct = key, direct
+            self.profile, self.pipelines = None, {}
+            self.units = ("normalized_pitch_chart" if
+                sample.metadata.get("kind") == "real_contiguous_broadcast_frames" else "metres")
+            self.record = dict(mode="pixel_priors" if direct else "shared_frozen_full_line_v1_warmup",
+                units="pixels" if direct else self.units, warmup_frames=0, profile=None)
+            self.profiles[key] = self.record
+            if direct:
+                self._instantiate()
+            else:
+                self.reference = self.reference_factory(match_id=key, coordinate_units=self.units,
+                                                        estimate_motion=True)
+        elif direct != self.direct:
+            raise ValueError("Input mode changed within a width session")
+        if sample.phase not in ("warmup", "live"):
+            raise ValueError("Unknown phase")
+        if sample.phase == "warmup":
+            if self.profile is not None:
+                raise ValueError("Warmup resumed after immutable profile was frozen")
+            self.record["warmup_frames"] += 1
+            if not direct:
+                start = perf_counter()
+                diagnostic = algorithm_call(self.reference, "full_line_v1", sample, warmup=True)
+                return dict(shared_width_warmup_ms=(perf_counter() - start) * 1000.,
+                            shared_width_diagnostic=diagnostic)
+        elif not direct and self.profile is None:
+            start = perf_counter()
+            self.profile = deepcopy(self.reference.freeze_widths(fallback_widths=self.fallback_width))
+            self.record.update(profile=deepcopy(self.profile), explicit_fallback=self.fallback_width,
+                               freeze_ms=(perf_counter() - start) * 1000.)
+            start = perf_counter()
+            self._instantiate()
+            self.record["load_four_profiles_ms"] = (perf_counter() - start) * 1000.
+        return None
+
+    def _instantiate(self):
+        self.pipelines = {m: self.factory(m, match_id=self.session, coordinate_units=self.units,
+            estimate_motion=True, **({"width_profile": deepcopy(self.profile)}
+                                     if self.profile is not None else {})) for m in METHODS}
+        self.check_profiles()
+
+    def check_profiles(self):
+        if self.profile is not None:
+            for method, pipeline in self.pipelines.items():
+                if canonical(pipeline.width_profile) != canonical(self.profile):
+                    raise ValueError("Frozen width profile differs: " + method)
+
+    def process(self, method, sample):
+        from white_line.evaluate_full_line import algorithm_call
+        return algorithm_call(self.pipelines[method], method, sample)
+
+
+def input_record(sample):
+    record = {name: array_record(getattr(sample, name, None)) for name in INPUT_ARRAYS}
+    record.update(scene_id=sample.scene_id, frame_id=sample.frame_id, timestamp_ms=sample.timestamp_ms,
+        phase=sample.phase, force_cut=bool(sample.force_cut), priors=jsonable(sample.priors),
+        parent_priors=jsonable(sample.parent_priors),
+        calibration_confidence=sample.metadata.get("calibration_confidence", 1.))
+    record["sha256"] = hashlib.sha256(canonical(record).encode()).hexdigest()
+    return record
+
+
+def geometry_array(value):
+    return None if value is None else np.r_[value.p0, value.p1, value.width0, value.width1]
+
+
+def compare_array(before, after):
+    if before is None or after is None:
+        exact = before is None and after is None
+        return dict(numeric_exact=exact, bitwise_exact=exact, max_abs_difference=0. if exact else None,
+                    different_values=0 if exact else None)
+    before, after = np.asarray(before), np.asarray(after)
+    array_record(before), array_record(after)  # Reject NaN/Inf, including identical NaN payloads.
+    if before.shape != after.shape or before.dtype != after.dtype:
+        return dict(numeric_exact=False, bitwise_exact=False, max_abs_difference=None,
+                    different_values=None, reason="shape_or_dtype_changed")
+    equal = bool(np.array_equal(before, after))
+    bitwise = before.tobytes() == after.tobytes()
+    return dict(numeric_exact=equal, bitwise_exact=bitwise,
+        max_abs_difference=float(np.max(np.abs(before.astype(np.float64) - after.astype(np.float64))))
+            if before.size and not equal else 0.,
+        different_values=int(np.count_nonzero(before != after)))
+
+
+def compare_results(before, after):
+    records = []
+    before_ids, after_ids = tuple(r.region_id for r in before.regions), tuple(r.region_id for r in after.regions)
+    if before_ids != IDS or after_ids != IDS:
+        raise ValueError("Result is missing, duplicating or reordering fixed region IDs")
+    for old, new in zip(before.regions, after.regions):
+        same_bbox = jsonable(old.bbox) == jsonable(new.bbox)
+        same_status = old.status == new.status
+        arrays = {key: compare_array(getattr(old, key, None), getattr(new, key, None)) for key in ARRAYS}
+        geometry = {key: compare_array(geometry_array(getattr(old, key, None)),
+                    geometry_array(getattr(new, key, None))) for key in GEOMETRIES}
+        for item in (old, new):
+            if item.bbox is not None:
+                if item.protection_alpha is None or item.protection_geometry is None:
+                    raise ValueError("Available ROI has missing protection output")
+                x0, y0, x1, y1 = item.bbox
+                if np.asarray(item.protection_alpha).shape != (y1 - y0, x1 - x0):
+                    raise ValueError("Local protection alpha does not match bbox")
+                alpha = np.asarray(item.protection_alpha)
+                if np.any((alpha < 0) | (alpha > 1)):
+                    raise ValueError("Protection alpha is outside [0,1]")
+                expected = geometry_array(item.raw_protection_geometry)[-2:]
+                actual = geometry_array(item.protection_geometry)[-2:]
+                if not np.array_equal(expected, actual):
+                    raise ValueError("Live output changed frozen projected widths")
+        checks = list(arrays.values()) + list(geometry.values())
+        records.append(dict(region_id=old.region_id, bbox_equal=same_bbox, status_equal=same_status,
+            arrays=arrays, geometry=geometry,
+            numeric_exact=same_bbox and same_status and all(c["numeric_exact"] for c in checks),
+            bitwise_exact=same_bbox and same_status and all(c["bitwise_exact"] for c in checks)))
+    return dict(numeric_exact=all(r["numeric_exact"] for r in records),
+                bitwise_exact=all(r["bitwise_exact"] for r in records), regions=records)
+
+
+def output_record(result):
+    return [dict(region_id=r.region_id, bbox=jsonable(r.bbox), status=r.status,
+        geometry={key: jsonable(geometry_array(getattr(r, key, None))) for key in GEOMETRIES},
+        arrays={key: array_record(getattr(r, key, None)) for key in ARRAYS}) for r in result.regions]
+
+
+def statistics(values):
+    values = np.asarray(values, np.float64)
+    return dict(count=len(values), mean=float(values.mean()) if values.size else None,
+        p50=float(np.percentile(values, 50)) if values.size else None,
+        p95=float(np.percentile(values, 95)) if values.size else None,
+        max=float(values.max()) if values.size else None)
+
+
+def summarize(rows, *, steady_skip=3):
+    result = dict(frames=len(rows), warmup_frames=sum(r["phase"] == "warmup" for r in rows),
+        live_frames=sum(r["phase"] == "live" for r in rows),
+        failed_frames=sum(bool(r.get("error")) for r in rows), timing={}, numerical={})
+    for method in METHODS:
+        groups = {}
+        for group in ("all_live", "steady_live", "direct_warmup"):
+            subset = [r for r in rows if method in r.get("methods", {}) and not r.get("error") and
+                ((group == "direct_warmup" and r["phase"] == "warmup") or
+                 (group != "direct_warmup" and r["phase"] == "live" and
+                  (group != "steady_live" or r["frames_after_cut"] >= steady_skip)))]
+            stages = sorted({key for r in subset for key in r["methods"][method]["pipeline_ms"]})
+            groups[group] = {key: statistics([r["methods"][method][key] for r in subset])
+                            for key in ("wall_ms", "process_cpu_ms")}
+            groups[group]["stages_ms"] = {key: statistics([r["methods"][method]["pipeline_ms"][key]
+                for r in subset if key in r["methods"][method]["pipeline_ms"]]) for key in stages}
+        result["timing"][method] = groups
+    for baseline, current in PAIRS:
+        key = current.removeprefix("current_")
+        comparisons = [r["comparisons"][key] for r in rows if key in r.get("comparisons", {})]
+        differing = [r for r in rows if key in r.get("comparisons", {}) and
+                     not r["comparisons"][key]["numeric_exact"]]
+        live = [r for r in rows if r["phase"] == "live" and key in r.get("comparisons", {})]
+        result["numerical"][key] = dict(compared_frames=len(comparisons),
+            numeric_exact_frames=sum(c["numeric_exact"] for c in comparisons),
+            bitwise_exact_frames=sum(c["bitwise_exact"] for c in comparisons),
+            live_compared_frames=len(live), live_numeric_exact_frames=sum(r["comparisons"][key]["numeric_exact"] for r in live),
+            differing_indices=[r["index"] for r in differing],
+            noncomparable_alpha_arrays=sum(c["arrays"]["protection_alpha"]["max_abs_difference"] is None
+                for item in comparisons for c in item["regions"]),
+            alpha_max_abs_difference=max((c["arrays"]["protection_alpha"]["max_abs_difference"] or 0.
+                for item in comparisons for c in item["regions"]), default=0.))
+    result["same_run_speed"] = {}
+    for old, new in PAIRS:
+        a, b = result["timing"][old]["all_live"]["wall_ms"], result["timing"][new]["all_live"]["wall_ms"]
+        result["same_run_speed"][new.removeprefix("current_")] = dict(
+            mean_speedup=a["mean"] / b["mean"] if b["mean"] else None,
+            p95_speedup=a["p95"] / b["p95"] if b["p95"] else None)
+    return result
+
+
+def save_mismatch(output, index, sample, results):
+    """Save local evidence only; never allocate a four-method full-frame cache."""
+    arrays = {}
+    for method, result in results.items():
+        for i, region in enumerate(result.regions):
+            if region.bbox is None:
+                continue
+            x0, y0, x1, y1 = region.bbox
+            prefix = method + "__" + str(i)
+            arrays[prefix + "__bbox"] = np.asarray(region.bbox, np.int32)
+            arrays[prefix + "__input"] = sample.image[y0:y1, x0:x1]
+            arrays[prefix + "__alpha"] = region.protection_alpha
+    path = Path(output) / "mismatches" / f"{index:05d}.npz"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    np.savez_compressed(path, **arrays)
+    return dict(path=path.relative_to(output).as_posix(), sha256=file_hash(path), bytes=path.stat().st_size)
+
+
+def static_preview(output, index, sample, results):
+    """Small seven-photo reference composites, explicitly outside CPU timing."""
+    from white_line.evaluate_calibrated import _label, _panel, _write_image
+    from white_line.evaluate_protection import SceneAdvertisement, normalized_mask
+    from white_line.protection_compositing import composite_ad
+    ad, coverage = SceneAdvertisement().render(sample, results["baseline_lsd"].regions)
+    foreground = normalized_mask(sample.occlusion_mask, sample.image.shape[:2])
+    alphas, composites = {}, {}
+    for method in METHODS:
+        alpha = np.zeros(sample.image.shape[:2], np.float32)
+        for region in results[method].regions:
+            if region.bbox is not None:
+                x0, y0, x1, y1 = region.bbox
+                np.maximum(alpha[y0:y1, x0:x1], region.protection_alpha, out=alpha[y0:y1, x0:x1])
+        alphas[method] = alpha
+        composites[method] = composite_ad(sample.image, ad, coverage, alpha, foreground)[0]
+    panels, comparisons = [], {}
+    for old, new in PAIRS:
+        observer = new.removeprefix("current_")
+        difference = np.abs(alphas[old] - alphas[new])
+        heat = np.zeros_like(sample.image)
+        heat[..., 2] = np.rint(np.clip(difference * 1000., 0., 1.) * 255).astype(np.uint8)
+        comparisons[observer] = dict(composite_exact=bool(np.array_equal(composites[old], composites[new])),
+            alpha_max_abs_difference=float(difference.max()),
+            baseline_composite=array_record(composites[old]), current_composite=array_record(composites[new]))
+        labelled = [(observer + " / current original", sample.image),
+                    (observer + " / baseline composite", composites[old]),
+                    (observer + " / optimized composite", composites[new]),
+                    (f"alpha delta x1000 / max {difference.max():.3g}", heat)]
+        panels.append(np.hstack([_label(_panel(image, 320, 240), label) for label, image in labelled]))
+    relative = Path("preview") / f"{index:05d}.png"
+    _write_image(Path(output) / relative, np.vstack(panels))
+    return dict(path=relative.as_posix(), sha256=file_hash(Path(output) / relative), comparisons=comparisons)
+
+
+def run_dataset(name, samples, output, session, *, steady_skip=3, save_mismatches=2, preview_seven=False):
+    output = Path(output)
+    if output.exists() and any(output.iterdir()):
+        raise FileExistsError("Refusing to overwrite existing benchmark evidence")
+    output.mkdir(parents=True, exist_ok=True)
+    rows, execution_index, saved, last_scene, since_cut = [], 0, 0, None, 0
+    with (output / "frames.jsonl").open("w", encoding="utf-8", newline="\n") as log:
+        for index, sample in enumerate(samples):
+            if sample.scene_id != last_scene or sample.force_cut:
+                since_cut = 0
+            last_scene = sample.scene_id
+            row = dict(index=index, scene_id=sample.scene_id, frame_id=sample.frame_id,
+                phase=sample.phase, timestamp_ms=sample.timestamp_ms, frames_after_cut=since_cut,
+                input=input_record(sample), source_metadata=jsonable(sample.metadata), methods={}, comparisons={})
+            results = {}
+            try:
+                warmup = session.prepare(sample)
+                if warmup is not None:
+                    row["warmup"] = warmup
+                else:
+                    shift = execution_index % len(METHODS)
+                    order = METHODS[shift:] + METHODS[:shift]
+                    row["execution_order"] = list(order)
+                    for method in order:
+                        # No copy/hash/validation occurs inside the measured interval.
+                        wall, cpu = perf_counter(), process_time()
+                        result = session.process(method, sample)
+                        cpu_ms, wall_ms = (process_time() - cpu) * 1000., (perf_counter() - wall) * 1000.
+                        results[method] = result
+                        row["methods"][method] = dict(wall_ms=wall_ms, process_cpu_ms=cpu_ms,
+                            pipeline_ms=jsonable(result.timings_ms))
+                        if input_record(sample) != row["input"]:
+                            raise ValueError("Algorithm modified shared input: " + method)
+                    session.check_profiles()
+                    for old, new in PAIRS:
+                        row["comparisons"][new.removeprefix("current_")] = compare_results(results[old], results[new])
+                    for method, result in results.items():
+                        row["methods"][method]["outputs"] = output_record(result)
+                    if not all(c["numeric_exact"] for c in row["comparisons"].values()) and saved < save_mismatches:
+                        row["mismatch_cache"] = save_mismatch(output, index, sample, results)
+                        saved += 1
+                    if preview_seven and name == "seven_static" and sample.phase == "live":
+                        row["preview"] = static_preview(output, index, sample, results)
+                    execution_index += 1
+                if input_record(sample) != row["input"]:
+                    raise ValueError("Warmup modified shared input")
+            except Exception as error:
+                row["error"] = dict(type=type(error).__name__, message=str(error))
+                # Partial state after failure must not be scored as a successful stream.
+                log.write(canonical(row) + "\n")
+                log.flush()
+                raise
+            log.write(canonical(row) + "\n")
+            rows.append(row)
+            if sample.phase == "live":
+                since_cut += 1
+            results.clear()
+            if (index + 1) % 30 == 0:
+                log.flush()
+                print(canonical(dict(dataset=name, frames=index + 1, mismatches=sum(
+                    not all(c["numeric_exact"] for c in r["comparisons"].values()) for r in rows))), flush=True)
+    report = dict(schema="realtime-ema-dataset-v1", dataset=name, methods=METHODS,
+        summary=summarize(rows, steady_skip=steady_skip), profiles=session.profiles,
+        frames_file="frames.jsonl", frames_sha256=file_hash(output / "frames.jsonl"),
+        per_scene={scene: summarize([r for r in rows if r["scene_id"] == scene], steady_skip=steady_skip)
+                   for scene in dict.fromkeys(r["scene_id"] for r in rows)},
+        saved_mismatch_frames=saved)
+    previews = [r for r in rows if "preview" in r]
+    if previews:
+        sections = ["<!doctype html><meta charset='utf-8'><title>Realtime exactness: seven ROI photos</title>",
+            "<style>body{font:16px sans-serif;max-width:1320px;margin:auto;background:#eee}img{width:100%;height:auto}section{margin:30px 0}</style>",
+            "<h1>Baseline / optimized EMA: seven ROI photos</h1>",
+            "<p>Same input, local pixel priors, width and advertisement. Two rows: LSD and profile. "
+            "Right panel is absolute alpha difference amplified 1000 times; black means zero difference. "
+            "These crops have no pixel ground truth or full parent context. Foreground protection is only the supplied mask.</p>"]
+        for row in previews:
+            sections.append("<section><h2>" + html.escape(row["scene_id"]) + "</h2><img loading='lazy' src='" +
+                html.escape(row["preview"]["path"]) + "'><pre>" +
+                html.escape(canonical({k: dict(composite_exact=v["composite_exact"],
+                    alpha_max_abs_difference=v["alpha_max_abs_difference"]) for k, v in row["preview"]["comparisons"].items()})) +
+                "</pre></section>")
+        (output / "index.html").write_text("\n".join(sections) + "\n", encoding="utf-8", newline="\n")
+        report["preview_html"] = dict(path="index.html", sha256=file_hash(output / "index.html"), frames=len(previews))
+    (output / "report.json").write_text(json.dumps(jsonable(report), indent=2, allow_nan=False) + "\n", encoding="utf-8", newline="\n")
+    return report
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    baseline = ROOT / "outputs/realtime_baseline_b509909"
+    parser.add_argument("--snapshot", type=Path, default=baseline / "source_snapshot")
+    parser.add_argument("--snapshot-manifest", type=Path, default=baseline / "snapshot_manifest.json")
+    parser.add_argument("--create-snapshot", action="store_true", help="Only stream a source-only Git snapshot; do not benchmark")
+    parser.add_argument("--baseline-ref", default="b509909", help="Commit/tag to capture with --create-snapshot")
+    parser.add_argument("--output", type=Path)
+    parser.add_argument("--suites", nargs="+", choices=("seven", "derived", "real", "holdout", "synthetic"),
+                        default=["seven", "derived", "real", "holdout", "synthetic"])
+    parser.add_argument("--cases", nargs="+", choices=("parent_rescue", "projection_jitter", "zoom_cut_occlusion"),
+                        default=["parent_rescue", "projection_jitter", "zoom_cut_occlusion"])
+    parser.add_argument("--warmup-frames", type=int, default=18)
+    parser.add_argument("--live-frames", type=int, default=30)
+    parser.add_argument("--real-warmup-frames", type=int, default=10)
+    parser.add_argument("--steady-skip", type=int, default=3)
+    parser.add_argument("--save-mismatches", type=int, default=2)
+    parser.add_argument("--preview-seven", action="store_true", help="Small seven-photo baseline/current composites and alpha deltas")
+    parser.add_argument("--width", type=int, default=1920)
+    parser.add_argument("--height", type=int, default=1080)
+    parser.add_argument("--fps", type=float, default=30.)
+    parser.add_argument("--seed", type=int, default=20261027)
+    parser.add_argument("--opencv-threads", type=int, default=1)
+    parser.add_argument("--real-manifest", type=Path, default=ROOT / "data/calibrated_demo/ts_worldcup.json")
+    parser.add_argument("--holdout-manifest", type=Path, default=ROOT / "data/public_holdout_v1/ts_worldcup_holdout.json")
+    args = parser.parse_args(argv)
+    if args.create_snapshot:
+        manifest = create_snapshot(args.snapshot, args.snapshot_manifest, baseline_ref=args.baseline_ref)
+        print(canonical({key: manifest[key] for key in ("repository_commit", "file_count", "total_bytes")}))
+        return manifest
+    if args.output is None:
+        parser.error("--output is required when running a benchmark")
+    if args.output.exists() and any(args.output.iterdir()):
+        raise FileExistsError("Refusing to overwrite existing benchmark evidence")
+    if min(args.steady_skip, args.save_mismatches, args.real_warmup_frames) < 0 or args.opencv_threads < 1:
+        raise ValueError("Invalid benchmark counts")
+    manifest = verify_snapshot(args.snapshot, args.snapshot_manifest)
+    package = load_snapshot_package(args.snapshot)
+    # Shared scene code must stay byte-identical to the baseline; real manifests
+    # may be separate files but are explicitly hashed below.
+    for name in ("white_line/full_line_scenes.py", "white_line/protection_scenes.py"):
+        if file_hash(ROOT / name) != manifest["files"][name]["sha256"]:
+            raise ValueError("Scene generator changed; cannot claim identical benchmark inputs")
+    from white_line.evaluate_refined import runtime_metadata
+    from white_line.full_line_scenes import iter_full_line_sequence, iter_real_full_line_frames, iter_seven_full_line_frames
+    cv2.setNumThreads(args.opencv_threads)
+    start_sources = execution_sources()
+    args.output.mkdir(parents=True, exist_ok=True)
+    metadata = dict(schema="realtime-ema-benchmark-v1", created_utc=datetime.now(timezone.utc).isoformat(),
+        settings=jsonable(vars(args)), source=dict(baseline_commit=manifest["repository_commit"],
+            baseline_manifest_sha256=file_hash(args.snapshot_manifest),
+            baseline_snapshot=str(args.snapshot.resolve()), baseline_package_alias=package.__name__,
+            current_source_sha256=start_sources, excluded_unimported_gpu_sources=EXCLUDED_GPU_SOURCES), runtime=runtime_metadata(),
+        numerical_baseline=dict(observers=["lsd", "profile"], tracking="ema", comparison="same observer before/after only",
+            thresholds_or_tracking_tuning=False, primary_criterion="numeric exact, plus stricter byte-exact output checks",
+            shared_width_provider="snapshot frozen full_line_v1 warmup; same complete immutable profile loaded separately into all four methods",
+            warmup_not_a_test_of_current_width_gate=True),
+        timing_definition=dict(unit="milliseconds", timed="independent CPU segmenter process call, including its own motion/projection/observation/tracking/local raster",
+            excluded="input generation/decode, width warmup/freeze/load, validation/hashes, mismatch encoding, renderer/IPC/GPU/video I/O",
+            order="rotate all four methods one position each executed input frame, including direct warmup",
+            main="all live frames, first call and cut reacquisition retained",
+            steady=f"also report live frames after first {args.steady_skip} frames per scene or forced cut",
+            inherited_note="All methods share the process/native-library environment but own separate algorithm state; output hashing between calls is outside measured intervals."),
+        input_manifests={str(p.resolve()): file_hash(p) for p in (ROOT / "data/protection_demo/seven_roi_priors.json",
+                          args.real_manifest, args.holdout_manifest)}, datasets={})
+    (args.output / "execution_start.json").write_text(json.dumps(jsonable(metadata), indent=2) + "\n", encoding="utf-8", newline="\n")
+    jobs = []
+    if "seven" in args.suites:
+        jobs.append(("seven_static", iter_seven_full_line_frames(derived=False)))
+    if "derived" in args.suites:
+        jobs.append(("seven_derived", iter_seven_full_line_frames(warmup_frames=args.warmup_frames,
+            live_frames=args.live_frames, fps=args.fps, seed=args.seed)))
+    if "real" in args.suites:
+        jobs.append(("ts_worldcup", iter_real_full_line_frames(args.real_manifest, warmup_frames=args.real_warmup_frames)))
+    if "holdout" in args.suites:
+        jobs.append(("public_holdout", iter_real_full_line_frames(args.holdout_manifest, warmup_frames=args.real_warmup_frames)))
+    if "synthetic" in args.suites:
+        jobs += [("synthetic_" + case, iter_full_line_sequence(case, warmup_frames=args.warmup_frames,
+            live_frames=args.live_frames, shape=(args.height, args.width), fps=args.fps, seed=args.seed)) for case in args.cases]
+    for name, samples in jobs:
+        report = run_dataset(name, samples, args.output / name, ComparedSession(package.__name__),
+            steady_skip=args.steady_skip, save_mismatches=args.save_mismatches, preview_seven=args.preview_seven)
+        metadata["datasets"][name] = dict(report_path=f"{name}/report.json",
+            report_sha256=file_hash(args.output / name / "report.json"), summary=report["summary"])
+        print(canonical(dict(dataset=name, summary=report["summary"])), flush=True)
+        if execution_sources() != start_sources:
+            raise ValueError("Execution source changed during benchmark")
+    verify_snapshot(args.snapshot, args.snapshot_manifest)
+    if file_hash(args.snapshot_manifest) != metadata["source"]["baseline_manifest_sha256"]:
+        raise ValueError("Baseline manifest changed during benchmark")
+    if any(file_hash(path) != digest for path, digest in metadata["input_manifests"].items()):
+        raise ValueError("Input manifest changed during benchmark")
+    metadata["source"].update(current_source_sha256_at_end=execution_sources(),
+        baseline_loaded_modules=loaded_package_sources(package.__name__, args.snapshot),
+        current_loaded_modules=loaded_package_sources("white_line", ROOT))
+    if any(v["path"] not in start_sources for v in metadata["source"]["current_loaded_modules"].values()):
+        raise ValueError("An imported current package dependency was excluded from execution sources")
+    metadata["status"] = ("exact" if all(s["summary"]["numerical"][kind]["numeric_exact_frames"] ==
+        s["summary"]["numerical"][kind]["compared_frames"] for s in metadata["datasets"].values()
+        for kind in ("lsd", "profile")) else "numeric_differences")
+    (args.output / "report.json").write_text(json.dumps(jsonable(metadata), indent=2, allow_nan=False) + "\n", encoding="utf-8", newline="\n")
+    return metadata
+
+
+if __name__ == "__main__":
+    main()

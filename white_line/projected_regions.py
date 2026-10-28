@@ -96,10 +96,15 @@ def project_regions_from_camera(frame_shape, K, w2c, *, min_depth=1e-6, **kwargs
         raise ValueError("min_depth must be finite and > 0")
     h = world_to_image_from_camera(K, w2c)
     regions = project_regions(frame_shape, h, **kwargs)
+    return _check_camera_depth(regions, w2c, kwargs.get("segments"),
+        [float(kwargs.get("physical_line_width", .12))] * 3, min_depth)
+
+
+def _check_camera_depth(regions, w2c, segments, line_widths, min_depth):
     extrinsic = np.asarray(w2c, dtype=np.float64)
-    world_segments = _segments_array(kwargs.get("segments"))
-    line_width = float(kwargs.get("physical_line_width", .12))
-    for index, (region, world_points) in enumerate(zip(regions, world_segments)):
+    world_segments = _segments_array(segments)
+    for index, (region, world_points, line_width) in enumerate(
+            zip(regions, world_segments, line_widths)):
         if not np.isfinite(world_points).all():
             continue
         delta = world_points[1] - world_points[0]
@@ -120,6 +125,17 @@ def project_regions_from_camera(frame_shape, K, w2c, *, min_depth=1e-6, **kwargs
         else:
             region.diagnostics = diagnostics
     return regions
+
+
+def _project_regions_with_widths_from_camera(frame_shape, K, w2c, *,
+        physical_line_widths, padding=(50, 70), segments=None, min_depth=1e-6):
+    """Internal per-identity width path; retains all camera depth checks."""
+    if not math.isfinite(min_depth) or min_depth <= 0:
+        raise ValueError("min_depth must be finite and > 0")
+    h = world_to_image_from_camera(K, w2c)
+    regions = _project_regions_with_widths(frame_shape, h,
+        physical_line_widths=physical_line_widths, padding=padding, segments=segments)
+    return _check_camera_depth(regions, w2c, segments, physical_line_widths, min_depth)
 
 
 def _project(points, h):
@@ -198,22 +214,36 @@ def project_regions(frame_shape, world_to_image, *, physical_line_width=.12,
     offscreen target is ``out_of_frame`` even if its context padding would enter
     the image. Width is a geometric prior; these functions never infer visibility.
     """
+    if (not np.isscalar(physical_line_width)
+            or not math.isfinite(physical_line_width) or physical_line_width <= 0):
+        raise ValueError("physical_line_width must be finite and > 0")
+    return _project_regions_with_widths(frame_shape, world_to_image,
+        physical_line_widths=[physical_line_width] * 3, padding=padding, segments=segments)
+
+
+def _project_regions_with_widths(frame_shape, world_to_image, *,
+        physical_line_widths, padding=(50, 70), segments=None):
+    """Project each identity once with its own frozen physical width.
+
+    The public scalar API remains unchanged. Full-line callers previously
+    projected all three identities three times and retained one from each call.
+    """
     if (len(frame_shape) < 2
             or any(isinstance(x, (bool, np.bool_))
                    or not isinstance(x, (int, np.integer)) or x <= 0
                    for x in frame_shape[:2])):
         raise ValueError("frame_shape must begin with positive integer height,width")
     height, width = map(int, frame_shape[:2])
-    if (not np.isscalar(physical_line_width)
-            or not math.isfinite(physical_line_width) or physical_line_width <= 0):
-        raise ValueError("physical_line_width must be finite and > 0")
+    line_widths = np.asarray(physical_line_widths, dtype=np.float64)
+    if line_widths.shape != (3,) or not np.isfinite(line_widths).all() or np.any(line_widths <= 0):
+        raise ValueError("physical_line_widths must contain three finite positive widths")
     pad = np.asarray(padding, dtype=np.float64)
     if pad.shape != (2,) or not np.isfinite(pad).all() or np.any(pad < 0):
         raise ValueError("padding must contain finite nonnegative x,y context")
     h = _homography(world_to_image, "world_to_image")
     world_segments = _segments_array(segments)
     regions = []
-    for region_id, world_points in zip(REGION_IDS, world_segments):
+    for region_id, world_points, physical_line_width in zip(REGION_IDS, world_segments, line_widths):
         diagnostics = {"coordinate_system": "full_frame", "padding": pad.tolist(),
                        "physical_line_width": float(physical_line_width)}
         def invalid(reason):

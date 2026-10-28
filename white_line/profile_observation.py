@@ -36,6 +36,29 @@ def _validate(prior, scales, normal_step):
     return prior
 
 
+def _masked_row_median(values, valid):
+    """Median of nonempty bounded image/offset row subsets, without MaskedArray."""
+    counts = np.count_nonzero(valid, axis=1)
+    work = np.where(valid, values, np.inf)
+    work.sort(axis=1)
+    rows = np.arange(len(work))
+    lower = work[rows, (counts-1)//2]
+    upper = work[rows, counts//2]
+    # Both terms and the division stay in the original float32 dtype, just as
+    # NumPy's median mean of the central one/two entries. Inputs here are finite
+    # gray values, offsets or residuals; invalid positions are excluded by valid.
+    return (lower+upper)/2.
+
+
+def _finite_median(values):
+    """Exact finite float32 segment median used after observed edge validation."""
+    size = len(values)
+    middle = size//2
+    work = values.copy()
+    work.partition((middle-1, middle) if size % 2 == 0 else middle)
+    return float((work[middle-1]+work[middle])/np.float32(2.)) if size % 2 == 0 else float(work[middle])
+
+
 def _profile_centres(shared, prior, centers, normal, *, radius, min_contrast, normal_step):
     """Use local flanking background and interpolated threshold crossings."""
     if len(centers) == 0:
@@ -64,16 +87,16 @@ def _profile_centres(shared, prior, centers, normal, *, radius, min_contrast, no
                              profile_rejections=rejections)
     left, right = left[rows], right[rows]
     row_profiles, row_valid = profiles[rows], valid[rows]
-    left_level = np.nanmedian(np.where(left, row_profiles, np.nan), axis=1)
-    right_level = np.nanmedian(np.where(right, row_profiles, np.nan), axis=1)
-    left_x = np.nanmedian(np.where(left, offsets[None, :], np.nan), axis=1)
-    right_x = np.nanmedian(np.where(right, offsets[None, :], np.nan), axis=1)
+    left_level = _masked_row_median(row_profiles, left)
+    right_level = _masked_row_median(row_profiles, right)
+    left_x = _masked_row_median(offsets[None, :], left)
+    right_x = _masked_row_median(offsets[None, :], right)
     background = left_level[:, None] + ((offsets[None, :]-left_x[:, None]) *
         (right_level-left_level)[:, None] / (right_x-left_x)[:, None])
     signals = row_profiles-background
-    sides = np.where(left | right, signals, np.nan)
-    side_median = np.nanmedian(sides, axis=1)
-    mad = np.nanmedian(np.abs(sides-side_median[:, None]), axis=1)
+    sides = left | right
+    side_median = _masked_row_median(signals, sides)
+    mad = _masked_row_median(np.abs(signals-side_median[:, None]), sides)
     # Keep the original scalar promotion here: NumPy scalar * Python float
     # differs from array multiplication on some supported NumPy versions.
     noises = np.array([max(2., float(1.4826*value)) for value in mad])
@@ -107,7 +130,7 @@ def _profile_centres(shared, prior, centers, normal, *, radius, min_contrast, no
                 (signal[stop-1]-threshold)/max(1e-5, signal[stop-1]-signal[stop]), 0, 1)
             apparent_width = float(edge_right-edge_left)
             shift = float((edge_left+edge_right)*.5)
-            contrast = float(np.median(signal[start:stop]))
+            contrast = _finite_median(signal[start:stop])
             if (abs(shift) > radius or not .75 <= apparent_width <= min(64., 6.*expected[index]+2.)
                     or contrast < contrast_gate):
                 continue

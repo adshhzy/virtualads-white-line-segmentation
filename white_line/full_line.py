@@ -16,7 +16,8 @@ from .geometry_filter import adaptive_track
 from .integration import DEFAULT_FIELD_SEGMENTS
 from .observations import LineGeometry
 from .projected_regions import (REGION_IDS, _clip_segment, _homography,
-    project_regions, project_regions_from_camera, world_to_image_from_camera)
+    _project_regions_with_widths, _project_regions_with_widths_from_camera,
+    world_to_image_from_camera)
 from .protection import (ProtectedFrameResult, ProtectedRegionResult,
     ProtectedWhiteLineSegmenter, protection_alpha, regions_from_priors)
 from .width_calibration import MatchWidthCalibrator, project_width_samples
@@ -52,29 +53,28 @@ def _contained(parent, child, tolerance=1e-5):
 
 
 def _projection(frame_shape, H, segments, widths, padding, K=None, w2c=None):
-    result = []
-    for index, key in enumerate(REGION_IDS):
-        options = dict(segments=segments, physical_line_width=widths[key], padding=padding)
-        projected = (project_regions(frame_shape, H, **options) if K is None else
-                     project_regions_from_camera(frame_shape, K, w2c, **options))
-        result.append(projected[index])
-    return result
+    options = dict(segments=segments, physical_line_widths=[widths[key] for key in REGION_IDS],
+                   padding=padding)
+    return (_project_regions_with_widths(frame_shape, H, **options) if K is None else
+            _project_regions_with_widths_from_camera(frame_shape, K, w2c, **options))
 
 
 def _normal_offsets(line, points, normal):
-    denominator = float(line.normal @ normal)
+    line_normal = line.normal
+    denominator = float(line_normal @ normal)
     if abs(denominator) < .5:
         raise ValueError('Line direction is inconsistent with its physical prior')
-    return -((points - line.p0) @ line.normal) / denominator
+    return -((points - line.p0) @ line_normal) / denominator
 
 
 def _rigid_correction(prior, stable, reference):
     stable = stable.aligned_to(prior)
-    reference = prior.p0 + float((reference - prior.p0) @ prior.direction) * prior.direction
-    cosine = float(prior.direction @ stable.direction)
-    sine = float(prior.direction[0] * stable.direction[1] - prior.direction[1] * stable.direction[0])
+    prior_direction, stable_direction, stable_normal = prior.direction, stable.direction, stable.normal
+    reference = prior.p0 + float((reference - prior.p0) @ prior_direction) * prior_direction
+    cosine = float(prior_direction @ stable_direction)
+    sine = float(prior_direction[0] * stable_direction[1] - prior_direction[1] * stable_direction[0])
     rotation = np.array([[cosine, -sine], [sine, cosine]])
-    offset = float((stable.p0 - reference) @ stable.normal) * stable.normal
+    offset = float((stable.p0 - reference) @ stable_normal) * stable_normal
     matrix = np.eye(3)
     matrix[:2, :2] = rotation
     matrix[:2, 2] = reference + offset - rotation @ reference

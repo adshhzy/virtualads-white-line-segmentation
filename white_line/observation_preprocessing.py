@@ -41,7 +41,7 @@ def prepare_observation_frame(frame_bgr, *, occlusion_mask=None, gray_image=None
         raise ValueError('gray_image must be uint8 with the full frame HxW shape')
     if occlusion_mask is not None and (not isinstance(occlusion_mask, np.ndarray)
             or occlusion_mask.shape != shape or occlusion_mask.dtype.kind not in 'buif'
-            or not np.isfinite(occlusion_mask).all()):
+            or (occlusion_mask.dtype.kind == 'f' and not np.isfinite(occlusion_mask).all())):
         raise ValueError('occlusion_mask must be finite real full-frame HxW')
     gray = (cv2.cvtColor(frame_bgr, cv2.COLOR_BGR2GRAY) if gray_image is None
             else np.array(gray_image, dtype=np.uint8, order='C', copy=True))
