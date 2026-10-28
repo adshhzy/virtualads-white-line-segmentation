@@ -1,0 +1,417 @@
+"""Block-LSD parent-line tracking with frozen world widths and finite outputs.
+
+No runtime image width feeds back into geometry. The image-prior diagnostic
+entry explicitly cannot calibrate world widths or invent uncropped context.
+"""
+from __future__ import annotations
+
+import math
+from time import perf_counter
+import cv2
+import numpy as np
+
+from .block_lsd import observe_full_line
+from .integration import DEFAULT_FIELD_SEGMENTS
+from .observations import LineGeometry
+from .projected_regions import (REGION_IDS, _clip_segment, _homography,
+    project_regions, project_regions_from_camera, world_to_image_from_camera)
+from .protection import (ProtectedFrameResult, ProtectedRegionResult,
+    ProtectedWhiteLineSegmenter, protection_alpha, regions_from_priors)
+from .width_calibration import MatchWidthCalibrator
+
+
+DEFAULT_PARENT_SEGMENTS = np.array([
+    [[0., -34.], [0., 34.]], [[-36., -20.16], [-36., 20.16]],
+    [[36., -20.16], [36., 20.16]]])
+
+
+def _segments(value, default):
+    result = np.asarray(default if value is None else value, np.float64)
+    if result.shape == (3, 2, 3):
+        if np.any(np.abs(result[..., 2]) > 1e-8):
+            raise ValueError('Pitch lines must lie on z=0')
+        result = result[..., :2]
+    if result.shape != (3, 2, 2) or not np.isfinite(result).all():
+        raise ValueError('Segments must have shape (3,2,2) or planar (3,2,3)')
+    if np.any(np.linalg.norm(result[:, 1] - result[:, 0], axis=1) < 1e-6):
+        raise ValueError('Physical segments must have positive length')
+    return result.copy()
+
+
+def _contained(parent, child, tolerance=1e-5):
+    direction = parent[1] - parent[0]
+    length = np.linalg.norm(direction)
+    direction /= length
+    normal = np.array([-direction[1], direction[0]])
+    if np.max(np.abs((child - parent[0]) @ normal)) > tolerance:
+        return False
+    along = (child - parent[0]) @ direction
+    return along.min() >= -tolerance and along.max() <= length + tolerance
+
+
+def _projection(frame_shape, H, segments, widths, padding, K=None, w2c=None):
+    result = []
+    for index, key in enumerate(REGION_IDS):
+        options = dict(segments=segments, physical_line_width=widths[key], padding=padding)
+        projected = (project_regions(frame_shape, H, **options) if K is None else
+                     project_regions_from_camera(frame_shape, K, w2c, **options))
+        result.append(projected[index])
+    return result
+
+
+def _normal_offsets(line, points, normal):
+    denominator = float(line.normal @ normal)
+    if abs(denominator) < .5:
+        raise ValueError('Line direction is inconsistent with its physical prior')
+    return -((points - line.p0) @ line.normal) / denominator
+
+
+def _rigid_correction(prior, stable, reference):
+    stable = stable.aligned_to(prior)
+    reference = prior.p0 + float((reference - prior.p0) @ prior.direction) * prior.direction
+    cosine = float(prior.direction @ stable.direction)
+    sine = float(prior.direction[0] * stable.direction[1] - prior.direction[1] * stable.direction[0])
+    rotation = np.array([[cosine, -sine], [sine, cosine]])
+    offset = float((stable.p0 - reference) @ stable.normal) * stable.normal
+    matrix = np.eye(3)
+    matrix[:2, :2] = rotation
+    matrix[:2, 2] = reference + offset - rotation @ reference
+    return matrix
+
+
+class FullLineSegmenter:
+    """One instance per ordered camera stream; frozen widths survive shot resets.
+
+    Warmup is explicit; ``freeze_widths`` fails on missing evidence unless the
+    caller explicitly provides fallback widths. Different matches require a
+    new instance/profile. Same-match camera streams can share the saved profile.
+    """
+    def __init__(self, *, match_id=None, coordinate_units='metres', width_profile=None,
+                 child_only=False, estimate_motion=True, geometry_tau_ms=100.,
+                 max_gap_ms=250., max_offset_px=16., min_calibration_quality=.5,
+                 margin_px=.75, feather_px=1., end_margin_px=1.,
+                 bootstrap_width=.12, min_warmup_frames=3, observer_options=None,
+                 observation_hold_ms=250.):
+        values = (geometry_tau_ms, max_gap_ms, max_offset_px, min_calibration_quality,
+                  margin_px, feather_px, end_margin_px, bootstrap_width, observation_hold_ms)
+        if not all(math.isfinite(v) and v >= 0 for v in values) or min(
+                geometry_tau_ms, max_gap_ms, max_offset_px, bootstrap_width) <= 0:
+            raise ValueError('Invalid full-line settings')
+        if not 0 <= min_calibration_quality <= 1:
+            raise ValueError('Calibration quality must be in [0,1]')
+        self.width_calibrator = (MatchWidthCalibrator(match_id or 'default',
+            coordinate_units=coordinate_units, min_frames=min_warmup_frames) if width_profile is None
+            else MatchWidthCalibrator.from_profile(width_profile))
+        if match_id is not None and match_id != self.width_calibrator.match_id:
+            raise ValueError('A frozen profile belongs to a different match')
+        self.match_id = self.width_calibrator.match_id
+        self.child_only, self.geometry_tau_ms = bool(child_only), geometry_tau_ms
+        self.observation_hold_ms = observation_hold_ms
+        self.max_gap_ms, self.max_offset_px = max_gap_ms, max_offset_px
+        self.min_calibration_quality = min_calibration_quality
+        self.margin_px, self.feather_px, self.end_margin_px = margin_px, feather_px, end_margin_px
+        self.bootstrap_width = bootstrap_width
+        self.observer_options = dict(observer_options or {})
+        self.observer_options.setdefault('search_radius_px', max_offset_px)
+        # Reuse the existing independently checked thumbnail motion estimator;
+        # its visible pipeline is never run by this class.
+        self._motion_model = ProtectedWhiteLineSegmenter(estimate_motion=estimate_motion,
+            max_gap_ms=max_gap_ms)
+        self._warmup_seen = set()
+        self._warmup_last = {}
+        self.reset_tracking()
+
+    @property
+    def width_profile(self):
+        return self.width_calibrator.profile
+
+    def freeze_widths(self, fallback_widths=None):
+        return self.width_calibrator.freeze(fallback_widths)
+
+    def reset_tracking(self):
+        self._history = {}
+        self._last_observed = {}
+        self._frame_id = self._timestamp = self._scene = self._shape = self._mode = None
+        self._previous_H = self._template = None
+        self._motion_model.reset()
+
+    def _validate(self, frame, frame_id, timestamp, scene_id, occlusion, quality, mode, force_cut):
+        if (not isinstance(frame, np.ndarray) or frame.dtype != np.uint8 or frame.ndim != 3
+                or frame.shape[2] != 3 or min(frame.shape[:2]) < 2):
+            raise ValueError('Expected uint8 HxWx3 BGR frame')
+        if isinstance(frame_id, (bool, np.bool_)) or not isinstance(frame_id, (int, np.integer)):
+            raise ValueError('frame_id must be an integer')
+        if not math.isfinite(timestamp) or timestamp < 0 or not isinstance(scene_id, str) or not scene_id:
+            raise ValueError('Invalid timestamp/scene')
+        if not math.isfinite(quality) or not 0 <= quality <= 1:
+            raise ValueError('calibration_confidence must be in [0,1]')
+        if occlusion is not None and (not isinstance(occlusion, np.ndarray) or
+                occlusion.shape != frame.shape[:2] or not np.isfinite(occlusion).all()):
+            raise ValueError('Occlusion must be a finite full-frame mask')
+        reset = ('first_frame' if self._frame_id is None else 'forced_cut' if force_cut else
+                 'scene_changed' if scene_id != self._scene else
+                 'shape_changed' if frame.shape != self._shape else
+                 'input_mode_changed' if mode != self._mode else '')
+        if not reset and (frame_id <= self._frame_id or timestamp <= self._timestamp):
+            raise ValueError('Frame IDs and timestamps must increase within a shot')
+        dt = 0. if reset else timestamp - self._timestamp
+        if dt > self.max_gap_ms:
+            reset = 'timestamp_gap'
+        return reset, dt
+
+    def _world_inputs(self, frame, world_to_image, K, w2c, parents, children, widths):
+        if world_to_image is not None:
+            if K is not None or w2c is not None:
+                raise ValueError('Supply either world_to_image or K/w2c')
+            H = _homography(world_to_image, 'world_to_image')
+        else:
+            H = world_to_image_from_camera(K, w2c)
+        parent = _segments(parents, DEFAULT_PARENT_SEGMENTS)
+        child = _segments(children, DEFAULT_FIELD_SEGMENTS)
+        if any(not _contained(p, c) for p, c in zip(parent, child)):
+            raise ValueError('Each child must be a finite subsegment of its corresponding physical parent')
+        padding = math.ceil(self.max_offset_px + self.margin_px + self.feather_px + self.end_margin_px + 2)
+        projected_parents = _projection(frame.shape, H, parent, widths, (padding, padding), K, w2c)
+        projected_children = _projection(frame.shape, H, child, widths, (padding, padding), K, w2c)
+        return H, parent, child, projected_parents, projected_children
+
+    def observe_warmup(self, frame_bgr, frame_id, timestamp_ms, *, world_to_image=None,
+                       K=None, w2c=None, parent_segments_world=None, segments_world=None,
+                       scene_id='default', occlusion_mask=None, calibration_confidence=1.):
+        started = perf_counter()
+        if self.width_calibrator.frozen:
+            raise RuntimeError('Cannot add warmup frames after widths have been frozen')
+        self._validate(frame_bgr, frame_id, timestamp_ms, scene_id, occlusion_mask,
+                       calibration_confidence, 'warmup', False)
+        frame_key = (scene_id, int(frame_id))
+        previous = self._warmup_last.get(scene_id)
+        if frame_key in self._warmup_seen or (previous is not None and
+                (frame_id <= previous[0] or timestamp_ms <= previous[1])):
+            raise ValueError('Warmup frame IDs and timestamps must increase within a scene; no repeated frames')
+        widths = dict.fromkeys(REGION_IDS, self.bootstrap_width)
+        H, parent_world, _, parents, _ = self._world_inputs(frame_bgr, world_to_image, K, w2c,
+            parent_segments_world, segments_world, widths)
+        inverse = np.linalg.inv(H)
+        gray = cv2.cvtColor(frame_bgr, cv2.COLOR_BGR2GRAY)
+        records = {}
+        pending = []
+        for index, region in enumerate(parents):
+            if region.bbox is None or calibration_confidence < self.min_calibration_quality:
+                records[region.region_id] = {'accepted': False, 'reason': 'unavailable_or_untrusted_projection'}
+                continue
+            geometry = LineGeometry(*region.endpoints, *region.widths)
+            obs = observe_full_line(frame_bgr, geometry, occlusion_mask=occlusion_mask,
+                                    gray_image=gray, **self.observer_options)
+            direction = parent_world[index, 1] - parent_world[index, 0]
+            direction /= np.linalg.norm(direction)
+            world_normal = np.array([-direction[1], direction[0]])
+            samples, weights = [], []
+            for sample in obs.width_samples:
+                width = float(sample['width_px'])
+                if width < 2.5 or float(sample['quality']) < .35:
+                    continue
+                center = np.asarray(sample['position'], float)
+                normal = np.asarray(sample.get('normal', geometry.normal), float)
+                edge_points = np.stack((center - .5 * width * normal,
+                                        center + .5 * width * normal))
+                homogeneous = np.c_[edge_points, np.ones(2)] @ inverse.T
+                if np.any(np.abs(homogeneous[:, 2]) < 1e-8):
+                    continue
+                world = homogeneous[:, :2] / homogeneous[:, 2:]
+                samples.append(float(abs((world[1] - world[0]) @ world_normal)))
+                weights.append(float(sample['quality']))
+            pending.append((region.region_id, samples, weights))
+            records[region.region_id] = {'observation': obs.diagnostics}
+        for key, samples, weights in pending:
+            records[key].update(self.width_calibrator.add_frame(key, frame_key, samples, weights))
+        self._warmup_seen.add(frame_key)
+        self._warmup_last[scene_id] = (int(frame_id), float(timestamp_ms))
+        return dict(phase='warmup', match_id=self.match_id, frame_id=int(frame_id),
+            coordinate_units=self.width_calibrator.coordinate_units, lines=records,
+            elapsed_ms=(perf_counter() - started) * 1000.)
+
+    def process(self, frame_bgr, frame_id, timestamp_ms, *, world_to_image=None, K=None, w2c=None,
+                parent_segments_world=None, segments_world=None, scene_id='default',
+                occlusion_mask=None, calibration_confidence=1., force_cut=False, motion_h=None):
+        started = perf_counter()
+        if not self.width_calibrator.frozen:
+            raise RuntimeError('Observe warmup and explicitly freeze widths before live processing')
+        reset, dt = self._validate(frame_bgr, frame_id, timestamp_ms, scene_id, occlusion_mask,
+                                   calibration_confidence, 'world', force_cut)
+        profile = self.width_profile
+        H, pw, cw, parents, children = self._world_inputs(frame_bgr, world_to_image, K, w2c,
+            parent_segments_world, segments_world, profile['widths_world'])
+        template = np.r_[pw.ravel(), cw.ravel()]
+        if self._template is not None and not np.array_equal(template, self._template):
+            reset = 'template_changed'
+        fallback = None if reset or self._previous_H is None else H @ np.linalg.inv(self._previous_H)
+        return self._process(frame_bgr, frame_id, timestamp_ms, scene_id, parents, children,
+            occlusion_mask, calibration_confidence, force_cut, motion_h, fallback, H,
+            reset, dt, 'world', template, started, profile)
+
+    def process_projected(self, frame_bgr, frame_id, timestamp_ms, *, priors, parent_priors=None,
+                          scene_id='default', occlusion_mask=None, calibration_confidence=1.,
+                          force_cut=False, motion_h=None):
+        started = perf_counter()
+        reset, dt = self._validate(frame_bgr, frame_id, timestamp_ms, scene_id, occlusion_mask,
+                                   calibration_confidence, 'image_diagnostic', force_cut)
+        padding = math.ceil(self.max_offset_px + self.margin_px + self.feather_px + self.end_margin_px + 2)
+        children = regions_from_priors(frame_bgr.shape, priors, padding=(padding, padding))
+        parents = regions_from_priors(frame_bgr.shape, priors if parent_priors is None else parent_priors,
+                                     padding=(padding, padding))
+        for parent, child in zip(parents, children):
+            if child.endpoints is not None and (parent.endpoints is None or
+                    not _contained(parent.endpoints, child.endpoints, tolerance=1e-3)):
+                raise ValueError('Image child must lie on its explicitly supplied parent')
+        result = self._process(frame_bgr, frame_id, timestamp_ms, scene_id, parents, children,
+            occlusion_mask, calibration_confidence, force_cut, motion_h, None, None,
+            reset, dt, 'image_diagnostic', None, started, None)
+        result.diagnostics['context_limit'] = ('cropped_no_external_parent_support' if parent_priors is None
+                                               else 'supplied_image_parent_no_world_width_calibration')
+        return result
+
+    def _track(self, prior, observed, old, motion, dt, shape, observation_age_ms=None):
+        anchors = _clip_segment(np.stack((prior.p0, prior.p1)), 0, 0, shape[1] - 1, shape[0] - 1)
+        if anchors is None or np.linalg.norm(anchors[1] - anchors[0]) < 2:
+            return prior, dict(observation_used=False, history_used=False, reason='insufficient_visible_parent')
+        current = np.zeros(2)
+        reliable = observed is not None and observed.geometry is not None and observed.confidence >= .25
+        if reliable:
+            current = _normal_offsets(observed.geometry, anchors, prior.normal)
+            if np.max(np.abs(current)) > self.max_offset_px * 1.5:
+                reliable = False
+                current[:] = 0
+        detail = dict(observation_used=bool(reliable), history_used=False,
+                      observation_age_ms=0. if reliable else observation_age_ms,
+                      holding_missing_observation=False)
+        if old is not None and motion is not None:
+            try:
+                predicted = old.transformed(motion).aligned_to(prior)
+                offsets = _normal_offsets(predicted, anchors, prior.normal)
+                if np.max(np.abs(offsets)) <= max(20., 4 * prior.width):
+                    holding = (not reliable and observation_age_ms is not None
+                        and self.observation_hold_ms > 0
+                        and observation_age_ms <= self.observation_hold_ms)
+                    gain = (0. if holding else 1 - math.exp(-dt /
+                        (self.geometry_tau_ms * (1. if reliable else 2.))))
+                    current = offsets + gain * (current - offsets)
+                    detail.update(history_used=True, update_weight=gain,
+                                  holding_missing_observation=holding)
+                else:
+                    detail['history_rejected'] = 'large_projection_motion_disagreement'
+            except ValueError:
+                detail['history_rejected'] = 'invalid_motion_geometry'
+        current = np.clip(current, -self.max_offset_px, self.max_offset_px)
+        stable = LineGeometry(*(anchors + current[:, None] * prior.normal), prior.width0, prior.width1)
+        detail['anchor_normal_offsets_px'] = current.tolist()
+        return stable, detail
+
+    def _process(self, frame, frame_id, timestamp, scene, parents, children, occlusion, quality,
+                 force_cut, motion_h, fallback, H, reset, dt, mode, template, started, profile):
+        supplied = None if motion_h is None else _homography(motion_h, 'motion_h')
+        motion, small, allowed, motion_info = self._motion_model._motion(
+            frame, occlusion, reset, supplied, fallback)
+        gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
+        history, last_observed, regions, parent_diagnostics = {}, {}, [], {}
+        observation_ms, tracking_ms, raster_ms = 0., 0., 0.
+        for parent, child in zip(parents, children):
+            observation_region = child if self.child_only else parent
+            observation = None
+            stable = prior = correction = None
+            detail = dict(observation_used=False, history_used=False)
+            if observation_region.bbox is not None and quality >= self.min_calibration_quality:
+                prior = LineGeometry(*observation_region.endpoints, *observation_region.widths)
+                mark = perf_counter()
+                observation = observe_full_line(frame, prior, occlusion_mask=occlusion,
+                    gray_image=gray, **self.observer_options)
+                observation_ms += (perf_counter() - mark) * 1000.
+                mark = perf_counter()
+                last_seen = None if reset else self._last_observed.get(parent.region_id)
+                stable, detail = self._track(prior, observation,
+                    None if reset else self._history.get(parent.region_id), motion, dt, frame.shape,
+                    None if last_seen is None else timestamp - last_seen)
+                if detail['observation_used']:
+                    last_observed[parent.region_id] = float(timestamp)
+                elif last_seen is not None and detail['history_used']:
+                    last_observed[parent.region_id] = last_seen
+                reference = stable.midpoint
+                correction = _rigid_correction(prior, stable, reference)
+                history[parent.region_id] = LineGeometry(stable.p0, stable.p1, stable.width0, stable.width1)
+                tracking_ms += (perf_counter() - mark) * 1000.
+            parent_diagnostics[parent.region_id] = {**detail,
+                'observation': None if observation is None else observation.diagnostics,
+                'confidence': 0. if observation is None else float(observation.confidence),
+                'support': 0. if observation is None else float(observation.support),
+                'observation_scope': 'child_only' if self.child_only else 'full_parent',
+                'observed_geometry': None if observation is None or observation.geometry is None else observation.geometry.to_dict()}
+            base = dict(region_id=child.region_id, bbox=child.bbox, status=child.status,
+                projected_endpoints=None if child.endpoints is None else child.endpoints.copy(),
+                geometry=None, geometry_band=None, visible_mask=None, visible_confidence=None,
+                search_band=None, target_extent=None, timings_ms={}, diagnostics={})
+            if child.bbox is None:
+                base['diagnostics']['protection'] = dict(status=child.status, parent_updated=stable is not None)
+                regions.append(ProtectedRegionResult(**base)); continue
+            raw_geometry = LineGeometry(*child.endpoints, *child.widths)
+            endpoints = np.stack((raw_geometry.p0, raw_geometry.p1))
+            corrected = endpoints.copy() if correction is None else (np.c_[endpoints, np.ones(2)] @ correction.T)[:, :2]
+            # A rigid correction is shared by both physical boundaries. Scale
+            # its strength if child extrapolation would leave the search domain.
+            distance = float(np.max(np.linalg.norm(corrected - endpoints, axis=1)))
+            if distance > self.max_offset_px:
+                center = endpoints.mean(0)
+                shift = corrected.mean(0) - center
+                angle = math.atan2(correction[1, 0], correction[0, 0])
+                bound = np.linalg.norm(shift) + .5 * raw_geometry.length * abs(angle)
+                strength = min(1., self.max_offset_px / max(bound, 1e-8))
+                cosine, sine = math.cos(angle * strength), math.sin(angle * strength)
+                rotation = np.array([[cosine, -sine], [sine, cosine]])
+                corrected = (endpoints - center) @ rotation.T + center + strength * shift
+                detail['child_correction_limited'] = True
+            geometry = LineGeometry(*corrected, *child.widths)
+            # Include rotated boundary/feather support even for close-up lines
+            # whose physical projection is wider than the position search.
+            radius = .5 * max(child.widths) + self.margin_px + self.feather_px
+            extension = self.end_margin_px + self.feather_px
+            corners = np.concatenate([corrected + sign * radius * geometry.normal
+                + end_sign * extension * geometry.direction
+                for sign in (-1, 1) for end_sign in (-1, 1)])
+            low = np.minimum(child.bbox[:2], np.floor(corners.min(0)))
+            high = np.maximum(child.bbox[2:], np.ceil(corners.max(0) + 1))
+            low = np.clip(low, [0, 0], [frame.shape[1], frame.shape[0]]).astype(int)
+            high = np.clip(high, [0, 0], [frame.shape[1], frame.shape[0]]).astype(int)
+            x0, y0, x1, y1 = map(int, (*low, *high))
+            base['bbox'] = (x0, y0, x1, y1)
+            raster_options = dict(margin_px=self.margin_px, feather_px=self.feather_px, end_margin_px=self.end_margin_px)
+            mark = perf_counter()
+            raw_alpha = protection_alpha((y1-y0, x1-x0), raw_geometry.translated(-x0, -y0), **raster_options)
+            alpha = protection_alpha((y1-y0, x1-x0), geometry.translated(-x0, -y0), **raster_options)
+            if quality < self.min_calibration_quality:
+                alpha.fill(0); raw_alpha.fill(0)
+            raster_ms += (perf_counter() - mark) * 1000.
+            status = 'protected' if quality >= self.min_calibration_quality else 'calibration_untrusted'
+            base.update(status=status, geometry=geometry,
+                diagnostics={'protection': {**detail, 'status': status, 'parent_id': parent.region_id,
+                    'projected_widths_px': child.widths.tolist(),
+                    'output_widths_px': [geometry.width0, geometry.width1],
+                    'width_source': 'diagnostic_pixel_prior' if profile is None else 'frozen_world_width_projection',
+                    'world_width_source': None if profile is None else profile['records'][child.region_id]['source'],
+                    'visible_mask_status': 'not_computed_separate_baseline_available',
+                    'pixel_threshold_holes': False, 'parent_extent_protected': False}})
+            regions.append(ProtectedRegionResult(**base, protection_alpha=alpha, raw_protection_alpha=raw_alpha,
+                protection_geometry=geometry, raw_protection_geometry=raw_geometry))
+        # Commit only after the complete frame succeeds; no output aliases state.
+        self._history = history
+        self._last_observed = last_observed
+        self._frame_id, self._timestamp, self._scene = int(frame_id), float(timestamp), scene
+        self._shape, self._mode = frame.shape, mode
+        self._previous_H = None if H is None else H.copy()
+        self._template = None if template is None else template.copy()
+        self._motion_model._previous_small, self._motion_model._previous_allowed = small, allowed
+        return ProtectedFrameResult(int(frame_id), float(timestamp), scene, tuple(frame.shape), regions,
+            dict(total=(perf_counter()-started)*1000., block_observation=observation_ms,
+                 position_tracking=tracking_ms, protection_raster=raster_ms,
+                 protection_motion=motion_info['elapsed_ms']),
+            dict(reset_reason=reset, parents=parent_diagnostics, protection_motion=motion_info,
+                 match_id=self.match_id, width_profile=profile,
+                 width_feedback_from_live_pixels=False, child_only=self.child_only,
+                 alpha_semantics='one_preserves_current_original_pixels'))

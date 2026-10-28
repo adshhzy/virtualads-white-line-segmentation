@@ -23,6 +23,14 @@ Linux/macOS 可用 `python3 -m venv .venv` 创建环境，并将上述 Python �
 
 ## 当前实现
 
+**本轮新增剖面定位与观测不确定性跟踪。** `FullLineSegmenter` 可显式选择 `observer_mode="profile", tracking_mode="adaptive"`，沿父线的局部亮度剖面提供位置证据，运动对齐后的几何与协方差共同控制更新幅度；物理宽度仍只在预热学习，直播严格使用相机投影。另保留 LSD 与 LSD 后剖面精修两条路径。默认 `lsd/ema` 保持兼容，原可见 mask 接口不变。
+
+修改前的 `full-line-lsd-v1.1` 已按原始字节冻结在 `white_line/baselines/full_line_v1/`。本轮还修复了预热宽度被少量范围内样本误导的问题，加入共享预处理、五方法消融和逐帧 CPU 到真实 GPU 局部 ROI 合成测量。接口、实测收益和未通过的条件见[本轮说明](docs/REFINED_LINE.md)。
+
+```text
+python run_refined_compare.py --output outputs/refined_trial
+```
+
 **新增 `FullLineSegmenter`：固定物理线宽 + 全线分块 LSD + 运动补偿跟踪。** 预热按帧汇总可靠双边测宽并显式冻结，直播将采样点统一到全图做稳健加权 SVD；两端宽度严格取当前相机投影，仅规定子段输出 alpha。短时缺观测保持运动预测位置，超时再回退。新入口不计算可见像素 mask，旧接口原样保留。
 
 修改前的 `protection-alpha-v1`（143c515）按原字节冻结在 `white_line/baselines/protection_v1/`。对照包含旧版、全线新版和共用冻结宽度的仅子段消融；七图只有裁剪上下文，不能用于证明全线预热测宽。实测收益、退化、接口与复现见[全线固定宽度说明](docs/FULL_LINE_LSD.md)及[最终精选报告](outputs/full_line_hold_release/published/index.html)。

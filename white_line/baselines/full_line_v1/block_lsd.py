@@ -1,0 +1,411 @@
+"""Finite parent-line observations from overlapping, contrast-normalized LSD tiles.
+
+The supplied projection chooses a physical line, a search corridor and endpoint
+identity. It never counts as image evidence. LSD supplies edges; paired bright
+edges supply centre samples and independent pixel-width samples. A single edge
+can supply a conservative centre using its polarity and the projected half-width,
+but never supplies a measured width. Robust weighted SVD fits the centre samples.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+import math
+from time import perf_counter
+
+import cv2
+import numpy as np
+
+from .observations import LineGeometry
+from .projected_regions import _clip_segment
+
+
+@dataclass
+class BlockLineObservation:
+    """Global centre samples; final robust outliers have zero returned weight."""
+    geometry: LineGeometry | None
+    confidence: float
+    support: float
+    residual_px: float | None
+    samples: np.ndarray
+    weights: np.ndarray
+    width_samples: list[dict] = field(default_factory=list)
+    diagnostics: dict = field(default_factory=dict)
+
+
+def _sample(image, x, y):
+    return cv2.remap(image, np.asarray(x, np.float32).reshape(1, -1),
+        np.asarray(y, np.float32).reshape(1, -1), cv2.INTER_LINEAR,
+        borderMode=cv2.BORDER_CONSTANT, borderValue=0).reshape(-1)
+
+
+def _sample_valid(valid, x, y):
+    return _sample(valid, x, y) >= 1. - 1e-6
+
+
+def _edge_y(edge, x):
+    return edge['y0'] + (np.asarray(x) - edge['x0']) * edge['slope']
+
+
+def _lsd_edges(gray, valid, detector, *, angle_tangent, min_length,
+               min_edge_contrast, sample_spacing):
+    values = gray[valid != 0]
+    if values.size < 32:
+        return [], 0, 0., 0., 'insufficient_observed_pixels'
+    low, high = np.percentile(values, [5., 98.])
+    dynamic = float(high - low)
+    if dynamic < min_edge_contrast:
+        return [], 0, 0., dynamic, 'insufficient_local_contrast'
+    # Normalize each tile independently; all later evidence tests use the
+    # untouched raw intensities, so contrast gain cannot create acceptance.
+    gain = min(12., 220. / max(dynamic, 1.))
+    enhanced = np.clip((gray.astype(np.float32) - low) * gain + 15., 0, 255)
+    enhanced[valid == 0] = float(np.median(values) - low) * gain + 15.
+    enhanced = np.clip(enhanced, 0, 255).astype(np.uint8)
+    started = perf_counter()
+    detected = detector.detect(enhanced)
+    elapsed = (perf_counter() - started) * 1000.
+    lines = detected[0] if isinstance(detected, tuple) else detected
+    if lines is None:
+        return [], 0, elapsed, dynamic, 'no_lsd_segments'
+    lines = np.asarray(lines, np.float64).reshape(-1, 4)
+    edges = []
+    for x0, y0, x1, y1 in lines:
+        if not np.isfinite([x0, y0, x1, y1]).all():
+            continue
+        if x1 < x0:
+            x0, y0, x1, y1 = x1, y1, x0, y0
+        span = x1 - x0
+        if span < min_length or abs(y1 - y0) > angle_tangent * span:
+            continue
+        slope = (y1 - y0) / span
+        x = np.linspace(x0 + 1., x1 - 1., max(5, int(span / sample_spacing)))
+        y = y0 + (x - x0) * slope
+        good = _sample_valid(valid, x, y - 2.) & _sample_valid(valid, x, y + 2.)
+        if np.count_nonzero(good) < max(4, math.ceil(.7 * len(x))):
+            continue
+        difference = _sample(gray, x, y + 2.) - _sample(gray, x, y - 2.)
+        contrast = float(np.median(difference[good]))
+        if abs(contrast) < min_edge_contrast:
+            continue
+        edges.append(dict(x0=float(x0), x1=float(x1), y0=float(y0), slope=float(slope),
+                          polarity=1 if contrast > 0 else -1, edge_contrast=abs(contrast)))
+    return edges, len(lines), elapsed, dynamic, 'ok' if edges else 'no_valid_edges'
+
+
+def _pair_samples(gray, valid, first, second, *, radius, along_start, prior,
+                  tile_id, sample_spacing, search_radius, min_contrast,
+                  max_pair_width, min_pair_overlap):
+    left, right = max(first['x0'], second['x0']), min(first['x1'], second['x1'])
+    if right - left < min_pair_overlap:
+        return []
+    x = np.arange(left + 2., right - 1., sample_spacing)
+    if len(x) < 3:
+        return []
+    upper, lower = _edge_y(first, x), _edge_y(second, x)
+    widths = lower - upper
+    middle = (upper + lower) * .5
+    outside = np.maximum(2., np.minimum(4., .3 * widths))
+    good = ((widths >= 1.) & (widths <= max_pair_width)
+            & (np.abs(middle - radius) <= search_radius)
+            & _sample_valid(valid, x, middle)
+            & _sample_valid(valid, x, upper - outside)
+            & _sample_valid(valid, x, lower + outside)
+            & _sample_valid(valid, x, upper + .25 * widths)
+            & _sample_valid(valid, x, lower - .25 * widths))
+    paint = np.minimum.reduce([_sample(gray, x, upper + .3 * widths),
+        _sample(gray, x, middle), _sample(gray, x, lower - .3 * widths)])
+    background = np.maximum(_sample(gray, x, upper - outside),
+                            _sample(gray, x, lower + outside))
+    contrast = paint - background
+    good &= contrast >= min_contrast
+    if np.count_nonzero(good) < 3:
+        return []
+    records = []
+    # y differences are measured along the prior normal. Convert to the local
+    # observed normal before exposing pixel width to the physical-width warm-up.
+    observed_slope = .5 * (first['slope'] + second['slope'])
+    normal_factor = 1. / math.hypot(1., observed_slope)
+    observed_normal = (prior.normal - observed_slope * prior.direction) * normal_factor
+    for index in np.flatnonzero(good):
+        along, normal = float(along_start + x[index]), float(middle[index] - radius)
+        quality = float(contrast[index] / (contrast[index] + 10.))
+        point = prior.p0 + along * prior.direction + normal * prior.normal
+        records.append(dict(point=point, along=along, offset=normal, quality=quality,
+                            tile_id=tile_id, width_px=float(widths[index] * normal_factor),
+                            normal=observed_normal.copy(), paired=True))
+    return records
+
+
+def _single_samples(gray, valid, edge, *, radius, along_start, prior, tile_id,
+                    sample_spacing, min_contrast, single_edge_max_offset):
+    x = np.arange(edge['x0'] + 2., edge['x1'] - 1., sample_spacing)
+    if len(x) < 3:
+        return []
+    edge_y = _edge_y(edge, x)
+    along = along_start + x
+    anchors = prior.p0 + along[:, None] * prior.direction
+    expected = prior.widths_at(anchors)
+    center = edge_y + edge['polarity'] * .5 * expected
+    outside = edge_y - edge['polarity'] * 3.
+    good = ((np.abs(center - radius) <= single_edge_max_offset)
+            & _sample_valid(valid, x, center)
+            & _sample_valid(valid, x, outside))
+    contrast = _sample(gray, x, center) - _sample(gray, x, outside)
+    good &= contrast >= min_contrast
+    records = []
+    for index in np.flatnonzero(good):
+        normal = float(center[index] - radius)
+        point = anchors[index] + normal * prior.normal
+        quality = .6 * float(contrast[index] / (contrast[index] + 10.))
+        records.append(dict(point=point, along=float(along[index]), offset=normal,
+                            quality=quality, tile_id=tile_id, width_px=None, paired=False))
+    return records
+
+
+def _weighted_svd(points, weights):
+    total = float(weights.sum())
+    if total <= 1e-9:
+        raise ValueError('No supported samples')
+    center = np.sum(points * weights[:, None], axis=0) / total
+    _, singular, vectors = np.linalg.svd((points - center) * np.sqrt(weights[:, None]),
+                                       full_matrices=False)
+    if len(singular) < 2 or singular[0] <= 1e-6:
+        raise ValueError('Centre samples do not constrain a line')
+    return center, vectors[0]
+
+
+def observe_full_line(frame_bgr, prior, *, occlusion_mask=None, tile_length_px=160,
+                      overlap_px=24, search_radius_px=16., max_angle_deg=8.,
+                      sample_spacing_px=8., min_segment_length_px=18.,
+                      min_pair_overlap_px=24., min_edge_contrast=3., min_contrast=6.,
+                      max_pair_width_px=64., single_edge_max_offset_px=3.,
+                      min_support=.15, min_sample_span_px=32., max_tile_weight=1.,
+                      robust_inlier_px=2., gray_image=None):
+    """Observe a finite full-frame parent line using actual STD-LSD edge evidence.
+
+    ``geometry`` keeps the prior's endpoint identity and endpoint widths; only
+    centre positions change. Width observations are independent image-derived
+    double-edge separations, suitable for later physical-width warm-up after
+    upstream calibration/quality checks. Each width sample includes the unit
+    full-frame ``normal`` used for that perpendicular width measurement.
+    Single-edge samples have reduced
+    confidence and a tighter position gate; they never enter ``width_samples``.
+    ``gray_image`` optionally reuses a shared uint8 full-frame grayscale image.
+    The output retains the original finite parent span. Parts of that span not
+    observed directly are inferred by the line fit. Position offsets are gated
+    at the visible parent anchors; distant off-screen endpoints do not impose
+    an artificially strict angle limit on the observed part of a long line.
+    Timings expose sampling and LSD/SVD calls; total also includes their validation
+    and filtering overhead, so the named timings are not an exhaustive sum.
+    """
+    started = perf_counter()
+    if (not isinstance(frame_bgr, np.ndarray) or frame_bgr.dtype != np.uint8
+            or frame_bgr.ndim != 3 or frame_bgr.shape[2] != 3 or min(frame_bgr.shape[:2]) < 2):
+        raise ValueError('frame_bgr must be nonempty uint8 HxWx3 BGR')
+    if not isinstance(prior, LineGeometry):
+        raise ValueError('prior must be a full-frame LineGeometry')
+    # LineGeometry fields remain mutable, so revalidate and own their values.
+    prior = LineGeometry(prior.p0, prior.p1, prior.width0, prior.width1)
+    if not math.isfinite(prior.length):
+        raise ValueError('prior must have a finite length')
+    if (not isinstance(tile_length_px, (int, np.integer)) or isinstance(tile_length_px, bool)
+            or tile_length_px < 32 or not isinstance(overlap_px, (int, np.integer))
+            or isinstance(overlap_px, bool) or not 0 <= overlap_px < tile_length_px - 8):
+        raise ValueError('tile length/overlap must be integers with a positive useful stride')
+    values = (search_radius_px, max_angle_deg, sample_spacing_px, min_segment_length_px,
+              min_pair_overlap_px, min_edge_contrast, min_contrast, max_pair_width_px,
+              single_edge_max_offset_px, min_support, min_sample_span_px, max_tile_weight,
+              robust_inlier_px)
+    if any(not math.isfinite(value) or value <= 0 for value in values):
+        raise ValueError('Observation scales must be finite and positive')
+    if max_angle_deg >= 45 or min_support > 1 or single_edge_max_offset_px > search_radius_px:
+        raise ValueError('Invalid angle, support or single-edge offset gate')
+    shape = frame_bgr.shape[:2]
+    if occlusion_mask is not None and (not isinstance(occlusion_mask, np.ndarray)
+            or occlusion_mask.shape != shape or not np.isfinite(occlusion_mask).all()):
+        raise ValueError('occlusion_mask must be finite full-frame HxW')
+    if gray_image is not None and (not isinstance(gray_image, np.ndarray)
+            or gray_image.dtype != np.uint8 or gray_image.shape != shape):
+        raise ValueError('gray_image must be uint8 with the full frame HxW shape')
+    gray = (cv2.cvtColor(frame_bgr, cv2.COLOR_BGR2GRAY) if gray_image is None else gray_image)
+    blocked_image = None if occlusion_mask is None else (occlusion_mask != 0).astype(np.float32)
+    diagnostics = dict(method='block_lsd_weighted_svd', lsd_refine='STD', tiles=[],
+        lsd_segments=0, retained_edges=0, candidate_samples=0, deduplicated_samples=0,
+        paired_samples=0, single_edge_samples=0, duplicate_samples_removed=0,
+        image_width_updates_geometry=False, supplied_prior_is_not_evidence=True,
+        timings_ms=dict(preparation=(perf_counter() - started) * 1000., sampling=0., lsd=0., svd=0.))
+    samples = np.empty((0, 2), np.float64)
+    weights = np.empty(0, np.float64)
+    def finish(reason, geometry=None, confidence=0., support=0., residual=None, widths=None):
+        diagnostics['reason'] = reason
+        diagnostics['timings_ms']['total'] = (perf_counter() - started) * 1000.
+        return BlockLineObservation(geometry, float(confidence), float(support), residual,
+                                    samples.copy(), weights.copy(), widths or [], diagnostics)
+    radius = int(math.ceil(.5 * max(prior.width0, prior.width1) + search_radius_px + 6.))
+    visible = _clip_segment(np.stack((prior.p0, prior.p1)), -search_radius_px, -search_radius_px,
+                            shape[1] - 1 + search_radius_px, shape[0] - 1 + search_radius_px)
+    if visible is None:
+        return finish('parent_out_of_frame')
+    lower, upper = (visible - prior.p0) @ prior.direction
+    if upper - lower < min_sample_span_px:
+        return finish('insufficient_visible_parent_length')
+    length = upper - lower
+    tile_span = min(float(tile_length_px), float(length))
+    starts = list(np.arange(lower, upper - tile_span + 1e-6, tile_length_px - overlap_px))
+    last = upper - tile_span
+    if not starts or last - starts[-1] > 1.:
+        starts.append(last)
+    detector = cv2.createLineSegmentDetector(cv2.LSD_REFINE_STD)
+    all_records = []
+    normal_values = np.arange(-radius, radius + 1, dtype=np.float32)
+    for tile_id, begin in enumerate(starts):
+        mark = perf_counter()
+        along_values = np.arange(begin, min(upper, begin + tile_span) + .001, dtype=np.float32)
+        points = (prior.p0 + along_values[None, :, None] * prior.direction
+                  + normal_values[:, None, None] * prior.normal)
+        mx, my = points[..., 0].astype(np.float32), points[..., 1].astype(np.float32)
+        valid = ((mx >= 0) & (mx <= shape[1] - 1) & (my >= 0) & (my <= shape[0] - 1))
+        if blocked_image is not None:
+            blocked = cv2.remap(blocked_image, mx, my,
+                                cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT)
+            valid &= blocked == 0
+        tile = cv2.remap(gray, mx, my, cv2.INTER_LINEAR,
+                         borderMode=cv2.BORDER_CONSTANT).astype(np.float32)
+        valid = valid.astype(np.float32)
+        diagnostics['timings_ms']['sampling'] += (perf_counter() - mark) * 1000.
+        edges, count, elapsed, contrast, reason = _lsd_edges(tile, valid, detector,
+            angle_tangent=math.tan(math.radians(max_angle_deg)), min_length=min_segment_length_px,
+            min_edge_contrast=min_edge_contrast, sample_spacing=sample_spacing_px)
+        diagnostics['lsd_segments'] += count
+        diagnostics['retained_edges'] += len(edges)
+        diagnostics['timings_ms']['lsd'] += elapsed
+        mark = perf_counter()
+        records = []
+        for first in edges:
+            if first['polarity'] != 1:
+                continue
+            for second in edges:
+                if second['polarity'] != -1:
+                    continue
+                records.extend(_pair_samples(tile, valid, first, second, radius=radius,
+                    along_start=begin, prior=prior, tile_id=tile_id, sample_spacing=sample_spacing_px,
+                    search_radius=search_radius_px, min_contrast=min_contrast,
+                    max_pair_width=max_pair_width_px, min_pair_overlap=min_pair_overlap_px))
+        # A short paired fragment must not suppress useful single-edge evidence
+        # elsewhere in this tile. Prefer pairs per along-line bin, retaining the
+        # existing stricter single-edge gate only for uncovered bins.
+        paired_bins = {int(math.floor((record['along'] - lower) / sample_spacing_px))
+                       for record in records}
+        for edge in edges:
+            singles = _single_samples(tile, valid, edge, radius=radius,
+                along_start=begin, prior=prior, tile_id=tile_id, sample_spacing=sample_spacing_px,
+                min_contrast=min_contrast, single_edge_max_offset=single_edge_max_offset_px)
+            records.extend(record for record in singles
+                if int(math.floor((record['along'] - lower) / sample_spacing_px)) not in paired_bins)
+        diagnostics['timings_ms']['sampling'] += (perf_counter() - mark) * 1000.
+        diagnostics['tiles'].append(dict(tile_id=tile_id, along_start_px=float(begin),
+            along_end_px=float(along_values[-1]), lsd_segments=count, retained_edges=len(edges),
+            candidate_samples=len(records), paired_samples=sum(r['paired'] for r in records),
+            local_contrast=contrast, reason=reason))
+        all_records.extend(records)
+    diagnostics['candidate_samples'] = len(all_records)
+    # One observation per along-line bin. Overlapping tiles, both detections of
+    # the same edge and dense LSD fragments cannot vote repeatedly for a point.
+    unique = {}
+    for record in all_records:
+        key = int(math.floor((record['along'] - lower) / sample_spacing_px))
+        # The same preference must also hold across overlapping tiles.
+        score = (record['paired'], record['quality'] *
+                 (1. - .35 * abs(record['offset']) / search_radius_px))
+        if key not in unique or score > unique[key][0]:
+            unique[key] = score, record
+    records = [unique[key][1] for key in sorted(unique)]
+    diagnostics['duplicate_samples_removed'] = len(all_records) - len(records)
+    diagnostics['deduplicated_samples'] = len(records)
+    diagnostics['paired_samples'] = sum(r['paired'] for r in records)
+    diagnostics['single_edge_samples'] = len(records) - diagnostics['paired_samples']
+    if len(records) < 6:
+        return finish('insufficient_lsd_centre_samples')
+    samples = np.stack([record['point'] for record in records])
+    base_weights = np.array([record['quality'] for record in records], np.float64)
+    tile_ids = np.array([record['tile_id'] for record in records])
+    for tile_id in np.unique(tile_ids):
+        selected = tile_ids == tile_id
+        base_weights[selected] *= min(1., max_tile_weight / float(base_weights[selected].sum()))
+    weights = base_weights.copy()
+    mark = perf_counter()
+    try:
+        # An erroneous block near an endpoint has high leverage in a global
+        # least-squares initial fit. Select a seed by weighted consensus over
+        # all deduplicated samples before IRLS. Every candidate is still fitted
+        # with SVD to image-derived centres, including the global candidate.
+        selectors = [np.ones(len(samples), dtype=bool)]
+        selectors.extend(tile_ids == tile for tile in np.unique(tile_ids))
+        best_score, seed_inliers = None, None
+        for selected in selectors:
+            if np.count_nonzero(selected) < 6:
+                continue
+            seed_center, seed_direction = _weighted_svd(samples[selected], base_weights[selected])
+            seed_normal = np.array([-seed_direction[1], seed_direction[0]])
+            seed_errors = np.abs((samples - seed_center) @ seed_normal)
+            consensus = seed_errors <= robust_inlier_px
+            if np.count_nonzero(consensus) < 6:
+                continue
+            score = (float(base_weights[consensus].sum()),
+                     -float(np.average(seed_errors[consensus], weights=base_weights[consensus])))
+            if best_score is None or score > best_score:
+                best_score, seed_inliers = score, consensus
+        if seed_inliers is None:
+            raise ValueError('No SVD seed has sufficient consensus')
+        diagnostics['seed_inlier_samples'] = int(np.count_nonzero(seed_inliers))
+        weights = base_weights * seed_inliers
+        for _ in range(4):
+            center, direction = _weighted_svd(samples, weights)
+            normal = np.array([-direction[1], direction[0]])
+            residuals = (samples - center) @ normal
+            median = float(np.median(residuals))
+            sigma = max(.35, 1.4826 * float(np.median(np.abs(residuals - median))))
+            weights = base_weights * np.minimum(1., 1.5 * sigma / np.maximum(.01, np.abs(residuals)))
+        inliers = np.abs(residuals) <= min(robust_inlier_px, max(1.25, 3. * sigma))
+        if np.count_nonzero(inliers) < 6:
+            raise ValueError('insufficient robust inliers')
+        center, direction = _weighted_svd(samples[inliers], weights[inliers])
+        weights[~inliers] = 0.
+    except np.linalg.LinAlgError:
+        return finish('svd_failed')
+    except ValueError:
+        return finish('insufficient_svd_support')
+    finally:
+        diagnostics['timings_ms']['svd'] = (perf_counter() - mark) * 1000.
+    if direction @ prior.direction < 0:
+        direction = -direction
+    angle = math.degrees(math.acos(float(np.clip(direction @ prior.direction, -1., 1.))))
+    span = float(np.ptp((samples[inliers] - prior.p0) @ prior.direction))
+    support = min(1., np.count_nonzero(inliers) * sample_spacing_px / max(length, 1.))
+    diagnostics.update(inlier_samples=int(np.count_nonzero(inliers)), support_span_px=span,
+                       observed_angle_delta_deg=angle,
+                       tile_weight_sums={str(int(tile)): float(weights[tile_ids == tile].sum())
+                                         for tile in np.unique(tile_ids)})
+    if angle > max_angle_deg or span < min_sample_span_px or support < min_support:
+        return finish('insufficient_parent_line_support', support=support)
+    normal = np.array([-direction[1], direction[0]])
+    offsets = ((center - np.stack((prior.p0, prior.p1))) @ normal) / float(prior.normal @ normal)
+    visible_offsets = ((center - visible) @ normal) / float(prior.normal @ normal)
+    diagnostics['visible_parent_anchors'] = visible.tolist()
+    diagnostics['visible_anchor_normal_offsets_px'] = visible_offsets.tolist()
+    if np.max(np.abs(visible_offsets)) > search_radius_px:
+        return finish('visible_anchor_offset_outside_search', support=support)
+    endpoints = np.stack((prior.p0, prior.p1)) + offsets[:, None] * prior.normal
+    geometry = LineGeometry(*endpoints, prior.width0, prior.width1)
+    errors = (samples[inliers] - center) @ normal
+    rms = float(np.sqrt(np.average(errors ** 2, weights=weights[inliers])))
+    mean_quality = float(np.mean([record['quality'] for record, keep in zip(records, inliers) if keep]))
+    confidence = mean_quality * math.sqrt(min(1., span / max(length, 1.))) * min(1., support / .5)
+    confidence *= math.exp(-rms / 2.)
+    if confidence < .15:
+        return finish('low_observation_confidence', support=support, residual=rms)
+    width_samples = [dict(position=record['point'].tolist(), width_px=record['width_px'],
+        normal=record['normal'].tolist(), quality=record['quality'], tile_id=int(record['tile_id']))
+        for record, keep in zip(records, inliers) if keep and record['paired']]
+    diagnostics['endpoint_normal_offsets_px'] = offsets.tolist()
+    return finish('block_lsd_svd', geometry, confidence, support, rms, width_samples)

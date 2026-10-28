@@ -7,17 +7,19 @@ from __future__ import annotations
 
 import math
 from time import perf_counter
-import cv2
 import numpy as np
 
 from .block_lsd import observe_full_line
+from .observation_preprocessing import prepare_observation_frame
+from .profile_observation import observe_profile_line, observe_lsd_profile_line
+from .geometry_filter import adaptive_track
 from .integration import DEFAULT_FIELD_SEGMENTS
 from .observations import LineGeometry
 from .projected_regions import (REGION_IDS, _clip_segment, _homography,
     project_regions, project_regions_from_camera, world_to_image_from_camera)
 from .protection import (ProtectedFrameResult, ProtectedRegionResult,
     ProtectedWhiteLineSegmenter, protection_alpha, regions_from_priors)
-from .width_calibration import MatchWidthCalibrator
+from .width_calibration import MatchWidthCalibrator, project_width_samples
 
 
 DEFAULT_PARENT_SEGMENTS = np.array([
@@ -91,7 +93,8 @@ class FullLineSegmenter:
                  max_gap_ms=250., max_offset_px=16., min_calibration_quality=.5,
                  margin_px=.75, feather_px=1., end_margin_px=1.,
                  bootstrap_width=.12, min_warmup_frames=3, observer_options=None,
-                 observation_hold_ms=250.):
+                 observation_hold_ms=250., observer_mode='lsd', tracking_mode='ema',
+                 adaptive_process_std_px=.02, warmup_lsd_options=None):
         values = (geometry_tau_ms, max_gap_ms, max_offset_px, min_calibration_quality,
                   margin_px, feather_px, end_margin_px, bootstrap_width, observation_hold_ms)
         if not all(math.isfinite(v) and v >= 0 for v in values) or min(
@@ -99,6 +102,12 @@ class FullLineSegmenter:
             raise ValueError('Invalid full-line settings')
         if not 0 <= min_calibration_quality <= 1:
             raise ValueError('Calibration quality must be in [0,1]')
+        if observer_mode not in ('lsd', 'profile', 'hybrid') or tracking_mode not in ('ema', 'adaptive'):
+            raise ValueError('Unknown observer/tracking mode')
+        if not math.isfinite(adaptive_process_std_px) or adaptive_process_std_px <= 0:
+            raise ValueError('Adaptive process noise must be finite and positive')
+        self.observer_mode, self.tracking_mode = observer_mode, tracking_mode
+        self.adaptive_process_std_px = adaptive_process_std_px
         self.width_calibrator = (MatchWidthCalibrator(match_id or 'default',
             coordinate_units=coordinate_units, min_frames=min_warmup_frames) if width_profile is None
             else MatchWidthCalibrator.from_profile(width_profile))
@@ -113,6 +122,14 @@ class FullLineSegmenter:
         self.bootstrap_width = bootstrap_width
         self.observer_options = dict(observer_options or {})
         self.observer_options.setdefault('search_radius_px', max_offset_px)
+        # Width warmup always uses LSD, independently of the live observer.
+        # Preserve historical LSD-mode configuration inheritance; profile and
+        # hybrid live-only options must not leak into the warmup LSD signature.
+        if warmup_lsd_options is None:
+            self.warmup_lsd_options = dict(self.observer_options) if observer_mode == 'lsd' else {}
+        else:
+            self.warmup_lsd_options = dict(warmup_lsd_options)
+        self.warmup_lsd_options.setdefault('search_radius_px', max_offset_px)
         # Reuse the existing independently checked thumbnail motion estimator;
         # its visible pipeline is never run by this class.
         self._motion_model = ProtectedWhiteLineSegmenter(estimate_motion=estimate_motion,
@@ -130,6 +147,8 @@ class FullLineSegmenter:
 
     def reset_tracking(self):
         self._history = {}
+        self._covariances = {}
+        self._covariance_normals = {}
         self._last_observed = {}
         self._frame_id = self._timestamp = self._scene = self._shape = self._mode = None
         self._previous_H = self._template = None
@@ -146,7 +165,7 @@ class FullLineSegmenter:
         if not math.isfinite(quality) or not 0 <= quality <= 1:
             raise ValueError('calibration_confidence must be in [0,1]')
         if occlusion is not None and (not isinstance(occlusion, np.ndarray) or
-                occlusion.shape != frame.shape[:2] or not np.isfinite(occlusion).all()):
+                occlusion.shape != frame.shape[:2]):
             raise ValueError('Occlusion must be a finite full-frame mask')
         reset = ('first_frame' if self._frame_id is None else 'forced_cut' if force_cut else
                  'scene_changed' if scene_id != self._scene else
@@ -192,43 +211,32 @@ class FullLineSegmenter:
         H, parent_world, _, parents, _ = self._world_inputs(frame_bgr, world_to_image, K, w2c,
             parent_segments_world, segments_world, widths)
         inverse = np.linalg.inv(H)
-        gray = cv2.cvtColor(frame_bgr, cv2.COLOR_BGR2GRAY)
+        prepared = prepare_observation_frame(frame_bgr, occlusion_mask=occlusion_mask)
         records = {}
         pending = []
         for index, region in enumerate(parents):
             if region.bbox is None or calibration_confidence < self.min_calibration_quality:
-                records[region.region_id] = {'accepted': False, 'reason': 'unavailable_or_untrusted_projection'}
+                records[region.region_id] = {'accepted': False, 'reason': 'unavailable_or_untrusted_projection',
+                    'projection_status': region.status, 'projected_widths_px': None if region.widths is None else region.widths.tolist()}
                 continue
             geometry = LineGeometry(*region.endpoints, *region.widths)
-            obs = observe_full_line(frame_bgr, geometry, occlusion_mask=occlusion_mask,
-                                    gray_image=gray, **self.observer_options)
+            obs = observe_full_line(frame_bgr, geometry, prepared=prepared, **self.warmup_lsd_options)
             direction = parent_world[index, 1] - parent_world[index, 0]
             direction /= np.linalg.norm(direction)
             world_normal = np.array([-direction[1], direction[0]])
-            samples, weights = [], []
-            for sample in obs.width_samples:
-                width = float(sample['width_px'])
-                if width < 2.5 or float(sample['quality']) < .35:
-                    continue
-                center = np.asarray(sample['position'], float)
-                normal = np.asarray(sample.get('normal', geometry.normal), float)
-                edge_points = np.stack((center - .5 * width * normal,
-                                        center + .5 * width * normal))
-                homogeneous = np.c_[edge_points, np.ones(2)] @ inverse.T
-                if np.any(np.abs(homogeneous[:, 2]) < 1e-8):
-                    continue
-                world = homogeneous[:, :2] / homogeneous[:, 2:]
-                samples.append(float(abs((world[1] - world[0]) @ world_normal)))
-                weights.append(float(sample['quality']))
+            samples, weights, sample_diagnostics = project_width_samples(obs.width_samples,
+                inverse, world_normal, fallback_normal=geometry.normal)
             pending.append((region.region_id, samples, weights))
-            records[region.region_id] = {'observation': obs.diagnostics}
+            records[region.region_id] = {'observation': obs.diagnostics,
+                'projected_widths_px': region.widths.tolist(), 'projection_status': region.status,
+                'width_sample_diagnostics': sample_diagnostics}
         for key, samples, weights in pending:
             records[key].update(self.width_calibrator.add_frame(key, frame_key, samples, weights))
         self._warmup_seen.add(frame_key)
         self._warmup_last[scene_id] = (int(frame_id), float(timestamp_ms))
         return dict(phase='warmup', match_id=self.match_id, frame_id=int(frame_id),
             coordinate_units=self.width_calibrator.coordinate_units, lines=records,
-            elapsed_ms=(perf_counter() - started) * 1000.)
+            elapsed_ms=(perf_counter() - started) * 1000., preparation_ms=prepared.preparation_ms)
 
     def process(self, frame_bgr, frame_id, timestamp_ms, *, world_to_image=None, K=None, w2c=None,
                 parent_segments_world=None, segments_world=None, scene_id='default',
@@ -270,7 +278,15 @@ class FullLineSegmenter:
                                                else 'supplied_image_parent_no_world_width_calibration')
         return result
 
-    def _track(self, prior, observed, old, motion, dt, shape, observation_age_ms=None):
+    def _track(self, prior, observed, old, motion, dt, shape, observation_age_ms=None,
+               old_covariance=None, old_covariance_normal=None, motion_quality=1.):
+        if self.tracking_mode == 'adaptive':
+            return adaptive_track(prior, observed, old, motion, dt, shape,
+                old_covariance=old_covariance, observation_age_ms=observation_age_ms,
+                old_covariance_normal=old_covariance_normal,
+                max_offset_px=self.max_offset_px, hold_ms=self.observation_hold_ms,
+                fallback_tau_ms=self.geometry_tau_ms*2, motion_quality=motion_quality,
+                process_std_px=self.adaptive_process_std_px)
         anchors = _clip_segment(np.stack((prior.p0, prior.p1)), 0, 0, shape[1] - 1, shape[0] - 1)
         if anchors is None or np.linalg.norm(anchors[1] - anchors[0]) < 2:
             return prior, dict(observation_used=False, history_used=False, reason='insufficient_visible_parent')
@@ -309,10 +325,12 @@ class FullLineSegmenter:
     def _process(self, frame, frame_id, timestamp, scene, parents, children, occlusion, quality,
                  force_cut, motion_h, fallback, H, reset, dt, mode, template, started, profile):
         supplied = None if motion_h is None else _homography(motion_h, 'motion_h')
+        # Finite-mask validation and normalized storage are shared across all
+        # parent observers and completed before any motion estimation.
+        prepared = prepare_observation_frame(frame, occlusion_mask=occlusion)
         motion, small, allowed, motion_info = self._motion_model._motion(
             frame, occlusion, reset, supplied, fallback)
-        gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
-        history, last_observed, regions, parent_diagnostics = {}, {}, [], {}
+        history, covariances, covariance_normals, last_observed, regions, parent_diagnostics = {}, {}, {}, {}, [], {}
         observation_ms, tracking_ms, raster_ms = 0., 0., 0.
         for parent, child in zip(parents, children):
             observation_region = child if self.child_only else parent
@@ -322,14 +340,18 @@ class FullLineSegmenter:
             if observation_region.bbox is not None and quality >= self.min_calibration_quality:
                 prior = LineGeometry(*observation_region.endpoints, *observation_region.widths)
                 mark = perf_counter()
-                observation = observe_full_line(frame, prior, occlusion_mask=occlusion,
-                    gray_image=gray, **self.observer_options)
+                observer = {'lsd': observe_full_line, 'profile': observe_profile_line,
+                            'hybrid': observe_lsd_profile_line}[self.observer_mode]
+                observation = observer(frame, prior, prepared=prepared, **self.observer_options)
                 observation_ms += (perf_counter() - mark) * 1000.
                 mark = perf_counter()
                 last_seen = None if reset else self._last_observed.get(parent.region_id)
                 stable, detail = self._track(prior, observation,
                     None if reset else self._history.get(parent.region_id), motion, dt, frame.shape,
-                    None if last_seen is None else timestamp - last_seen)
+                    None if last_seen is None else timestamp - last_seen,
+                    old_covariance=None if reset else self._covariances.get(parent.region_id),
+                    old_covariance_normal=None if reset else self._covariance_normals.get(parent.region_id),
+                    motion_quality=motion_info.get('quality', 1.))
                 if detail['observation_used']:
                     last_observed[parent.region_id] = float(timestamp)
                 elif last_seen is not None and detail['history_used']:
@@ -337,6 +359,9 @@ class FullLineSegmenter:
                 reference = stable.midpoint
                 correction = _rigid_correction(prior, stable, reference)
                 history[parent.region_id] = LineGeometry(stable.p0, stable.p1, stable.width0, stable.width1)
+                if 'anchor_covariance_px2' in detail:
+                    covariances[parent.region_id] = np.asarray(detail['anchor_covariance_px2'], float).copy()
+                    covariance_normals[parent.region_id] = np.asarray(detail['covariance_normal'], float).copy()
                 tracking_ms += (perf_counter() - mark) * 1000.
             parent_diagnostics[parent.region_id] = {**detail,
                 'observation': None if observation is None else observation.diagnostics,
@@ -401,6 +426,8 @@ class FullLineSegmenter:
                 protection_geometry=geometry, raw_protection_geometry=raw_geometry))
         # Commit only after the complete frame succeeds; no output aliases state.
         self._history = history
+        self._covariances = covariances
+        self._covariance_normals = covariance_normals
         self._last_observed = last_observed
         self._frame_id, self._timestamp, self._scene = int(frame_id), float(timestamp), scene
         self._shape, self._mode = frame.shape, mode
@@ -410,8 +437,9 @@ class FullLineSegmenter:
         return ProtectedFrameResult(int(frame_id), float(timestamp), scene, tuple(frame.shape), regions,
             dict(total=(perf_counter()-started)*1000., block_observation=observation_ms,
                  position_tracking=tracking_ms, protection_raster=raster_ms,
-                 protection_motion=motion_info['elapsed_ms']),
+                 protection_motion=motion_info['elapsed_ms'], shared_preparation=prepared.preparation_ms),
             dict(reset_reason=reset, parents=parent_diagnostics, protection_motion=motion_info,
                  match_id=self.match_id, width_profile=profile,
                  width_feedback_from_live_pixels=False, child_only=self.child_only,
+                 observer_mode=self.observer_mode, tracking_mode=self.tracking_mode,
                  alpha_semantics='one_preserves_current_original_pixels'))

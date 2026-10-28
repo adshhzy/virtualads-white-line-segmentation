@@ -1,0 +1,753 @@
+{
+  "schema_version": "width-warmup-audit-v1",
+  "dataset": "TS-WorldCup-test-selected",
+  "world_coordinates": "centred normalized pitch chart, numerically 105 x 68; not surveyed metres",
+  "target_ids": [
+    "center_midline",
+    "left_penalty_front",
+    "right_penalty_front"
+  ],
+  "segments_world": [
+    [
+      [
+        0.0,
+        -9.143471830038994,
+        0.0
+      ],
+      [
+        0.0,
+        9.143471830038997,
+        0.0
+      ]
+    ],
+    [
+      [
+        -36.04088652791083,
+        -7.314777464031195,
+        0.0
+      ],
+      [
+        -36.04088652791083,
+        7.314777464031195,
+        0.0
+      ]
+    ],
+    [
+      [
+        36.04088652791083,
+        -7.314777464031195,
+        0.0
+      ],
+      [
+        36.04088652791083,
+        7.314777464031195,
+        0.0
+      ]
+    ]
+  ],
+  "source_template": {
+    "size_yards": [
+      114.83,
+      74.37
+    ],
+    "physical_size_metres": [
+      105.000552,
+      68.003928
+    ],
+    "yard_to_metre": 0.9144,
+    "origin": "top-left corner",
+    "original_homography_direction": "image_pixels_to_yard_template",
+    "template_to_normalized_world": [
+      [
+        0.9143951928938431,
+        0.0,
+        -52.5
+      ],
+      [
+        0.0,
+        0.9143471830038994,
+        -34.0
+      ],
+      [
+        0.0,
+        0.0,
+        1.0
+      ]
+    ],
+    "target_segments_template_yards": [
+      [
+        [
+          57.415,
+          27.185000000000002
+        ],
+        [
+          57.415,
+          47.185
+        ]
+      ],
+      [
+        [
+          18.0,
+          29.185000000000002
+        ],
+        [
+          18.0,
+          45.185
+        ]
+      ],
+      [
+        [
+          96.83,
+          29.185000000000002
+        ],
+        [
+          96.83,
+          45.185
+        ]
+      ]
+    ],
+    "conversion": "world_to_image = inverse(template_to_normalized_world @ original_image_to_template)",
+    "normalization_note": "105 x 68 is an explicit anisotropic coordinate normalization; both H and target endpoints use it. It is not a yard-to-metre conversion.",
+    "target_definition": "circle radius 10 yd; penalty front 18 yd, penalty spot 12 yd; arc intersection +/-sqrt(10^2-(18-12)^2)=8 yd"
+  },
+  "source_url": "https://cgv.cs.nthu.edu.tw/KpSFR_data/TS-WorldCup.zip",
+  "calibration_kind": "published_ground_plane_homography_annotation",
+  "camera_intrinsics_extrinsics_available": false,
+  "pixel_segmentation_ground_truth_available": false,
+  "redistribution": "Original broadcast images are local download cache, not bundled repository assets; consult upstream terms for other uses.",
+  "frames": [
+    {
+      "image_path": "../../outputs/datasets/ts_worldcup/left/2014_Match_Highlights1_clip_00007-1/IMG_001.jpg",
+      "image_size": [
+        1280,
+        720
+      ],
+      "image_sha256": "01da79ceb8b3939ce39fff091c4e4260b30dea081dba2b04b8240b55b755adc9",
+      "world_to_image": [
+        [
+          13.81629191534066,
+          -30.349862392536544,
+          2056.7734243466
+        ],
+        [
+          -3.080031106709314,
+          -2.871559818971282,
+          619.3108507030723
+        ],
+        [
+          -0.013787133609911297,
+          -0.014920196269613722,
+          1.0
+        ]
+      ],
+      "original_image_to_template": [
+        [
+          -0.05505180487498189,
+          -0.2665434868506613,
+          163.28272264265624
+        ],
+        [
+          0.04305709323164356,
+          -0.5208220759517885,
+          159.49925679446602
+        ],
+        [
+          -4.77953775754874e-05,
+          -0.004690695644997483,
+          1.0
+        ]
+      ],
+      "original_homography_sha256": "47cbe61cd23e0fd6ab7487a80e2ecd119829168221e6088c55392569c6d4dfbc",
+      "original_homography_path": "../../outputs/datasets/ts_worldcup/left/2014_Match_Highlights1_clip_00007-1/IMG_001_homography.npy",
+      "scene_id": "tswc_left_2014_Match_Highlights1_clip_00007-1",
+      "frame_id": 1,
+      "source_frame_id": "IMG_001",
+      "timestamp_ms": 0.0,
+      "calibration_source": "published_annotation_not_estimated_by_this_project",
+      "source_url": "https://cgv.cs.nthu.edu.tw/KpSFR_data/TS-WorldCup.zip",
+      "archive_image_member": "TS-WorldCup/Dataset/80_95/left/2014_Match_Highlights1_clip_00007-1/IMG_001.jpg",
+      "archive_homography_member": "TS-WorldCup/Annotations/80_95/left/2014_Match_Highlights1_clip_00007-1/IMG_001_homography.npy",
+      "split": "warmup"
+    },
+    {
+      "image_path": "../../outputs/datasets/ts_worldcup/left/2014_Match_Highlights1_clip_00007-1/IMG_002.jpg",
+      "image_size": [
+        1280,
+        720
+      ],
+      "image_sha256": "72e86636d53a15fdf9100255579681f326448ae78eca93b7dc8608858d70803f",
+      "world_to_image": [
+        [
+          13.727923773426333,
+          -29.947051970937256,
+          2035.8738660828117
+        ],
+        [
+          -2.893172316117207,
+          -2.8106296624731635,
+          618.8973633690871
+        ],
+        [
+          -0.013360303036683157,
+          -0.014716853290071689,
+          1.0
+        ]
+      ],
+      "original_image_to_template": [
+        [
+          -0.05730293159513032,
+          -0.2759450834026221,
+          169.3047595216826
+        ],
+        [
+          0.045454518800098646,
+          -0.536247066293298,
+          162.82949047422554
+        ],
+        [
+          -4.014761177569576e-05,
+          -0.004808371182500091,
+          0.9999999999999999
+        ]
+      ],
+      "original_homography_sha256": "168ea97968648f4bd3d26a165b28dc52b28d5209eea272c9b5091720fc4b9308",
+      "original_homography_path": "../../outputs/datasets/ts_worldcup/left/2014_Match_Highlights1_clip_00007-1/IMG_002_homography.npy",
+      "scene_id": "tswc_left_2014_Match_Highlights1_clip_00007-1",
+      "frame_id": 2,
+      "source_frame_id": "IMG_002",
+      "timestamp_ms": 40.0,
+      "calibration_source": "published_annotation_not_estimated_by_this_project",
+      "source_url": "https://cgv.cs.nthu.edu.tw/KpSFR_data/TS-WorldCup.zip",
+      "archive_image_member": "TS-WorldCup/Dataset/80_95/left/2014_Match_Highlights1_clip_00007-1/IMG_002.jpg",
+      "archive_homography_member": "TS-WorldCup/Annotations/80_95/left/2014_Match_Highlights1_clip_00007-1/IMG_002_homography.npy",
+      "split": "warmup"
+    },
+    {
+      "image_path": "../../outputs/datasets/ts_worldcup/left/2014_Match_Highlights1_clip_00007-1/IMG_003.jpg",
+      "image_size": [
+        1280,
+        720
+      ],
+      "image_sha256": "26882c6d7971aa3b951cfd1590e26580f3d66a720d7eb062c383118c0a930645",
+      "world_to_image": [
+        [
+          13.676163520540793,
+          -30.474077264449384,
+          2057.0644296928785
+        ],
+        [
+          -3.137744191778751,
+          -2.8661081937217685,
+          620.3484115233508
+        ],
+        [
+          -0.013947128720586925,
+          -0.014965290387732637,
+          1.0
+        ]
+      ],
+      "original_image_to_template": [
+        [
+          -0.05503257412937826,
+          -0.26565079968259375,
+          162.9404299243056
+        ],
+        [
+          0.042807775165850735,
+          -0.5173685387640126,
+          158.37068007941988
+        ],
+        [
+          -5.1798078305560096e-05,
+          -0.004670721006493358,
+          1.0
+        ]
+      ],
+      "original_homography_sha256": "109c5bd8fdf2b329ef97e6c8b997ac74a925a3befdccd323d28b6b47e9813c37",
+      "original_homography_path": "../../outputs/datasets/ts_worldcup/left/2014_Match_Highlights1_clip_00007-1/IMG_003_homography.npy",
+      "scene_id": "tswc_left_2014_Match_Highlights1_clip_00007-1",
+      "frame_id": 3,
+      "source_frame_id": "IMG_003",
+      "timestamp_ms": 80.0,
+      "calibration_source": "published_annotation_not_estimated_by_this_project",
+      "source_url": "https://cgv.cs.nthu.edu.tw/KpSFR_data/TS-WorldCup.zip",
+      "archive_image_member": "TS-WorldCup/Dataset/80_95/left/2014_Match_Highlights1_clip_00007-1/IMG_003.jpg",
+      "archive_homography_member": "TS-WorldCup/Annotations/80_95/left/2014_Match_Highlights1_clip_00007-1/IMG_003_homography.npy",
+      "split": "warmup"
+    },
+    {
+      "image_path": "../../outputs/datasets/ts_worldcup/left/2014_Match_Highlights1_clip_00007-1/IMG_004.jpg",
+      "image_size": [
+        1280,
+        720
+      ],
+      "image_sha256": "3475087addf280ed9883442bbe04deccdf5973a5542120714abbc1c9c9151833",
+      "world_to_image": [
+        [
+          13.701387212577007,
+          -30.434150217636823,
+          2059.2398636450007
+        ],
+        [
+          -3.1483401279729435,
+          -2.830417916083765,
+          620.7331345707281
+        ],
+        [
+          -0.01398829699256458,
+          -0.0148828447569352,
+          1.0
+        ]
+      ],
+      "original_image_to_template": [
+        [
+          -0.05516282672130987,
+          -0.26685063335284254,
+          163.55290995639317
+        ],
+        [
+          0.042965310030505105,
+          -0.5193371553108268,
+          158.97105677916184
+        ],
+        [
+          -5.3964744561935815e-05,
+          -0.004677921779410116,
+          1.0
+        ]
+      ],
+      "original_homography_sha256": "7cf2902af9242fbc1084c946e48fd0218281065e4d057c7250e8ad8c709a411d",
+      "original_homography_path": "../../outputs/datasets/ts_worldcup/left/2014_Match_Highlights1_clip_00007-1/IMG_004_homography.npy",
+      "scene_id": "tswc_left_2014_Match_Highlights1_clip_00007-1",
+      "frame_id": 4,
+      "source_frame_id": "IMG_004",
+      "timestamp_ms": 120.0,
+      "calibration_source": "published_annotation_not_estimated_by_this_project",
+      "source_url": "https://cgv.cs.nthu.edu.tw/KpSFR_data/TS-WorldCup.zip",
+      "archive_image_member": "TS-WorldCup/Dataset/80_95/left/2014_Match_Highlights1_clip_00007-1/IMG_004.jpg",
+      "archive_homography_member": "TS-WorldCup/Annotations/80_95/left/2014_Match_Highlights1_clip_00007-1/IMG_004_homography.npy",
+      "split": "warmup"
+    },
+    {
+      "image_path": "../../outputs/datasets/ts_worldcup/left/2014_Match_Highlights1_clip_00007-1/IMG_005.jpg",
+      "image_size": [
+        1280,
+        720
+      ],
+      "image_sha256": "54a1b806519c992fd57387968b753d733e0b128e17336fa36f9ff79da6b863f2",
+      "world_to_image": [
+        [
+          13.735755864679119,
+          -30.493147546043197,
+          2062.640070758966
+        ],
+        [
+          -3.137838228147123,
+          -2.858057094805897,
+          621.9300300194261
+        ],
+        [
+          -0.014032503594277839,
+          -0.014974106223321385,
+          1.0
+        ]
+      ],
+      "original_image_to_template": [
+        [
+          -0.05524028438045123,
+          -0.26639159093938924,
+          163.33612718535494
+        ],
+        [
+          0.043405439759268125,
+          -0.5205076030638047,
+          158.87935917410428
+        ],
+        [
+          -5.099021356708853e-05,
+          -0.004695236544435533,
+          1.0
+        ]
+      ],
+      "original_homography_sha256": "c0c1a4b5670fdb3238ff4713f11775a4b3c854e4d5b0975bda73970edff0fca0",
+      "original_homography_path": "../../outputs/datasets/ts_worldcup/left/2014_Match_Highlights1_clip_00007-1/IMG_005_homography.npy",
+      "scene_id": "tswc_left_2014_Match_Highlights1_clip_00007-1",
+      "frame_id": 5,
+      "source_frame_id": "IMG_005",
+      "timestamp_ms": 160.0,
+      "calibration_source": "published_annotation_not_estimated_by_this_project",
+      "source_url": "https://cgv.cs.nthu.edu.tw/KpSFR_data/TS-WorldCup.zip",
+      "archive_image_member": "TS-WorldCup/Dataset/80_95/left/2014_Match_Highlights1_clip_00007-1/IMG_005.jpg",
+      "archive_homography_member": "TS-WorldCup/Annotations/80_95/left/2014_Match_Highlights1_clip_00007-1/IMG_005_homography.npy",
+      "split": "warmup"
+    },
+    {
+      "image_path": "../../outputs/datasets/ts_worldcup/left/2014_Match_Highlights1_clip_00007-1/IMG_006.jpg",
+      "image_size": [
+        1280,
+        720
+      ],
+      "image_sha256": "43b8a51bb834bb9b8a455dbd761de70d084aa88c8ae8f82031908527bfe52b4b",
+      "world_to_image": [
+        [
+          13.72693712347503,
+          -30.100275932681214,
+          2039.704939461507
+        ],
+        [
+          -2.91414085622814,
+          -2.8728862697717874,
+          619.4157797386914
+        ],
+        [
+          -0.013435760044916464,
+          -0.014873645525035955,
+          1.0
+        ]
+      ],
+      "original_image_to_template": [
+        [
+          -0.05667249237602555,
+          -0.2727622153511779,
+          167.37473523324795
+        ],
+        [
+          0.04512992028486416,
+          -0.5317669055788146,
+          161.4452205475133
+        ],
+        [
+          -3.731340150502006e-05,
+          -0.0047863021896930955,
+          1.0
+        ]
+      ],
+      "original_homography_sha256": "93ef90af89cee18353c9ea3d1949d5617698899256cf3ce29b8f434a30753d63",
+      "original_homography_path": "../../outputs/datasets/ts_worldcup/left/2014_Match_Highlights1_clip_00007-1/IMG_006_homography.npy",
+      "scene_id": "tswc_left_2014_Match_Highlights1_clip_00007-1",
+      "frame_id": 6,
+      "source_frame_id": "IMG_006",
+      "timestamp_ms": 200.0,
+      "calibration_source": "published_annotation_not_estimated_by_this_project",
+      "source_url": "https://cgv.cs.nthu.edu.tw/KpSFR_data/TS-WorldCup.zip",
+      "archive_image_member": "TS-WorldCup/Dataset/80_95/left/2014_Match_Highlights1_clip_00007-1/IMG_006.jpg",
+      "archive_homography_member": "TS-WorldCup/Annotations/80_95/left/2014_Match_Highlights1_clip_00007-1/IMG_006_homography.npy",
+      "split": "warmup"
+    },
+    {
+      "image_path": "../../outputs/datasets/ts_worldcup/left/2014_Match_Highlights1_clip_00007-1/IMG_007.jpg",
+      "image_size": [
+        1280,
+        720
+      ],
+      "image_sha256": "50e1cfa05907f18c8dcf800ac74ffcb39f3a86b71fbaacf8dce95ef85c2e66f0",
+      "world_to_image": [
+        [
+          13.73263232326311,
+          -29.839835715612057,
+          2030.8782623075072
+        ],
+        [
+          -2.83915694598516,
+          -2.813459007121174,
+          618.1849711048383
+        ],
+        [
+          -0.013221711749812353,
+          -0.01466786778761233,
+          1.0
+        ]
+      ],
+      "original_image_to_template": [
+        [
+          -0.057514232469196534,
+          -0.27783886665312707,
+          170.2976565014798
+        ],
+        [
+          0.04595387816697123,
+          -0.539470094422193,
+          163.57246469662127
+        ],
+        [
+          -3.603901225106812e-05,
+          -0.004831230719297311,
+          1.0
+        ]
+      ],
+      "original_homography_sha256": "f44899b2813dd1f1447b157268cfe46cc3e4f20647093e0dd12ddc4bdd6a2186",
+      "original_homography_path": "../../outputs/datasets/ts_worldcup/left/2014_Match_Highlights1_clip_00007-1/IMG_007_homography.npy",
+      "scene_id": "tswc_left_2014_Match_Highlights1_clip_00007-1",
+      "frame_id": 7,
+      "source_frame_id": "IMG_007",
+      "timestamp_ms": 240.0,
+      "calibration_source": "published_annotation_not_estimated_by_this_project",
+      "source_url": "https://cgv.cs.nthu.edu.tw/KpSFR_data/TS-WorldCup.zip",
+      "archive_image_member": "TS-WorldCup/Dataset/80_95/left/2014_Match_Highlights1_clip_00007-1/IMG_007.jpg",
+      "archive_homography_member": "TS-WorldCup/Annotations/80_95/left/2014_Match_Highlights1_clip_00007-1/IMG_007_homography.npy",
+      "split": "warmup"
+    },
+    {
+      "image_path": "../../outputs/datasets/ts_worldcup/left/2014_Match_Highlights1_clip_00007-1/IMG_008.jpg",
+      "image_size": [
+        1280,
+        720
+      ],
+      "image_sha256": "f915b7d79103cb5bfb63b00d9725e1d1b25f211dcba2a649328a5386ce9f7747",
+      "world_to_image": [
+        [
+          13.622809503711567,
+          -30.20269091837088,
+          2039.2602377989815
+        ],
+        [
+          -2.8817051364406905,
+          -2.9050627056728784,
+          623.0943026852034
+        ],
+        [
+          -0.01353692598166161,
+          -0.014928689524930623,
+          1.0
+        ]
+      ],
+      "original_image_to_template": [
+        [
+          -0.05692985451097694,
+          -0.27554938041533245,
+          168.79733644607498
+        ],
+        [
+          0.04688313080840487,
+          -0.5359412322989647,
+          161.27033307592933
+        ],
+        [
+          -2.9179778876519836e-05,
+          -0.004835483122283583,
+          1.0
+        ]
+      ],
+      "original_homography_sha256": "a1276c167d2d21136d66a41c8f4e99aab8c7ee93a193123879906c8df7311a24",
+      "original_homography_path": "../../outputs/datasets/ts_worldcup/left/2014_Match_Highlights1_clip_00007-1/IMG_008_homography.npy",
+      "scene_id": "tswc_left_2014_Match_Highlights1_clip_00007-1",
+      "frame_id": 8,
+      "source_frame_id": "IMG_008",
+      "timestamp_ms": 280.0,
+      "calibration_source": "published_annotation_not_estimated_by_this_project",
+      "source_url": "https://cgv.cs.nthu.edu.tw/KpSFR_data/TS-WorldCup.zip",
+      "archive_image_member": "TS-WorldCup/Dataset/80_95/left/2014_Match_Highlights1_clip_00007-1/IMG_008.jpg",
+      "archive_homography_member": "TS-WorldCup/Annotations/80_95/left/2014_Match_Highlights1_clip_00007-1/IMG_008_homography.npy",
+      "split": "warmup"
+    },
+    {
+      "image_path": "../../outputs/datasets/ts_worldcup/left/2014_Match_Highlights1_clip_00007-1/IMG_009.jpg",
+      "image_size": [
+        1280,
+        720
+      ],
+      "image_sha256": "ac591159eb7f3dcf96d35f6d4cc3ad1f9cd8e574edd655f8ba1ed234e39f75f2",
+      "world_to_image": [
+        [
+          13.917689573866305,
+          -29.972636072408456,
+          2051.233030316942
+        ],
+        [
+          -2.988709975129362,
+          -2.7853363854051105,
+          618.1264855746647
+        ],
+        [
+          -0.01352583511497241,
+          -0.014659131912047811,
+          1.0
+        ]
+      ],
+      "original_image_to_template": [
+        [
+          -0.056221984824051906,
+          -0.2718026054805281,
+          166.59804903491334
+        ],
+        [
+          0.043998269514894536,
+          -0.5315878389226529,
+          162.73421308416494
+        ],
+        [
+          -4.7823404302571076e-05,
+          -0.004748345114954436,
+          1.0
+        ]
+      ],
+      "original_homography_sha256": "dccd1ff6b0a7ea2dd47407557b3eb066d10c7d36233b34b470545f603a63e207",
+      "original_homography_path": "../../outputs/datasets/ts_worldcup/left/2014_Match_Highlights1_clip_00007-1/IMG_009_homography.npy",
+      "scene_id": "tswc_left_2014_Match_Highlights1_clip_00007-1",
+      "frame_id": 9,
+      "source_frame_id": "IMG_009",
+      "timestamp_ms": 320.0,
+      "calibration_source": "published_annotation_not_estimated_by_this_project",
+      "source_url": "https://cgv.cs.nthu.edu.tw/KpSFR_data/TS-WorldCup.zip",
+      "archive_image_member": "TS-WorldCup/Dataset/80_95/left/2014_Match_Highlights1_clip_00007-1/IMG_009.jpg",
+      "archive_homography_member": "TS-WorldCup/Annotations/80_95/left/2014_Match_Highlights1_clip_00007-1/IMG_009_homography.npy",
+      "split": "warmup"
+    },
+    {
+      "image_path": "../../outputs/datasets/ts_worldcup/left/2014_Match_Highlights1_clip_00007-1/IMG_010.jpg",
+      "image_size": [
+        1280,
+        720
+      ],
+      "image_sha256": "782ee5ffbfd359999a31c04843a755bc2641d92119fdec105e86f8b9f27ceeb9",
+      "world_to_image": [
+        [
+          13.244623910530649,
+          -32.36426893796159,
+          2110.6636145396415
+        ],
+        [
+          -3.8025811288769322,
+          -3.2276916737929247,
+          628.76799416745
+        ],
+        [
+          -0.015787619279348426,
+          -0.016141402516513876,
+          1.0
+        ]
+      ],
+      "original_image_to_template": [
+        [
+          -0.04925804177534088,
+          -0.23970133303370855,
+          146.6962059698296
+        ],
+        [
+          0.03805596635930528,
+          -0.46966578802035197,
+          145.04905292348926
+        ],
+        [
+          -6.284883428474618e-05,
+          -0.0043707229088295,
+          0.9999999999999999
+        ]
+      ],
+      "original_homography_sha256": "dacfa0b86fd298b68e38bcb355761e405d7801c0d7d6375bd95c787ecf154033",
+      "original_homography_path": "../../outputs/datasets/ts_worldcup/left/2014_Match_Highlights1_clip_00007-1/IMG_010_homography.npy",
+      "scene_id": "tswc_left_2014_Match_Highlights1_clip_00007-1",
+      "frame_id": 10,
+      "source_frame_id": "IMG_010",
+      "timestamp_ms": 360.0,
+      "calibration_source": "published_annotation_not_estimated_by_this_project",
+      "source_url": "https://cgv.cs.nthu.edu.tw/KpSFR_data/TS-WorldCup.zip",
+      "archive_image_member": "TS-WorldCup/Dataset/80_95/left/2014_Match_Highlights1_clip_00007-1/IMG_010.jpg",
+      "archive_homography_member": "TS-WorldCup/Annotations/80_95/left/2014_Match_Highlights1_clip_00007-1/IMG_010_homography.npy",
+      "split": "warmup"
+    },
+    {
+      "image_path": "../../outputs/datasets/ts_worldcup/left/2014_Match_Highlights1_clip_00007-1/IMG_011.jpg",
+      "image_size": [
+        1280,
+        720
+      ],
+      "image_sha256": "c45f6be0a4185708d5eff318c8157e3b97792be7e3004e8963a9d3c8e3c2149d",
+      "world_to_image": [
+        [
+          13.528829710309845,
+          -31.28819816992081,
+          2084.1653053483847
+        ],
+        [
+          -3.421967216154699,
+          -3.0083435863515504,
+          625.2434407888985
+        ],
+        [
+          -0.014796874033064676,
+          -0.015485355694603546,
+          1.0
+        ]
+      ],
+      "original_image_to_template": [
+        [
+          -0.05268602495382364,
+          -0.2539919386597041,
+          155.795311181214
+        ],
+        [
+          0.04101465288110341,
+          -0.49760822143185524,
+          152.5781235712237
+        ],
+        [
+          -5.7362766135518644e-05,
+          -0.004550869176743285,
+          1.0
+        ]
+      ],
+      "original_homography_sha256": "e38dcf83bf90f8257e09641db466ec8e60e864060fadf2a40e21c36273ac1327",
+      "original_homography_path": "../../outputs/datasets/ts_worldcup/left/2014_Match_Highlights1_clip_00007-1/IMG_011_homography.npy",
+      "scene_id": "tswc_left_2014_Match_Highlights1_clip_00007-1",
+      "frame_id": 11,
+      "source_frame_id": "IMG_011",
+      "timestamp_ms": 400.0,
+      "calibration_source": "published_annotation_not_estimated_by_this_project",
+      "source_url": "https://cgv.cs.nthu.edu.tw/KpSFR_data/TS-WorldCup.zip",
+      "archive_image_member": "TS-WorldCup/Dataset/80_95/left/2014_Match_Highlights1_clip_00007-1/IMG_011.jpg",
+      "archive_homography_member": "TS-WorldCup/Annotations/80_95/left/2014_Match_Highlights1_clip_00007-1/IMG_011_homography.npy",
+      "split": "heldout"
+    }
+  ],
+  "sequence_type": "real_contiguous_broadcast_frames",
+  "replay_fps": 25.0,
+  "archive_bytes": 615281886,
+  "archive_etag": "\"24ac74de-5e52b5a5172f8\"",
+  "download_integrity": "ZIP-member CRC plus per-image and per-homography SHA256 in this manifest; complete archive was not downloaded or hashed",
+  "timing_source": "assumed_replay_rate_original_fps_unavailable",
+  "timing_note": "Released archive has ordered frame numbers, no timestamps/fps metadata. Times are replay settings; millisecond temporal behavior depends on this assumption.",
+  "references": [
+    "https://github.com/ericsujw/KpSFR/blob/main/dataset/DATASET.md",
+    "https://github.com/ericsujw/KpSFR/blob/main/utils.py"
+  ],
+  "selection": "Existing v1.1 TS clip: first 10 native frames warmup, next native frame held out; no resampling, threshold changes, or new downloads.",
+  "match_id": "tswc_left_2014_Match_Highlights1_clip_00007-1",
+  "target_id": "left_penalty_front",
+  "coordinate_units": "normalized_pitch_chart",
+  "parent_segments_world": [
+    [
+      [
+        0.0,
+        -34.0
+      ],
+      [
+        0.0,
+        34.0
+      ]
+    ],
+    [
+      [
+        -36.04088652791083,
+        -20.115638026085787
+      ],
+      [
+        -36.04088652791083,
+        20.11563802608579
+      ]
+    ],
+    [
+      [
+        36.04088652791083,
+        -20.115638026085787
+      ],
+      [
+        36.04088652791083,
+        20.11563802608579
+      ]
+    ]
+  ],
+  "surveyed_metric_calibration_available": false,
+  "independent_physical_width_gt_available": false,
+  "source_manifest_sha256": "0565c070290c40ec6f74439c6f55ba852cf47de2d1dd46439787b32ab00c68df"
+}

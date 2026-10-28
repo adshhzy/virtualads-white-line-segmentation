@@ -65,6 +65,56 @@ def frozen_segmenter(**kwargs):
 
 
 class FullLineTests(unittest.TestCase):
+    def test_three_live_modes_keep_legal_options_out_of_fixed_lsd_warmup(self):
+        from white_line.block_lsd import observe_full_line as actual_lsd
+        options = {
+            'lsd': {'tile_length_px': 80, 'search_radius_px': 12.},
+            'profile': {'max_profiles': 12, 'normal_step_px': 1., 'search_radius_px': 9.},
+            'hybrid': {'max_profiles': 12, 'refine_radius_px': 2., 'search_radius_px': 9.},
+        }
+        for mode, live_options in options.items():
+            with self.subTest(mode=mode):
+                segmenter = FullLineSegmenter(observer_mode=mode, observer_options=live_options,
+                                              estimate_motion=False)
+                with patch('white_line.full_line.observe_full_line', wraps=actual_lsd) as observer:
+                    report = segmenter.observe_warmup(frame(), 0, 0., **world_arguments())
+                self.assertEqual(observer.call_count, 3)
+                self.assertEqual(report['phase'], 'warmup')
+                expected = live_options if mode == 'lsd' else {'search_radius_px': 16.}
+                for call in observer.call_args_list:
+                    self.assertEqual({key: value for key, value in call.kwargs.items() if key != 'prepared'}, expected)
+                self.assertEqual(segmenter.observer_options, live_options)
+                segmenter.freeze_widths(.12)
+                result = segmenter.process(frame(), 1, 33., **world_arguments())
+                self.assertEqual(result.diagnostics['observer_mode'], mode)
+
+    def test_explicit_warmup_lsd_options_are_independent_and_owned(self):
+        from white_line.block_lsd import observe_full_line as actual_lsd
+        for mode in ('lsd', 'profile', 'hybrid'):
+            warmup = {'tile_length_px': 96, 'search_radius_px': 10.}
+            live = {'sample_spacing_px': 12., 'search_radius_px': 8.}
+            segmenter = FullLineSegmenter(observer_mode=mode, observer_options=live,
+                warmup_lsd_options=warmup, estimate_motion=False)
+            warmup['tile_length_px'] = 1
+            live['sample_spacing_px'] = 1.
+            with patch('white_line.full_line.observe_full_line', wraps=actual_lsd) as observer:
+                segmenter.observe_warmup(frame(), 0, 0., **world_arguments())
+            for call in observer.call_args_list:
+                self.assertEqual(call.kwargs['tile_length_px'], 96)
+                self.assertEqual(call.kwargs['search_radius_px'], 10.)
+                self.assertNotIn('sample_spacing_px', call.kwargs)
+            self.assertEqual(segmenter.observer_options['sample_spacing_px'], 12.)
+        empty = FullLineSegmenter(observer_options={'tile_length_px': 80}, warmup_lsd_options={})
+        self.assertEqual(empty.warmup_lsd_options, {'search_radius_px': 16.})
+
+    def test_unknown_warmup_options_are_not_silently_ignored(self):
+        segmenter = FullLineSegmenter(observer_mode='profile', observer_options={'max_profiles': 12},
+            warmup_lsd_options={'not_an_lsd_argument': True}, estimate_motion=False)
+        with self.assertRaises(TypeError):
+            segmenter.observe_warmup(frame(), 0, 0., **world_arguments())
+        self.assertFalse(segmenter._warmup_seen)
+        self.assertTrue(all(not records for records in segmenter.width_calibrator._frames.values()))
+
     def test_explicit_warmup_freeze_live_lifecycle(self):
         segmenter = FullLineSegmenter(match_id="match-a", estimate_motion=False)
         with self.assertRaises(RuntimeError):

@@ -8,6 +8,7 @@ import numpy as np
 
 from white_line.block_lsd import observe_full_line
 from white_line.observations import LineGeometry
+from white_line.observation_preprocessing import prepare_observation_frame
 
 
 def horizontal_scene(*, width=9, offset=0, slope=0., shape=(180, 400), color=230):
@@ -303,6 +304,26 @@ class BlockLSDTests(unittest.TestCase):
         mutated.p0[:] = np.nan
         with self.assertRaises(ValueError):
             observe_full_line(image, mutated)
+
+    def test_default_and_shared_lsd_match_frozen_v1_numeric_outputs(self):
+        from white_line.baselines.full_line_v1.block_lsd import observe_full_line as frozen_observe
+        from white_line.baselines.full_line_v1.observations import LineGeometry as FrozenGeometry
+        image, _, _ = horizontal_scene(offset=-4, slope=8.)
+        blocked = np.zeros(image.shape[:2], np.uint8)
+        blocked[50:120, 150:195] = 255
+        prior = self.prior(width=8.)
+        frozen = frozen_observe(image, FrozenGeometry(prior.p0, prior.p1, 8., 8.), occlusion_mask=blocked)
+        current = observe_full_line(image, prior, occlusion_mask=blocked)
+        shared = observe_full_line(image, prior, prepared=prepare_observation_frame(image, occlusion_mask=blocked))
+        for actual in (current, shared):
+            self.assertEqual(actual.geometry.to_dict(), frozen.geometry.to_dict())
+            self.assertEqual(actual.confidence, frozen.confidence)
+            self.assertEqual(actual.support, frozen.support)
+            self.assertEqual(actual.residual_px, frozen.residual_px)
+            self.assertEqual(actual.width_samples, frozen.width_samples)
+            np.testing.assert_array_equal(actual.samples, frozen.samples)
+            np.testing.assert_array_equal(actual.weights, frozen.weights)
+            self.assertTrue(actual.diagnostics['uncertainty']['available'])
 
 
 if __name__ == '__main__':

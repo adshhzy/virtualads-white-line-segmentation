@@ -16,6 +16,7 @@ import cv2
 import numpy as np
 
 from .observations import LineGeometry
+from .observation_preprocessing import resolve_observation_frame, line_observation_uncertainty
 from .projected_regions import _clip_segment
 
 
@@ -174,13 +175,49 @@ def _weighted_svd(points, weights):
     return center, vectors[0]
 
 
+def _robust_weighted_svd(samples, base_weights, tile_ids, robust_inlier_px):
+    """Shared centre fit; identical seed/IRLS mathematics for LSD and profiles."""
+    selectors = [np.ones(len(samples), dtype=bool)]
+    selectors.extend(tile_ids == tile for tile in np.unique(tile_ids))
+    best_score, seed_inliers = None, None
+    for selected in selectors:
+        if np.count_nonzero(selected) < 6:
+            continue
+        seed_center, seed_direction = _weighted_svd(samples[selected], base_weights[selected])
+        seed_normal = np.array([-seed_direction[1], seed_direction[0]])
+        seed_errors = np.abs((samples - seed_center) @ seed_normal)
+        consensus = seed_errors <= robust_inlier_px
+        if np.count_nonzero(consensus) < 6:
+            continue
+        score = (float(base_weights[consensus].sum()),
+                 -float(np.average(seed_errors[consensus], weights=base_weights[consensus])))
+        if best_score is None or score > best_score:
+            best_score, seed_inliers = score, consensus
+    if seed_inliers is None:
+        raise ValueError('No SVD seed has sufficient consensus')
+    weights = base_weights * seed_inliers
+    for _ in range(4):
+        center, direction = _weighted_svd(samples, weights)
+        normal = np.array([-direction[1], direction[0]])
+        residuals = (samples - center) @ normal
+        median = float(np.median(residuals))
+        sigma = max(.35, 1.4826 * float(np.median(np.abs(residuals - median))))
+        weights = base_weights * np.minimum(1., 1.5 * sigma / np.maximum(.01, np.abs(residuals)))
+    inliers = np.abs(residuals) <= min(robust_inlier_px, max(1.25, 3. * sigma))
+    if np.count_nonzero(inliers) < 6:
+        raise ValueError('insufficient robust inliers')
+    center, direction = _weighted_svd(samples[inliers], weights[inliers])
+    weights[~inliers] = 0.
+    return center, direction, weights, inliers, int(np.count_nonzero(seed_inliers))
+
+
 def observe_full_line(frame_bgr, prior, *, occlusion_mask=None, tile_length_px=160,
                       overlap_px=24, search_radius_px=16., max_angle_deg=8.,
                       sample_spacing_px=8., min_segment_length_px=18.,
                       min_pair_overlap_px=24., min_edge_contrast=3., min_contrast=6.,
                       max_pair_width_px=64., single_edge_max_offset_px=3.,
                       min_support=.15, min_sample_span_px=32., max_tile_weight=1.,
-                      robust_inlier_px=2., gray_image=None):
+                      robust_inlier_px=2., gray_image=None, prepared=None):
     """Observe a finite full-frame parent line using actual STD-LSD edge evidence.
 
     ``geometry`` keeps the prior's endpoint identity and endpoint widths; only
@@ -191,6 +228,8 @@ def observe_full_line(frame_bgr, prior, *, occlusion_mask=None, tile_length_px=1
     Single-edge samples have reduced
     confidence and a tighter position gate; they never enter ``width_samples``.
     ``gray_image`` optionally reuses a shared uint8 full-frame grayscale image.
+    ``prepared`` shares one validated per-frame gray/occlusion snapshot across
+    parent lines and is mutually exclusive with raw gray/occlusion arguments.
     The output retains the original finite parent span. Parts of that span not
     observed directly are inferred by the line fit. Position offsets are gated
     at the visible parent anchors; distant off-screen endpoints do not impose
@@ -199,9 +238,8 @@ def observe_full_line(frame_bgr, prior, *, occlusion_mask=None, tile_length_px=1
     and filtering overhead, so the named timings are not an exhaustive sum.
     """
     started = perf_counter()
-    if (not isinstance(frame_bgr, np.ndarray) or frame_bgr.dtype != np.uint8
-            or frame_bgr.ndim != 3 or frame_bgr.shape[2] != 3 or min(frame_bgr.shape[:2]) < 2):
-        raise ValueError('frame_bgr must be nonempty uint8 HxWx3 BGR')
+    shared = resolve_observation_frame(frame_bgr, prepared,
+        occlusion_mask=occlusion_mask, gray_image=gray_image)
     if not isinstance(prior, LineGeometry):
         raise ValueError('prior must be a full-frame LineGeometry')
     # LineGeometry fields remain mutable, so revalidate and own their values.
@@ -221,18 +259,13 @@ def observe_full_line(frame_bgr, prior, *, occlusion_mask=None, tile_length_px=1
     if max_angle_deg >= 45 or min_support > 1 or single_edge_max_offset_px > search_radius_px:
         raise ValueError('Invalid angle, support or single-edge offset gate')
     shape = frame_bgr.shape[:2]
-    if occlusion_mask is not None and (not isinstance(occlusion_mask, np.ndarray)
-            or occlusion_mask.shape != shape or not np.isfinite(occlusion_mask).all()):
-        raise ValueError('occlusion_mask must be finite full-frame HxW')
-    if gray_image is not None and (not isinstance(gray_image, np.ndarray)
-            or gray_image.dtype != np.uint8 or gray_image.shape != shape):
-        raise ValueError('gray_image must be uint8 with the full frame HxW shape')
-    gray = (cv2.cvtColor(frame_bgr, cv2.COLOR_BGR2GRAY) if gray_image is None else gray_image)
-    blocked_image = None if occlusion_mask is None else (occlusion_mask != 0).astype(np.float32)
+    gray, blocked_image = shared.gray, shared.blocked
     diagnostics = dict(method='block_lsd_weighted_svd', lsd_refine='STD', tiles=[],
         lsd_segments=0, retained_edges=0, candidate_samples=0, deduplicated_samples=0,
         paired_samples=0, single_edge_samples=0, duplicate_samples_removed=0,
         image_width_updates_geometry=False, supplied_prior_is_not_evidence=True,
+        shared_preparation=prepared is not None,
+        uncertainty=dict(available=False, calibrated=False, reason='no_accepted_geometry'),
         timings_ms=dict(preparation=(perf_counter() - started) * 1000., sampling=0., lsd=0., svd=0.))
     samples = np.empty((0, 2), np.float64)
     weights = np.empty(0, np.float64)
@@ -339,38 +372,9 @@ def observe_full_line(frame_bgr, prior, *, occlusion_mask=None, tile_length_px=1
         # least-squares initial fit. Select a seed by weighted consensus over
         # all deduplicated samples before IRLS. Every candidate is still fitted
         # with SVD to image-derived centres, including the global candidate.
-        selectors = [np.ones(len(samples), dtype=bool)]
-        selectors.extend(tile_ids == tile for tile in np.unique(tile_ids))
-        best_score, seed_inliers = None, None
-        for selected in selectors:
-            if np.count_nonzero(selected) < 6:
-                continue
-            seed_center, seed_direction = _weighted_svd(samples[selected], base_weights[selected])
-            seed_normal = np.array([-seed_direction[1], seed_direction[0]])
-            seed_errors = np.abs((samples - seed_center) @ seed_normal)
-            consensus = seed_errors <= robust_inlier_px
-            if np.count_nonzero(consensus) < 6:
-                continue
-            score = (float(base_weights[consensus].sum()),
-                     -float(np.average(seed_errors[consensus], weights=base_weights[consensus])))
-            if best_score is None or score > best_score:
-                best_score, seed_inliers = score, consensus
-        if seed_inliers is None:
-            raise ValueError('No SVD seed has sufficient consensus')
-        diagnostics['seed_inlier_samples'] = int(np.count_nonzero(seed_inliers))
-        weights = base_weights * seed_inliers
-        for _ in range(4):
-            center, direction = _weighted_svd(samples, weights)
-            normal = np.array([-direction[1], direction[0]])
-            residuals = (samples - center) @ normal
-            median = float(np.median(residuals))
-            sigma = max(.35, 1.4826 * float(np.median(np.abs(residuals - median))))
-            weights = base_weights * np.minimum(1., 1.5 * sigma / np.maximum(.01, np.abs(residuals)))
-        inliers = np.abs(residuals) <= min(robust_inlier_px, max(1.25, 3. * sigma))
-        if np.count_nonzero(inliers) < 6:
-            raise ValueError('insufficient robust inliers')
-        center, direction = _weighted_svd(samples[inliers], weights[inliers])
-        weights[~inliers] = 0.
+        center, direction, weights, inliers, seed_count = _robust_weighted_svd(
+            samples, base_weights, tile_ids, robust_inlier_px)
+        diagnostics['seed_inlier_samples'] = seed_count
     except np.linalg.LinAlgError:
         return finish('svd_failed')
     except ValueError:
@@ -408,4 +412,6 @@ def observe_full_line(frame_bgr, prior, *, occlusion_mask=None, tile_length_px=1
         normal=record['normal'].tolist(), quality=record['quality'], tile_id=int(record['tile_id']))
         for record, keep in zip(records, inliers) if keep and record['paired']]
     diagnostics['endpoint_normal_offsets_px'] = offsets.tolist()
+    diagnostics['uncertainty'] = line_observation_uncertainty(
+        prior, geometry, samples, weights, tile_ids, visible)
     return finish('block_lsd_svd', geometry, confidence, support, rms, width_samples)
