@@ -189,12 +189,19 @@ class ProtectedWhiteLineSegmenter:
 
     def _motion(self, frame, occlusion, reset, supplied, fallback):
         started = perf_counter()
-        height, width = frame.shape[:2]
-        scale = min(1., self.motion_max_edge / max(height, width))
-        size = (max(2, round(width * scale)), max(2, round(height * scale)))
-        small = cv2.resize(frame, size, interpolation=cv2.INTER_AREA)
-        allowed = None if occlusion is None else cv2.resize(
-            (occlusion == 0).astype(np.uint8), size, interpolation=cv2.INTER_NEAREST)
+        small = allowed = None
+        # Explicit external-motion mode has no consumer for image thumbnails.
+        # Return empty image state so the successful frame commit also clears
+        # any history retained before estimation was disabled. Keep producing
+        # thumbnails when estimation is enabled even on supplied-motion frames:
+        # a following frame may need to estimate its motion from this one.
+        if self.estimate_motion:
+            height, width = frame.shape[:2]
+            scale = min(1., self.motion_max_edge / max(height, width))
+            size = (max(2, round(width * scale)), max(2, round(height * scale)))
+            small = cv2.resize(frame, size, interpolation=cv2.INTER_AREA)
+            allowed = None if occlusion is None else cv2.resize(
+                (occlusion == 0).astype(np.uint8), size, interpolation=cv2.INTER_NEAREST)
         matrix, source, quality = None, 'none', 0.
         detail = {}
         if not reset and self.temporal:
@@ -212,7 +219,7 @@ class ProtectedWhiteLineSegmenter:
                     source, quality = 'independent_background_lk', estimate.confidence
             if matrix is None and fallback is not None:
                 matrix, source, quality = fallback, 'calibration_fallback', 1.
-        return matrix, small.copy(), None if allowed is None else allowed.copy(), dict(
+        return matrix, None if small is None else small.copy(), None if allowed is None else allowed.copy(), dict(
             source=source, quality=quality, estimate=detail,
             elapsed_ms=(perf_counter() - started) * 1000.,
             calibration_jitter_independently_observed=source in (

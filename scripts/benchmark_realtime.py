@@ -223,12 +223,60 @@ def load_snapshot_package(snapshot, *, alias="_realtime_immutable_baseline"):
 
 def execution_sources():
     paths = list((ROOT / "white_line").rglob("*.py"))
+    for suffix in ("*.c", "*.h", "*.cpp", "*.hpp"):
+        paths += list((ROOT / "white_line").rglob(suffix))
     paths += list((ROOT / "white_line/baselines").rglob("*.json"))
     paths += list((ROOT / "configs").rglob("*.json"))
     paths += list((ROOT / "scripts").glob("*.py")) + list(ROOT.glob("*.py"))
     paths += [ROOT / "pyproject.toml", ROOT / "requirements.txt", ROOT / "requirements-baseline.txt"]
     return {p.relative_to(ROOT).as_posix(): file_hash(p) for p in sorted(set(paths))
             if p.relative_to(ROOT).as_posix() not in EXCLUDED_GPU_SOURCES}
+
+
+def native_backend_record(requested=None, *, provider=None):
+    """Resolve before timing, independently verifying the optional C build bytes.
+
+    The loader deliberately caches its decision. Re-hashing its referenced files
+    here and after inference detects mutation even when that decision is cached.
+    Python-only runs do not load or fingerprint an unused native binary.
+    """
+    requested = requested or "auto"
+    if requested == "python":
+        return dict(requested=requested, resolved="python", files={},
+                    load_before_timing=False, status=dict(reason="explicit_python"))
+    if requested not in ("auto", "native"):
+        raise ValueError("Unknown native backend request")
+    if provider is None:
+        from white_line._native_lsd import backend_status
+        provider = backend_status
+    status = dict(provider())
+    files = {}
+    for kind in ("source", "manifest", "binary"):
+        raw = status.get(kind + "_path")
+        if raw is None:
+            continue
+        path = Path(raw).resolve()
+        digest = file_hash(path) if path.is_file() else None
+        expected = status.get(kind + "_sha256")
+        if expected is not None and digest != expected:
+            raise ValueError("Native backend file differs from loaded fingerprint: " + kind)
+        files[kind] = dict(path=str(path), sha256=digest,
+                           bytes=path.stat().st_size if path.is_file() else None)
+    available = bool(status.get("available"))
+    if available and any(not files.get(kind, {}).get("sha256") for kind in ("source", "manifest", "binary")):
+        raise ValueError("Available native backend lacks a complete file fingerprint")
+    if requested == "native" and not available:
+        raise RuntimeError("Native backend requested but unavailable: " + str(status.get("reason")))
+    return dict(requested=requested, resolved="native" if available else "python",
+                load_before_timing=True, status=status, files=files)
+
+
+def verify_native_backend(record):
+    for kind, value in record["files"].items():
+        path = Path(value["path"])
+        actual = file_hash(path) if path.is_file() else None
+        if actual != value["sha256"]:
+            raise ValueError("Native backend changed during benchmark: " + kind)
 
 
 def loaded_package_sources(alias, root):
@@ -250,9 +298,16 @@ def loaded_package_sources(alias, root):
 class ComparedSession:
     """Independent before/after trackers, one unchanged historical width warmup."""
     def __init__(self, baseline_alias, *, factory=None, reference_factory=None, fallback_width=.12,
-                 observers=("lsd", "profile"), external_motion=False):
+                 observers=("lsd", "profile"), external_motion=False, current_kwargs=None,
+                 start_observers=False):
         self.methods = selected_methods(observers)
         self.external_motion = bool(external_motion)
+        self.prestart_observers = bool(start_observers)
+        self.current_kwargs = deepcopy(current_kwargs or {})
+        if set(self.current_kwargs) - {"observer_workers", "observer_options", "observer_execution"}:
+            raise ValueError("Current-only benchmark options must not override stream or width settings")
+        if set(self.current_kwargs.get("observer_options", {})) - {"backend"}:
+            raise ValueError("Current-only observer options may select a backend, not tune thresholds")
         if factory is None:
             old = importlib.import_module(baseline_alias + ".full_line").FullLineSegmenter
             current = importlib.import_module("white_line.full_line").FullLineSegmenter
@@ -269,18 +324,38 @@ class ComparedSession:
         self.profiles = {}
         self.pipelines = {}
         self.profile = None
+        self.reference = None
+
+    def close(self):
+        """Release owned worker pools after success, failure, or scene changes."""
+        owned = [*self.pipelines.values(), self.reference]
+        self.pipelines, self.reference = {}, None
+        self.session = None
+        errors = []
+        for pipeline in owned:
+            close = getattr(pipeline, "close", None)
+            if close is not None:
+                try:
+                    close()
+                except BaseException as error:
+                    errors.append(error)
+        if errors:
+            raise errors[0]
 
     def prepare(self, sample):
         from white_line.evaluate_full_line import algorithm_call
         key = str(sample.metadata.get("width_session_id", sample.scene_id))
         direct = sample.world_to_image is None
         if key != self.session:
+            self.close()
             self.session, self.direct = key, direct
             self.profile, self.pipelines = None, {}
             self.units = ("normalized_pitch_chart" if
                 sample.metadata.get("kind") == "real_contiguous_broadcast_frames" else "metres")
             self.record = dict(mode="pixel_priors" if direct else "shared_frozen_full_line_v1_warmup",
-                units="pixels" if direct else self.units, warmup_frames=0, profile=None)
+                units="pixels" if direct else self.units, warmup_frames=0, profile=None,
+                observer_startup_mode="explicit_prestart" if self.prestart_observers else "lazy_first_process_call",
+                observer_startup={})
             self.profiles[key] = self.record
             if direct:
                 self._instantiate()
@@ -314,10 +389,31 @@ class ComparedSession:
         return None
 
     def _instantiate(self):
-        self.pipelines = {m: self.factory(m, match_id=self.session, coordinate_units=self.units,
-            estimate_motion=not self.external_motion, **({"width_profile": deepcopy(self.profile)}
-                                     if self.profile is not None else {})) for m in self.methods}
-        self.check_profiles()
+        self.pipelines = {}
+        try:
+            for method in self.methods:
+                options = dict(match_id=self.session, coordinate_units=self.units,
+                               estimate_motion=not self.external_motion)
+                if self.profile is not None:
+                    options["width_profile"] = deepcopy(self.profile)
+                if method.startswith("current_"):
+                    current = deepcopy(self.current_kwargs)
+                    if method != "current_lsd":
+                        current.pop("observer_options", None)
+                    options.update(current)
+                self.pipelines[method] = self.factory(method, **options)
+                if self.prestart_observers and method.startswith("current_"):
+                    start_observers = getattr(self.pipelines[method], "start_observers", None)
+                    if start_observers is None:
+                        raise ValueError("Current pipeline does not support explicit observer startup")
+                    start = perf_counter()
+                    info = start_observers()
+                    elapsed = (perf_counter() - start) * 1000.
+                    self.record["observer_startup"][method] = dict(wall_ms=elapsed, info=jsonable(info))
+            self.check_profiles()
+        except BaseException:
+            self.close()
+            raise
 
     def check_profiles(self):
         if self.profile is not None:
@@ -422,7 +518,8 @@ def observation_workload(result):
     Old LSD releases expose the early-return reason but not a detector-call
     counter or tile shape. Call counts follow that documented control flow;
     pixel counts remain unavailable rather than pretending a nominal tile size
-    is the actual work. Named observer timers are not an exhaustive partition.
+    is the actual work. Named observer timers are sums across parents, not an
+    exhaustive partition or elapsed wall time when parent tasks run in parallel.
     """
     parents, stages = {}, {}
     for name, parent in result.diagnostics.get("parents", {}).items():
@@ -443,10 +540,13 @@ def observation_workload(result):
             lsd_segments=observation.get("lsd_segments"),
             retained_edges=observation.get("retained_edges"),
             candidate_samples=observation.get("candidate_samples"),
-            deduplicated_samples=observation.get("deduplicated_samples"))
+            deduplicated_samples=observation.get("deduplicated_samples"),
+            evidence_backend=observation.get("evidence_backend"),
+            native_tiles=observation.get("native_tiles"),
+            native_fallback_tiles=observation.get("native_fallback_tiles"))
     totals = {}
     for key in ("tiles", "lsd_calls", "sampled_pixels", "lsd_segments", "retained_edges",
-                "candidate_samples", "deduplicated_samples"):
+                "candidate_samples", "deduplicated_samples", "native_tiles", "native_fallback_tiles"):
         values = [parent[key] for parent in parents.values()]
         totals[key] = sum(values) if values and all(value is not None for value in values) else None
     return dict(totals=totals, parents=parents, stages_ms=stages)
@@ -463,7 +563,7 @@ def statistics(values):
 def summarize(rows, *, steady_skip=3, methods=METHODS):
     result = dict(frames=len(rows), warmup_frames=sum(r["phase"] == "warmup" for r in rows),
         live_frames=sum(r["phase"] == "live" for r in rows),
-        failed_frames=sum(bool(r.get("error")) for r in rows), timing={}, numerical={})
+        failed_frames=sum(bool(r.get("error")) for r in rows), timing={}, numerical={}, temporal_geometry={})
     for method in methods:
         groups = {}
         for group in ("all_live", "steady_live", "direct_warmup"):
@@ -484,7 +584,25 @@ def summarize(rows, *, steady_skip=3, methods=METHODS):
             keys = sorted({key for value in workload for key in value["stages_ms"]})
             groups[group]["observation_stages_ms"] = {key: statistics([value["stages_ms"][key]
                 for value in workload if key in value["stages_ms"]]) for key in keys}
+            process_observers = [r["methods"][method]["process_observers"] for r in subset
+                                 if r["methods"][method].get("process_observers") is not None]
+            groups[group]["process_observer_stages_ms"] = {
+                key: statistics([value[key] for value in process_observers if value.get(key) is not None])
+                for key in ("startup_this_call_ms", "copy_ms", "ipc_wall_ms", "validation_ms", "total_ms")
+                if any(value.get(key) is not None for value in process_observers)}
+            groups[group]["process_observer_workload"] = {
+                key: statistics([value[key] for value in process_observers if value.get(key) is not None])
+                for key in ("submitted_jobs", "joined_jobs", "shared_buffer_bytes", "input_copy_bytes")
+                if any(value.get(key) is not None for value in process_observers)}
         result["timing"][method] = groups
+        temporal = [region for row in rows if row["phase"] == "live" and not row.get("error")
+                    for region in row.get("methods", {}).get(method, {}).get("geometry_temporal", [])]
+        result["temporal_geometry"][method] = {
+            key: statistics([region[key] for region in temporal if region.get(key) is not None])
+            for key in ("normal_endpoint_mae_px", "width_endpoint_mae_px", "angle_change_degrees")}
+        result["temporal_geometry"][method].update(
+            available_region_transitions=sum(bool(region["available"]) for region in temporal),
+            unavailable_region_transitions=sum(not region["available"] for region in temporal))
     for baseline, current in comparison_pairs(methods):
         key = current.removeprefix("current_")
         comparisons = [r["comparisons"][key] for r in rows if key in r.get("comparisons", {})]
@@ -499,7 +617,13 @@ def summarize(rows, *, steady_skip=3, methods=METHODS):
             noncomparable_alpha_arrays=sum(c["arrays"]["protection_alpha"]["max_abs_difference"] is None
                 for item in comparisons for c in item["regions"]),
             alpha_max_abs_difference=max((c["arrays"]["protection_alpha"]["max_abs_difference"] or 0.
-                for item in comparisons for c in item["regions"]), default=0.))
+                for item in comparisons for c in item["regions"]), default=0.),
+            noncomparable_geometry_arrays=sum(check["max_abs_difference"] is None
+                for item in comparisons for region in item["regions"] for check in region["geometry"].values()),
+            geometry_max_abs_difference=max((check["max_abs_difference"] or 0.
+                for item in comparisons for region in item["regions"] for check in region["geometry"].values()), default=0.),
+            bbox_mismatch_frames=sum(any(not region["bbox_equal"] for region in item["regions"]) for item in comparisons),
+            status_mismatch_frames=sum(any(not region["status_equal"] for region in item["regions"]) for item in comparisons))
     result["same_run_speed"] = {}
     for old, new in comparison_pairs(methods):
         a, b = result["timing"][old]["all_live"]["wall_ms"], result["timing"][new]["all_live"]["wall_ms"]
@@ -563,16 +687,27 @@ def static_preview(output, index, sample, results, *, methods=METHODS):
 
 
 def run_dataset(name, samples, output, session, *, steady_skip=3, save_mismatches=2, preview_seven=False):
+    try:
+        return _run_dataset(name, samples, output, session, steady_skip=steady_skip,
+                            save_mismatches=save_mismatches, preview_seven=preview_seven)
+    finally:
+        session.close()
+
+
+def _run_dataset(name, samples, output, session, *, steady_skip=3, save_mismatches=2, preview_seven=False):
+    from white_line.evaluate_full_line import geometry_changes
     output = Path(output)
     if output.exists() and any(output.iterdir()):
         raise FileExistsError("Refusing to overwrite existing benchmark evidence")
     output.mkdir(parents=True, exist_ok=True)
     rows, execution_index, saved, last_scene, since_cut = [], 0, 0, None, 0
     methods = session.methods
+    previous_geometry = {method: {} for method in methods}
     with (output / "frames.jsonl").open("w", encoding="utf-8", newline="\n") as log:
         for index, sample in enumerate(samples):
             if sample.scene_id != last_scene or sample.force_cut:
                 since_cut = 0
+                previous_geometry = {method: {} for method in methods}
             last_scene = sample.scene_id
             row = dict(index=index, scene_id=sample.scene_id, frame_id=sample.frame_id,
                 phase=sample.phase, timestamp_ms=sample.timestamp_ms, frames_after_cut=since_cut,
@@ -595,6 +730,7 @@ def run_dataset(name, samples, output, session, *, steady_skip=3, save_mismatche
                         row["methods"][method] = dict(wall_ms=wall_ms, process_cpu_ms=cpu_ms,
                             pipeline_ms=jsonable(result.timings_ms),
                             observation_workload=observation_workload(result),
+                            process_observers=jsonable(result.diagnostics.get("process_observers")),
                             motion=jsonable(result.diagnostics.get("protection_motion", {})))
                         if input_record(sample) != row["input"]:
                             raise ValueError("Algorithm modified shared input: " + method)
@@ -603,6 +739,13 @@ def run_dataset(name, samples, output, session, *, steady_skip=3, save_mismatche
                         row["comparisons"][new.removeprefix("current_")] = compare_results(results[old], results[new])
                     for method, result in results.items():
                         row["methods"][method]["outputs"] = output_record(result)
+                        geometries = {region.region_id: (None if region.protection_geometry is None else
+                            region.protection_geometry.to_dict()) for region in result.regions}
+                        motion = None if result.diagnostics.get("reset_reason") else sample.motion_h
+                        row["methods"][method]["geometry_temporal"] = [dict(region_id=region_id,
+                            **geometry_changes(previous_geometry[method].get(region_id), geometry, motion))
+                            for region_id, geometry in geometries.items()]
+                        previous_geometry[method] = geometries
                     if not all(c["numeric_exact"] for c in row["comparisons"].values()) and saved < save_mismatches:
                         row["mismatch_cache"] = save_mismatch(output, index, sample, results)
                         saved += 1
@@ -665,6 +808,14 @@ def main(argv=None):
                         help="Before/after observer pairs; default retains the historical four-method run")
     parser.add_argument("--external-motion", action="store_true",
                         help="Use supplied motion_h for all inputs and disable internal motion estimation; real transforms derive from annotations")
+    parser.add_argument("--current-observer-workers", type=int,
+                        help="Current implementation only: fixed parent-observer workers; omitted uses its library default")
+    parser.add_argument("--current-observer-execution", choices=("thread", "process"), default="thread",
+                        help="Current implementation only: persistent parent-observer execution mode (default: thread)")
+    parser.add_argument("--start-observers", action="store_true",
+                        help="Explicitly start current observers without images before inference timing; record startup time separately. Default includes lazy startup in the first process call")
+    parser.add_argument("--current-lsd-backend", choices=("auto", "python", "native"),
+                        help="Current LSD only: backend selection; baseline and width warmup remain unchanged")
     parser.add_argument("--suites", nargs="+", choices=("seven", "derived", "real", "holdout", "synthetic"),
                         default=["seven", "derived", "real", "holdout", "synthetic"])
     parser.add_argument("--cases", nargs="+", choices=("parent_rescue", "projection_jitter", "zoom_cut_occlusion"),
@@ -694,6 +845,13 @@ def main(argv=None):
         raise FileExistsError("Refusing to overwrite existing benchmark evidence")
     if min(args.steady_skip, args.save_mismatches, args.real_warmup_frames) < 0 or args.opencv_threads < 1:
         raise ValueError("Invalid benchmark counts")
+    if args.current_observer_workers is not None and args.current_observer_workers < 1:
+        raise ValueError("Current observer workers must be positive")
+    current_kwargs = {"observer_execution": args.current_observer_execution}
+    if args.current_observer_workers is not None:
+        current_kwargs["observer_workers"] = args.current_observer_workers
+    if args.current_lsd_backend is not None:
+        current_kwargs["observer_options"] = {"backend": args.current_lsd_backend}
     manifest = verify_snapshot(args.snapshot, args.snapshot_manifest)
     package = load_snapshot_package(args.snapshot)
     # Shared scene code must stay byte-identical to the baseline; real manifests
@@ -704,19 +862,25 @@ def main(argv=None):
     from white_line.evaluate_refined import runtime_metadata
     from white_line.full_line_scenes import iter_full_line_sequence, iter_real_full_line_frames, iter_seven_full_line_frames
     cv2.setNumThreads(args.opencv_threads)
+    native_backend = native_backend_record(args.current_lsd_backend if "lsd" in args.observers else "python")
     start_sources = execution_sources()
     args.output.mkdir(parents=True, exist_ok=True)
     metadata = dict(schema="realtime-ema-benchmark-v1", created_utc=datetime.now(timezone.utc).isoformat(),
         settings=jsonable(vars(args)), source=dict(baseline_commit=manifest["repository_commit"],
             baseline_manifest_sha256=file_hash(args.snapshot_manifest),
             baseline_snapshot=str(args.snapshot.resolve()), baseline_package_alias=package.__name__,
-            current_source_sha256=start_sources, excluded_unimported_gpu_sources=EXCLUDED_GPU_SOURCES), runtime=runtime_metadata(),
+            current_source_sha256=start_sources, current_native_backend=native_backend,
+            excluded_unimported_gpu_sources=EXCLUDED_GPU_SOURCES), runtime=runtime_metadata(),
         numerical_baseline=dict(observers=args.observers, tracking="ema", comparison="same observer before/after only",
             thresholds_or_tracking_tuning=False, primary_criterion="numeric exact, plus stricter byte-exact output checks",
+            current_only_constructor_options=current_kwargs,
             shared_width_provider="snapshot frozen full_line_v1 warmup; same complete immutable profile loaded separately into each selected method",
             warmup_not_a_test_of_current_width_gate=True),
-        timing_definition=dict(unit="milliseconds", timed="independent CPU segmenter process call, including its own motion/projection/observation/tracking/local raster",
-            excluded="input generation/decode, width warmup/freeze/load, validation/hashes, mismatch encoding, renderer/IPC/GPU/video I/O",
+        timing_definition=dict(unit="milliseconds", timed="independent CPU segmenter process call, including its own motion/projection/observation/tracking/local raster and any observer shared-buffer copies/IPC",
+            excluded="input generation/decode, width warmup/freeze/load, validation/hashes, mismatch encoding, renderer/renderer IPC/GPU/video I/O; explicit observer prestart only when --start-observers is supplied",
+            process_cpu_scope="process_cpu_ms is caller-process CPU time, including its threads but excluding child observer-process CPU; wall_ms includes the complete synchronous module call",
+            observer_startup=("Current start_observers() called without images before each session's inference; startup wall_ms/info recorded in dataset profiles and excluded from process timing" if args.start_observers else
+                              "No explicit prestart; lazy observer startup remains inside its first process call. Direct-prior warmup calls are reported separately"),
             order="rotate all selected methods one position each executed input frame, including direct warmup",
             main="all live frames, first call and cut reacquisition retained",
             steady=f"also report live frames after first {args.steady_skip} frames per scene or forced cut",
@@ -724,7 +888,8 @@ def main(argv=None):
             motion_mode=("externally_supplied_transforms_no_internal_estimation" if args.external_motion else
                          "historical_mode_real_footage_estimates_image_motion"),
             external_motion_caveat=("Real footage uses H_t @ inverse(H_previous) from published annotations; these transforms are not independent motion evidence. Initial/reset frames need no motion estimate." if args.external_motion else None),
-            observation_workload="Completed parent diagnostics read outside timing; old baseline pixel counts are unavailable if it did not record actual tile shapes. Observer subtimers are not exhaustive."),
+            observation_workload="Completed parent diagnostics read outside timing; old baseline pixel counts are unavailable if it did not record actual tile shapes. Observer subtimers sum parent task durations; they are not wall time under parallel observation or an exhaustive partition. pipeline_ms.block_observation is elapsed wall time.",
+            temporal_metrics="Finite protection geometry aligned with sample motion_h, scored after timing. Missing transforms, reset frames and unavailable targets are unscored; real annotation transforms are not independent motion evidence."),
         input_manifests={str(p.resolve()): file_hash(p) for p in (ROOT / "data/protection_demo/seven_roi_priors.json",
                           args.real_manifest, args.holdout_manifest)}, datasets={})
     (args.output / "execution_start.json").write_text(json.dumps(jsonable(metadata), indent=2) + "\n", encoding="utf-8", newline="\n")
@@ -743,19 +908,24 @@ def main(argv=None):
             live_frames=args.live_frames, shape=(args.height, args.width), fps=args.fps, seed=args.seed)) for case in args.cases]
     for name, samples in jobs:
         report = run_dataset(name, samples, args.output / name, ComparedSession(package.__name__,
-            observers=args.observers, external_motion=args.external_motion),
+            observers=args.observers, external_motion=args.external_motion, current_kwargs=current_kwargs,
+            start_observers=args.start_observers),
             steady_skip=args.steady_skip, save_mismatches=args.save_mismatches, preview_seven=args.preview_seven)
         metadata["datasets"][name] = dict(report_path=f"{name}/report.json",
             report_sha256=file_hash(args.output / name / "report.json"), summary=report["summary"])
         print(canonical(dict(dataset=name, summary=report["summary"])), flush=True)
         if execution_sources() != start_sources:
             raise ValueError("Execution source changed during benchmark")
+        verify_native_backend(native_backend)
     verify_snapshot(args.snapshot, args.snapshot_manifest)
     if file_hash(args.snapshot_manifest) != metadata["source"]["baseline_manifest_sha256"]:
         raise ValueError("Baseline manifest changed during benchmark")
     if any(file_hash(path) != digest for path, digest in metadata["input_manifests"].items()):
         raise ValueError("Input manifest changed during benchmark")
+    verify_native_backend(native_backend)
     metadata["source"].update(current_source_sha256_at_end=execution_sources(),
+        current_native_backend_files_at_end={key: {**value, "sha256": file_hash(value["path"])
+            if value["sha256"] is not None else None} for key, value in native_backend["files"].items()},
         baseline_loaded_modules=loaded_package_sources(package.__name__, args.snapshot),
         current_loaded_modules=loaded_package_sources("white_line", ROOT))
     if any(v["path"] not in start_sources for v in metadata["source"]["current_loaded_modules"].values()):

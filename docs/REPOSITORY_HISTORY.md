@@ -21,6 +21,8 @@
 | `realtime-v1` | 保持输出的 LSD/剖面优化、逐线投影去重、广告素材输入复用、两帧在途的有界 CPU/GPU 流水线及完整对比 | `white_line/render_inputs.py`、`white_line/ordered_pipeline.py`、`docs/REALTIME_PERFORMANCE.md` |
 | `block-lsd-baseline-428e33d` | 分块辅助计算优化前的完整版本，428e33d；含上一轮单模块测速报告 | 从 Git 单独导出快照并校验 SHA，不改写旧包内基线 |
 | `block-lsd-v2` | 保持分块、LSD 和输出的无效探针剪枝、坐标临时数组优化；外部运动输入下的单模块比较 | `white_line/block_lsd.py`、`docs/BLOCK_LSD_PERFORMANCE.md` |
+| `module-10ms-baseline-f4a0dec` | 完整模块 10 ms 优化前的 f4a0dec，与 block-lsd-v2 为同一提交 | Git 源码快照及 SHA 清单；旧标签保持原位 |
+| `module-10ms-v1` | 局部预处理、可选 C 证据内核、共享输入和独立管道的三父线进程观察；明确预启动与逐帧复制/IPC 边界 | `white_line/_native_lsd.c`、`white_line/parallel_observation.py`、`docs/TEN_MS_MODULE.md` |
 
 前四个标签标记最初整理时导入各阶段内容的提交，不还原不存在的逐步开发提交。`continuity-v4` 及后续提交记录独立仓库建立后的实际改动。早期历史标签保留原始代码和冻结包，不将历史代码重写到主 `white_line/` 实现中；`weak-line-v3` 标签可直接检出当时完整主实现。main 同时保存全部必要基线，做版本对比无需切换标签。包内 `__version__` 不是上述实验阶段标签。
 

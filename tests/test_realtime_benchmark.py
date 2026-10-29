@@ -8,12 +8,14 @@ import sys
 import tarfile
 from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 
 import numpy as np
 
 from scripts.benchmark_realtime import (METHODS, ComparedSession, compare_array,
-    compare_results, extract_snapshot_archive, file_hash, load_snapshot_package,
-    observation_workload, run_dataset, safe_snapshot_path, selected_methods, verify_snapshot)
+    compare_results, execution_sources, extract_snapshot_archive, file_hash, load_snapshot_package,
+    native_backend_record, observation_workload, run_dataset, safe_snapshot_path,
+    selected_methods, verify_native_backend, verify_snapshot)
 from tests.test_full_line_runner import FakePipeline, frame
 
 
@@ -42,6 +44,194 @@ def fake_session(*, candidate_type=ProfileFake, **session_options):
 
 
 class RealtimeBenchmarkTests(unittest.TestCase):
+    def test_current_options_never_change_baseline_or_frozen_width_reference(self):
+        options = dict(observer_workers=3, observer_execution="process", observer_options={"backend": "native"})
+        session, created, _ = fake_session(current_kwargs=options)
+        options["observer_options"]["backend"] = "python"
+        session.prepare(frame(0, "warmup", world=True))
+        session.prepare(frame(1, world=True))
+        for method, kwargs, _ in created:
+            if method.startswith("baseline_"):
+                self.assertNotIn("observer_workers", kwargs)
+                self.assertNotIn("observer_execution", kwargs)
+                self.assertNotIn("observer_options", kwargs)
+            else:
+                self.assertEqual(kwargs["observer_workers"], 3)
+                self.assertEqual(kwargs["observer_execution"], "process")
+                if method == "current_lsd":
+                    self.assertEqual(kwargs["observer_options"], {"backend": "native"})
+                else:
+                    self.assertNotIn("observer_options", kwargs)
+        for invalid in ({"width_profile": {}}, {"estimate_motion": True},
+                        {"observer_options": {"sample_spacing_px": 20.}}):
+            with self.assertRaises(ValueError):
+                fake_session(current_kwargs=invalid)
+        session.close()
+
+    def test_explicit_prestart_is_current_only_separate_and_opt_in(self):
+        class Startable(ProfileFake):
+            def __init__(self, *args, **kwargs):
+                super().__init__(*args, **kwargs)
+                self.start_count = 0
+
+            def start_observers(self):
+                if self.method.startswith("baseline_"):
+                    raise AssertionError("Baseline must never be prestarted")
+                self.start_count += 1
+                self.started_without_images = not self.calls
+                return {"worker_pids": [101, 102, 103], "backend": "fixture"}
+
+        session, created, _ = fake_session(candidate_type=Startable, observers=("lsd",),
+            current_kwargs={"observer_workers": 3, "observer_execution": "process"}, start_observers=True)
+        with TemporaryDirectory() as directory:
+            report = run_dataset("prestarted", [frame()], directory, session)
+        profile = report["profiles"]["fixture"]
+        self.assertEqual(profile["observer_startup_mode"], "explicit_prestart")
+        self.assertEqual(tuple(profile["observer_startup"]), ("current_lsd",))
+        self.assertGreaterEqual(profile["observer_startup"]["current_lsd"]["wall_ms"], 0.)
+        self.assertEqual(profile["observer_startup"]["current_lsd"]["info"]["worker_pids"], [101, 102, 103])
+        for method, _, pipeline in created:
+            self.assertEqual(pipeline.start_count, int(method == "current_lsd"))
+            if method == "current_lsd":
+                self.assertTrue(pipeline.started_without_images)
+
+        lazy, created, _ = fake_session(candidate_type=Startable, observers=("lsd",))
+        with TemporaryDirectory() as directory:
+            report = run_dataset("lazy", [frame()], directory, lazy)
+        self.assertTrue(all(pipeline.start_count == 0 for _, _, pipeline in created))
+        self.assertEqual(report["profiles"]["fixture"]["observer_startup_mode"], "lazy_first_process_call")
+        self.assertEqual(report["profiles"]["fixture"]["observer_startup"], {})
+
+    def test_process_observer_copy_ipc_and_worker_records_are_preserved(self):
+        class ProcessFixture(ProfileFake):
+            def result(self):
+                result = super().result()
+                if self.method == "current_lsd":
+                    result.diagnostics["process_observers"] = dict(status="observed",
+                        startup_this_call_ms=0., copy_ms=.2, ipc_wall_ms=.6,
+                        validation_ms=.1, total_ms=.9, submitted_jobs=3, joined_jobs=3,
+                        shared_buffer_bytes=10000, input_copy_bytes=9000,
+                        workers=[dict(pid=101, wall_ms=.4)])
+                return result
+
+        session, _, _ = fake_session(candidate_type=ProcessFixture, observers=("lsd",))
+        with TemporaryDirectory() as directory:
+            report = run_dataset("process_fixture", [frame(0), frame(1)], directory, session)
+            rows = [json.loads(line) for line in (Path(directory) / "frames.jsonl").read_text().splitlines()]
+        self.assertIsNone(rows[0]["methods"]["baseline_lsd"]["process_observers"])
+        self.assertEqual(rows[0]["methods"]["current_lsd"]["process_observers"]["workers"],
+                         [dict(pid=101, wall_ms=.4)])
+        timing = report["summary"]["timing"]["current_lsd"]["all_live"]
+        self.assertEqual(timing["process_observer_stages_ms"]["ipc_wall_ms"]["mean"], .6)
+        self.assertEqual(timing["process_observer_workload"]["input_copy_bytes"]["count"], 2)
+        self.assertEqual(timing["process_observer_workload"]["joined_jobs"]["mean"], 3)
+        self.assertEqual(report["summary"]["numerical"]["lsd"]["bitwise_exact_frames"], 2)
+
+    def test_owned_pipelines_close_on_scene_change_success_and_failure(self):
+        class Closing(ProfileFake):
+            def __init__(self, *args, **kwargs):
+                super().__init__(*args, **kwargs)
+                self.close_count = 0
+
+            def close(self):
+                self.close_count += 1
+
+        session, created, _ = fake_session(candidate_type=Closing, observers=("lsd",))
+        session.prepare(frame(0))
+        first = [pipeline for _, _, pipeline in created]
+        later = frame(1)
+        later.scene_id = later.metadata["width_session_id"] = "next"
+        session.prepare(later)
+        self.assertTrue(all(p.close_count == 1 for p in first))
+        self.assertTrue(all(p.close_count == 0 for _, _, p in created[2:]))
+        with TemporaryDirectory() as directory:
+            run_dataset("close_success", [later], directory, session)
+        session.close()  # Idempotent, no stale native workers remain owned.
+        self.assertTrue(all(p.close_count == 1 for _, _, p in created))
+
+        class Broken(Closing):
+            def process_projected(self, *args, **kwargs):
+                if self.method == "current_lsd":
+                    raise RuntimeError("controlled inference failure")
+                return super().process_projected(*args, **kwargs)
+
+        session, created, _ = fake_session(candidate_type=Broken, observers=("lsd",))
+        with TemporaryDirectory() as directory:
+            with self.assertRaisesRegex(RuntimeError, "controlled inference"):
+                run_dataset("close_failure", [frame()], directory, session)
+        self.assertTrue(all(p.close_count == 1 for _, _, p in created))
+
+        class ConstructorFailure(Closing):
+            def __init__(self, method, *args, **kwargs):
+                if method == "current_lsd":
+                    raise RuntimeError("controlled constructor failure")
+                super().__init__(method, *args, **kwargs)
+
+        session, created, _ = fake_session(candidate_type=ConstructorFailure, observers=("lsd",))
+        with self.assertRaisesRegex(RuntimeError, "controlled constructor"):
+            session.prepare(frame())
+        self.assertEqual(len(created), 1)
+        self.assertEqual(created[0][2].close_count, 1)
+
+    def test_native_fingerprints_detect_cached_loader_file_mutations(self):
+        with TemporaryDirectory() as directory:
+            paths = {name: Path(directory) / filename for name, filename in
+                     (("source", "kernel.c"), ("manifest", "manifest.json"), ("binary", "library.bin"))}
+            for path in paths.values():
+                path.write_bytes(b"original")
+            status = dict(available=True, reason="fixture_loaded")
+            for name, path in paths.items():
+                status[name + "_path"] = str(path)
+                status[name + "_sha256"] = file_hash(path)
+            record = native_backend_record("native", provider=lambda: status)
+            self.assertEqual(record["resolved"], "native")
+            verify_native_backend(record)
+            paths["binary"].write_bytes(b"changed after loading")
+            with self.assertRaisesRegex(ValueError, "changed during benchmark"):
+                verify_native_backend(record)
+            with self.assertRaisesRegex(ValueError, "loaded fingerprint"):
+                native_backend_record("native", provider=lambda: status)
+            disabled = native_backend_record("python", provider=lambda: self.fail("must not load"))
+            self.assertEqual(disabled["files"], {})
+            self.assertEqual(disabled["resolved"], "python")
+            with self.assertRaisesRegex(RuntimeError, "unavailable"):
+                native_backend_record("native", provider=lambda: dict(available=False, reason="not_built"))
+
+    def test_execution_sources_include_native_code(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            for name in ("pyproject.toml", "requirements.txt", "requirements-baseline.txt",
+                         "white_line/kernel.c", "white_line/kernel.h"):
+                path = root / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text("fixture", encoding="utf-8")
+            with patch("scripts.benchmark_realtime.ROOT", root):
+                records = execution_sources()
+            self.assertIn("white_line/kernel.c", records)
+            self.assertIn("white_line/kernel.h", records)
+
+    def test_temporal_geometry_and_max_errors_show_small_nonexact_changes(self):
+        class Moving(ProfileFake):
+            def result(self):
+                result = super().result()
+                if self.method == "current_lsd":
+                    geometry = result.regions[0].geometry.translated(0., .125 * len(self.calls))
+                    result.regions[0].geometry = result.regions[0].protection_geometry = geometry
+                return result
+
+        session, _, _ = fake_session(candidate_type=Moving, observers=("lsd",))
+        with TemporaryDirectory() as directory:
+            report = run_dataset("small_difference", [frame(0), frame(1)], directory, session)
+        numerical = report["summary"]["numerical"]["lsd"]
+        self.assertEqual(numerical["numeric_exact_frames"], 0)
+        self.assertEqual(numerical["geometry_max_abs_difference"], .25)
+        self.assertEqual(numerical["alpha_max_abs_difference"], 0.)
+        temporal = report["summary"]["temporal_geometry"]
+        self.assertEqual(temporal["baseline_lsd"]["normal_endpoint_mae_px"]["mean"], 0.)
+        self.assertEqual(temporal["current_lsd"]["normal_endpoint_mae_px"]["mean"], .125)
+        self.assertEqual(temporal["current_lsd"]["available_region_transitions"], 1)
+        self.assertEqual(temporal["current_lsd"]["unavailable_region_transitions"], 5)
+
     def test_selected_observer_rotates_only_its_pair_and_previews_one_row(self):
         session, created, _ = fake_session(observers=("lsd",))
         methods = ("baseline_lsd", "current_lsd")

@@ -1,0 +1,2101 @@
+{
+  "schema": "realtime-ema-dataset-v1",
+  "dataset": "synthetic_projection_jitter",
+  "methods": [
+    "baseline_lsd",
+    "current_lsd"
+  ],
+  "summary": {
+    "frames": 78,
+    "warmup_frames": 18,
+    "live_frames": 60,
+    "failed_frames": 0,
+    "timing": {
+      "baseline_lsd": {
+        "all_live": {
+          "wall_ms": {
+            "count": 60,
+            "mean": 19.66658000019379,
+            "p50": 19.647650013212115,
+            "p95": 20.48399995546788,
+            "max": 21.588900010101497
+          },
+          "process_cpu_ms": {
+            "count": 60,
+            "mean": 19.270833333333332,
+            "p50": 15.625,
+            "p95": 31.25,
+            "max": 31.25
+          },
+          "stages_ms": {
+            "block_observation": {
+              "count": 60,
+              "mean": 12.242230004630983,
+              "p50": 12.20894989091903,
+              "p95": 13.056379987392575,
+              "max": 13.71949992608279
+            },
+            "position_tracking": {
+              "count": 60,
+              "mean": 0.48046167357824743,
+              "p50": 0.4793500411324203,
+              "p95": 0.5326250859070569,
+              "max": 0.5867000436410308
+            },
+            "protection_motion": {
+              "count": 60,
+              "mean": 2.2590850053044655,
+              "p50": 2.223749994300306,
+              "p95": 2.4265450309030707,
+              "max": 2.5748000480234623
+            },
+            "protection_raster": {
+              "count": 60,
+              "mean": 1.0015249853798498,
+              "p50": 0.9823999716900289,
+              "p95": 1.1041200195904821,
+              "max": 1.45800004247576
+            },
+            "shared_preparation": {
+              "count": 60,
+              "mean": 2.2719216785238436,
+              "p50": 2.251199970487505,
+              "p95": 2.484024944715202,
+              "max": 2.8644000412896276
+            },
+            "total": {
+              "count": 60,
+              "mean": 19.34061666834168,
+              "p50": 19.344350032042712,
+              "p95": 20.13097996241413,
+              "max": 21.07570006046444
+            }
+          },
+          "observation_workload": {
+            "candidate_samples": {
+              "count": 60,
+              "mean": 206.28333333333333,
+              "p50": 206.0,
+              "p95": 219.0,
+              "max": 227.0
+            },
+            "deduplicated_samples": {
+              "count": 60,
+              "mean": 158.53333333333333,
+              "p50": 157.0,
+              "p95": 167.05,
+              "max": 171.0
+            },
+            "lsd_calls": {
+              "count": 60,
+              "mean": 14.0,
+              "p50": 14.0,
+              "p95": 14.0,
+              "max": 14.0
+            },
+            "lsd_segments": {
+              "count": 60,
+              "mean": 98.85,
+              "p50": 100.0,
+              "p95": 108.05,
+              "max": 112.0
+            },
+            "native_fallback_tiles": {
+              "count": 0,
+              "mean": null,
+              "p50": null,
+              "p95": null,
+              "max": null
+            },
+            "native_tiles": {
+              "count": 0,
+              "mean": null,
+              "p50": null,
+              "p95": null,
+              "max": null
+            },
+            "retained_edges": {
+              "count": 60,
+              "mean": 30.6,
+              "p50": 30.0,
+              "p95": 36.0,
+              "max": 37.0
+            },
+            "sampled_pixels": {
+              "count": 60,
+              "mean": 110446.0,
+              "p50": 110446.0,
+              "p95": 110446.0,
+              "max": 110446.0
+            },
+            "tiles": {
+              "count": 60,
+              "mean": 14.0,
+              "p50": 14.0,
+              "p95": 14.0,
+              "max": 14.0
+            }
+          },
+          "observation_stages_ms": {
+            "lsd": {
+              "count": 60,
+              "mean": 4.057014979965364,
+              "p50": 4.04984992928803,
+              "p95": 4.238780005834997,
+              "max": 4.857300315052271
+            },
+            "preparation": {
+              "count": 60,
+              "mean": 0.048264993044237293,
+              "p50": 0.047550012823194265,
+              "p95": 0.05283004720695317,
+              "max": 0.06670004222542048
+            },
+            "sampling": {
+              "count": 60,
+              "mean": 2.6075217057950795,
+              "p50": 2.5862499605864286,
+              "p95": 2.916135062696412,
+              "max": 3.002299927175045
+            },
+            "svd": {
+              "count": 60,
+              "mean": 1.0347633253938209,
+              "p50": 1.0174500057473779,
+              "p95": 1.2242998869623989,
+              "max": 1.3157000066712499
+            },
+            "total": {
+              "count": 60,
+              "mean": 12.18222332924294,
+              "p50": 12.145249987952411,
+              "p95": 13.000625028507784,
+              "max": 13.663999969139695
+            }
+          },
+          "process_observer_stages_ms": {},
+          "process_observer_workload": {}
+        },
+        "steady_live": {
+          "wall_ms": {
+            "count": 57,
+            "mean": 19.67294210478206,
+            "p50": 19.645199994556606,
+            "p95": 20.495099970139563,
+            "max": 21.588900010101497
+          },
+          "process_cpu_ms": {
+            "count": 57,
+            "mean": 19.462719298245613,
+            "p50": 15.625,
+            "p95": 31.25,
+            "max": 31.25
+          },
+          "stages_ms": {
+            "block_observation": {
+              "count": 57,
+              "mean": 12.249680703685602,
+              "p50": 12.20969995483756,
+              "p95": 13.062619999982417,
+              "max": 13.71949992608279
+            },
+            "position_tracking": {
+              "count": 57,
+              "mean": 0.48405615196220186,
+              "p50": 0.4792000399902463,
+              "p95": 0.5336000584065914,
+              "max": 0.5867000436410308
+            },
+            "protection_motion": {
+              "count": 57,
+              "mean": 2.2554052707722834,
+              "p50": 2.2230999311432242,
+              "p95": 2.4461800232529636,
+              "max": 2.5748000480234623
+            },
+            "protection_raster": {
+              "count": 57,
+              "mean": 1.0022280549859268,
+              "p50": 0.982699915766716,
+              "p95": 1.1050800094380975,
+              "max": 1.45800004247576
+            },
+            "shared_preparation": {
+              "count": 57,
+              "mean": 2.267973697662615,
+              "p50": 2.2399999434128404,
+              "p95": 2.484999969601631,
+              "max": 2.8644000412896276
+            },
+            "total": {
+              "count": 57,
+              "mean": 19.34568245748156,
+              "p50": 19.33790009934455,
+              "p95": 20.13421996962279,
+              "max": 21.07570006046444
+            }
+          },
+          "observation_workload": {
+            "candidate_samples": {
+              "count": 57,
+              "mean": 206.59649122807016,
+              "p50": 206.0,
+              "p95": 219.0,
+              "max": 227.0
+            },
+            "deduplicated_samples": {
+              "count": 57,
+              "mean": 158.68421052631578,
+              "p50": 157.0,
+              "p95": 167.2,
+              "max": 171.0
+            },
+            "lsd_calls": {
+              "count": 57,
+              "mean": 14.0,
+              "p50": 14.0,
+              "p95": 14.0,
+              "max": 14.0
+            },
+            "lsd_segments": {
+              "count": 57,
+              "mean": 98.9298245614035,
+              "p50": 100.0,
+              "p95": 108.19999999999999,
+              "max": 112.0
+            },
+            "native_fallback_tiles": {
+              "count": 0,
+              "mean": null,
+              "p50": null,
+              "p95": null,
+              "max": null
+            },
+            "native_tiles": {
+              "count": 0,
+              "mean": null,
+              "p50": null,
+              "p95": null,
+              "max": null
+            },
+            "retained_edges": {
+              "count": 57,
+              "mean": 30.719298245614034,
+              "p50": 30.0,
+              "p95": 36.0,
+              "max": 37.0
+            },
+            "sampled_pixels": {
+              "count": 57,
+              "mean": 110446.0,
+              "p50": 110446.0,
+              "p95": 110446.0,
+              "max": 110446.0
+            },
+            "tiles": {
+              "count": 57,
+              "mean": 14.0,
+              "p50": 14.0,
+              "p95": 14.0,
+              "max": 14.0
+            }
+          },
+          "observation_stages_ms": {
+            "lsd": {
+              "count": 57,
+              "mean": 4.054131562282381,
+              "p50": 4.046599846333265,
+              "p95": 4.242619965225458,
+              "max": 4.857300315052271
+            },
+            "preparation": {
+              "count": 57,
+              "mean": 0.04824560560416757,
+              "p50": 0.0475000124424696,
+              "p95": 0.0529200304299593,
+              "max": 0.06670004222542048
+            },
+            "sampling": {
+              "count": 57,
+              "mean": 2.6120754865635383,
+              "p50": 2.600500243715942,
+              "p95": 2.926140069030225,
+              "max": 3.002299927175045
+            },
+            "svd": {
+              "count": 57,
+              "mean": 1.0340157794161586,
+              "p50": 1.018799957819283,
+              "p95": 1.2284999014809725,
+              "max": 1.3157000066712499
+            },
+            "total": {
+              "count": 57,
+              "mean": 12.189591219730413,
+              "p50": 12.151499977335334,
+              "p95": 13.004900026135147,
+              "max": 13.663999969139695
+            }
+          },
+          "process_observer_stages_ms": {},
+          "process_observer_workload": {}
+        },
+        "direct_warmup": {
+          "wall_ms": {
+            "count": 0,
+            "mean": null,
+            "p50": null,
+            "p95": null,
+            "max": null
+          },
+          "process_cpu_ms": {
+            "count": 0,
+            "mean": null,
+            "p50": null,
+            "p95": null,
+            "max": null
+          },
+          "stages_ms": {},
+          "observation_workload": {},
+          "observation_stages_ms": {},
+          "process_observer_stages_ms": {},
+          "process_observer_workload": {}
+        }
+      },
+      "current_lsd": {
+        "all_live": {
+          "wall_ms": {
+            "count": 60,
+            "mean": 8.071899998079365,
+            "p50": 7.941699994262308,
+            "p95": 8.668570051668212,
+            "max": 14.257599948905408
+          },
+          "process_cpu_ms": {
+            "count": 60,
+            "mean": 2.6041666666666665,
+            "p50": 0.0,
+            "p95": 15.625,
+            "max": 15.625
+          },
+          "stages_ms": {
+            "block_observation": {
+              "count": 60,
+              "mean": 5.43410000197279,
+              "p50": 5.2936499123461545,
+              "p95": 5.863470048643649,
+              "max": 12.061999994330108
+            },
+            "position_tracking": {
+              "count": 60,
+              "mean": 0.5298583263841768,
+              "p50": 0.5299000185914338,
+              "p95": 0.6023750349413602,
+              "max": 0.7507000118494034
+            },
+            "protection_motion": {
+              "count": 60,
+              "mean": 0.0007099976452688376,
+              "p50": 0.000700005330145359,
+              "p95": 0.000900006853044033,
+              "max": 0.001200009137392044
+            },
+            "protection_raster": {
+              "count": 60,
+              "mean": 1.0115100051431607,
+              "p50": 0.9680500370450318,
+              "p95": 1.223075104644522,
+              "max": 1.450599986128509
+            },
+            "shared_preparation": {
+              "count": 60,
+              "mean": 0.003868329804390669,
+              "p50": 0.003600027412176132,
+              "p95": 0.0053049298003315926,
+              "max": 0.01279998105019331
+            },
+            "total": {
+              "count": 60,
+              "mean": 8.027500007301569,
+              "p50": 7.881400000769645,
+              "p95": 8.60819005756639,
+              "max": 14.222800033167005
+            }
+          },
+          "observation_workload": {
+            "candidate_samples": {
+              "count": 60,
+              "mean": 206.28333333333333,
+              "p50": 206.0,
+              "p95": 219.0,
+              "max": 227.0
+            },
+            "deduplicated_samples": {
+              "count": 60,
+              "mean": 158.53333333333333,
+              "p50": 157.0,
+              "p95": 167.05,
+              "max": 171.0
+            },
+            "lsd_calls": {
+              "count": 60,
+              "mean": 14.0,
+              "p50": 14.0,
+              "p95": 14.0,
+              "max": 14.0
+            },
+            "lsd_segments": {
+              "count": 60,
+              "mean": 98.85,
+              "p50": 100.0,
+              "p95": 108.05,
+              "max": 112.0
+            },
+            "native_fallback_tiles": {
+              "count": 60,
+              "mean": 0.0,
+              "p50": 0.0,
+              "p95": 0.0,
+              "max": 0.0
+            },
+            "native_tiles": {
+              "count": 60,
+              "mean": 14.0,
+              "p50": 14.0,
+              "p95": 14.0,
+              "max": 14.0
+            },
+            "retained_edges": {
+              "count": 60,
+              "mean": 30.6,
+              "p50": 30.0,
+              "p95": 36.0,
+              "max": 37.0
+            },
+            "sampled_pixels": {
+              "count": 60,
+              "mean": 110446.0,
+              "p50": 110446.0,
+              "p95": 110446.0,
+              "max": 110446.0
+            },
+            "tiles": {
+              "count": 60,
+              "mean": 14.0,
+              "p50": 14.0,
+              "p95": 14.0,
+              "max": 14.0
+            }
+          },
+          "observation_stages_ms": {
+            "lsd": {
+              "count": 60,
+              "mean": 4.087090020766482,
+              "p50": 4.064000211656094,
+              "p95": 4.351850028615445,
+              "max": 4.562499932944775
+            },
+            "native_evidence": {
+              "count": 60,
+              "mean": 2.429068296138818,
+              "p50": 2.3924001143313944,
+              "p95": 2.64247027807869,
+              "max": 2.7917000697925687
+            },
+            "preparation": {
+              "count": 60,
+              "mean": 0.0833499963240077,
+              "p50": 0.0811999780125916,
+              "p95": 0.10044005466625093,
+              "max": 0.1273000380024314
+            },
+            "sampling": {
+              "count": 60,
+              "mean": 1.9197200521981965,
+              "p50": 1.8584501813165843,
+              "p95": 2.219619898824021,
+              "max": 4.0244003757834435
+            },
+            "svd": {
+              "count": 60,
+              "mean": 1.1728033423423767,
+              "p50": 1.137950166594237,
+              "p95": 1.3580050785094497,
+              "max": 1.885299920104444
+            },
+            "total": {
+              "count": 60,
+              "mean": 11.162806670957556,
+              "p50": 10.885800002142787,
+              "p95": 11.712745000841096,
+              "max": 26.09410008881241
+            }
+          },
+          "process_observer_stages_ms": {
+            "startup_this_call_ms": {
+              "count": 60,
+              "mean": 0.0,
+              "p50": 0.0,
+              "p95": 0.0,
+              "max": 0.0
+            },
+            "copy_ms": {
+              "count": 60,
+              "mean": 0.4122716626928498,
+              "p50": 0.39329996798187494,
+              "p95": 0.49004999455064524,
+              "max": 1.883000019006431
+            },
+            "ipc_wall_ms": {
+              "count": 60,
+              "mean": 4.975384997669607,
+              "p50": 4.870049946475774,
+              "p95": 5.333125026663764,
+              "max": 10.134899988770485
+            },
+            "validation_ms": {
+              "count": 60,
+              "mean": 0.02736999498059352,
+              "p50": 0.026849971618503332,
+              "p95": 0.03329991013742983,
+              "max": 0.033499905839562416
+            },
+            "total_ms": {
+              "count": 60,
+              "mean": 5.4277583335836725,
+              "p50": 5.28725003823638,
+              "p95": 5.856689997017384,
+              "max": 12.05579994712025
+            }
+          },
+          "process_observer_workload": {
+            "submitted_jobs": {
+              "count": 60,
+              "mean": 3.0,
+              "p50": 3.0,
+              "p95": 3.0,
+              "max": 3.0
+            },
+            "joined_jobs": {
+              "count": 60,
+              "mean": 3.0,
+              "p50": 3.0,
+              "p95": 3.0,
+              "max": 3.0
+            },
+            "shared_buffer_bytes": {
+              "count": 60,
+              "mean": 8294400.0,
+              "p50": 8294400.0,
+              "p95": 8294400.0,
+              "max": 8294400.0
+            },
+            "input_copy_bytes": {
+              "count": 60,
+              "mean": 8294400.0,
+              "p50": 8294400.0,
+              "p95": 8294400.0,
+              "max": 8294400.0
+            }
+          }
+        },
+        "steady_live": {
+          "wall_ms": {
+            "count": 57,
+            "mean": 7.972943855923388,
+            "p50": 7.939000031910837,
+            "p95": 8.632399933412671,
+            "max": 9.044000064022839
+          },
+          "process_cpu_ms": {
+            "count": 57,
+            "mean": 2.741228070175439,
+            "p50": 0.0,
+            "p95": 15.625,
+            "max": 15.625
+          },
+          "stages_ms": {
+            "block_observation": {
+              "count": 57,
+              "mean": 5.324375439892735,
+              "p50": 5.29199989978224,
+              "p95": 5.820520012639463,
+              "max": 6.147199892438948
+            },
+            "position_tracking": {
+              "count": 57,
+              "mean": 0.5328315759502482,
+              "p50": 0.5298000760376453,
+              "p95": 0.6056000245735048,
+              "max": 0.7507000118494034
+            },
+            "protection_motion": {
+              "count": 57,
+              "mean": 0.0007122779559147986,
+              "p50": 0.000700005330145359,
+              "p95": 0.000900006853044033,
+              "max": 0.001200009137392044
+            },
+            "protection_raster": {
+              "count": 57,
+              "mean": 1.0155543925959551,
+              "p50": 0.9703999385237694,
+              "p95": 1.2236000737175345,
+              "max": 1.450599986128509
+            },
+            "shared_preparation": {
+              "count": 57,
+              "mean": 0.0038964861775176566,
+              "p50": 0.003600027412176132,
+              "p95": 0.005319947376847267,
+              "max": 0.01279998105019331
+            },
+            "total": {
+              "count": 57,
+              "mean": 7.928196496019761,
+              "p50": 7.880999939516187,
+              "p95": 8.574099955148995,
+              "max": 8.968199952505529
+            }
+          },
+          "observation_workload": {
+            "candidate_samples": {
+              "count": 57,
+              "mean": 206.59649122807016,
+              "p50": 206.0,
+              "p95": 219.0,
+              "max": 227.0
+            },
+            "deduplicated_samples": {
+              "count": 57,
+              "mean": 158.68421052631578,
+              "p50": 157.0,
+              "p95": 167.2,
+              "max": 171.0
+            },
+            "lsd_calls": {
+              "count": 57,
+              "mean": 14.0,
+              "p50": 14.0,
+              "p95": 14.0,
+              "max": 14.0
+            },
+            "lsd_segments": {
+              "count": 57,
+              "mean": 98.9298245614035,
+              "p50": 100.0,
+              "p95": 108.19999999999999,
+              "max": 112.0
+            },
+            "native_fallback_tiles": {
+              "count": 57,
+              "mean": 0.0,
+              "p50": 0.0,
+              "p95": 0.0,
+              "max": 0.0
+            },
+            "native_tiles": {
+              "count": 57,
+              "mean": 14.0,
+              "p50": 14.0,
+              "p95": 14.0,
+              "max": 14.0
+            },
+            "retained_edges": {
+              "count": 57,
+              "mean": 30.719298245614034,
+              "p50": 30.0,
+              "p95": 36.0,
+              "max": 37.0
+            },
+            "sampled_pixels": {
+              "count": 57,
+              "mean": 110446.0,
+              "p50": 110446.0,
+              "p95": 110446.0,
+              "max": 110446.0
+            },
+            "tiles": {
+              "count": 57,
+              "mean": 14.0,
+              "p50": 14.0,
+              "p95": 14.0,
+              "max": 14.0
+            }
+          },
+          "observation_stages_ms": {
+            "lsd": {
+              "count": 57,
+              "mean": 4.080238615228026,
+              "p50": 4.062200081534684,
+              "p95": 4.330480098724364,
+              "max": 4.562499932944775
+            },
+            "native_evidence": {
+              "count": 57,
+              "mean": 2.421157859396516,
+              "p50": 2.3893993347883224,
+              "p95": 2.6256001088768244,
+              "max": 2.7917000697925687
+            },
+            "preparation": {
+              "count": 57,
+              "mean": 0.08281754133732695,
+              "p50": 0.08100003469735384,
+              "p95": 0.09907996281981468,
+              "max": 0.1273000380024314
+            },
+            "sampling": {
+              "count": 57,
+              "mean": 1.880677241276492,
+              "p50": 1.8570998217910528,
+              "p95": 2.20446006860584,
+              "max": 2.3800998460501432
+            },
+            "svd": {
+              "count": 57,
+              "mean": 1.1564122896902918,
+              "p50": 1.137700048275292,
+              "p95": 1.329940021969378,
+              "max": 1.41629995778203
+            },
+            "total": {
+              "count": 57,
+              "mean": 10.895298250640431,
+              "p50": 10.862599941901863,
+              "p95": 11.62796001881361,
+              "max": 11.845199973322451
+            }
+          },
+          "process_observer_stages_ms": {
+            "startup_this_call_ms": {
+              "count": 57,
+              "mean": 0.0,
+              "p50": 0.0,
+              "p95": 0.0,
+              "max": 0.0
+            },
+            "copy_ms": {
+              "count": 57,
+              "mean": 0.3886508730877387,
+              "p50": 0.3928999649360776,
+              "p95": 0.4858599742874503,
+              "max": 0.5227999063208699
+            },
+            "ipc_wall_ms": {
+              "count": 57,
+              "mean": 4.8891859651919,
+              "p50": 4.867999930866063,
+              "p95": 5.30345996376127,
+              "max": 5.614900030195713
+            },
+            "validation_ms": {
+              "count": 57,
+              "mean": 0.027403502986488634,
+              "p50": 0.026899971999228,
+              "p95": 0.03329992759972811,
+              "max": 0.033499905839562416
+            },
+            "total_ms": {
+              "count": 57,
+              "mean": 5.318022808958695,
+              "p50": 5.286400089971721,
+              "p95": 5.813559959642589,
+              "max": 6.141800084151328
+            }
+          },
+          "process_observer_workload": {
+            "submitted_jobs": {
+              "count": 57,
+              "mean": 3.0,
+              "p50": 3.0,
+              "p95": 3.0,
+              "max": 3.0
+            },
+            "joined_jobs": {
+              "count": 57,
+              "mean": 3.0,
+              "p50": 3.0,
+              "p95": 3.0,
+              "max": 3.0
+            },
+            "shared_buffer_bytes": {
+              "count": 57,
+              "mean": 8294400.0,
+              "p50": 8294400.0,
+              "p95": 8294400.0,
+              "max": 8294400.0
+            },
+            "input_copy_bytes": {
+              "count": 57,
+              "mean": 8294400.0,
+              "p50": 8294400.0,
+              "p95": 8294400.0,
+              "max": 8294400.0
+            }
+          }
+        },
+        "direct_warmup": {
+          "wall_ms": {
+            "count": 0,
+            "mean": null,
+            "p50": null,
+            "p95": null,
+            "max": null
+          },
+          "process_cpu_ms": {
+            "count": 0,
+            "mean": null,
+            "p50": null,
+            "p95": null,
+            "max": null
+          },
+          "stages_ms": {},
+          "observation_workload": {},
+          "observation_stages_ms": {},
+          "process_observer_stages_ms": {},
+          "process_observer_workload": {}
+        }
+      }
+    },
+    "numerical": {
+      "lsd": {
+        "compared_frames": 60,
+        "numeric_exact_frames": 60,
+        "bitwise_exact_frames": 60,
+        "live_compared_frames": 60,
+        "live_numeric_exact_frames": 60,
+        "differing_indices": [],
+        "noncomparable_alpha_arrays": 0,
+        "alpha_max_abs_difference": 0.0,
+        "noncomparable_geometry_arrays": 0,
+        "geometry_max_abs_difference": 0.0,
+        "bbox_mismatch_frames": 0,
+        "status_mismatch_frames": 0
+      }
+    },
+    "temporal_geometry": {
+      "baseline_lsd": {
+        "normal_endpoint_mae_px": {
+          "count": 177,
+          "mean": 0.0055904897791034715,
+          "p50": 0.00435122431917929,
+          "p95": 0.014349751557733912,
+          "max": 0.023260478420589197
+        },
+        "width_endpoint_mae_px": {
+          "count": 177,
+          "mean": 4.89752644340074e-09,
+          "p50": 3.1824543000880112e-09,
+          "p95": 1.8061912898659197e-08,
+          "max": 2.339997617895051e-08
+        },
+        "angle_change_degrees": {
+          "count": 177,
+          "mean": 0.0012401978177421264,
+          "p50": 0.0008503488788466141,
+          "p95": 0.0033730283895623946,
+          "max": 0.007716652136518201
+        },
+        "available_region_transitions": 177,
+        "unavailable_region_transitions": 3
+      },
+      "current_lsd": {
+        "normal_endpoint_mae_px": {
+          "count": 177,
+          "mean": 0.0055904897791034715,
+          "p50": 0.00435122431917929,
+          "p95": 0.014349751557733912,
+          "max": 0.023260478420589197
+        },
+        "width_endpoint_mae_px": {
+          "count": 177,
+          "mean": 4.89752644340074e-09,
+          "p50": 3.1824543000880112e-09,
+          "p95": 1.8061912898659197e-08,
+          "max": 2.339997617895051e-08
+        },
+        "angle_change_degrees": {
+          "count": 177,
+          "mean": 0.0012401978177421264,
+          "p50": 0.0008503488788466141,
+          "p95": 0.0033730283895623946,
+          "max": 0.007716652136518201
+        },
+        "available_region_transitions": 177,
+        "unavailable_region_transitions": 3
+      }
+    },
+    "same_run_speed": {
+      "lsd": {
+        "mean_speedup": 2.4364251297554818,
+        "p95_speedup": 2.3630194868790224
+      }
+    }
+  },
+  "profiles": {
+    "synthetic_full_line_projection_jitter": {
+      "mode": "shared_frozen_full_line_v1_warmup",
+      "units": "metres",
+      "warmup_frames": 18,
+      "profile": {
+        "schema": "match-width-v1",
+        "match_id": "synthetic_full_line_projection_jitter",
+        "coordinate_units": "metres",
+        "widths_world": {
+          "center_midline": 0.12331189113241649,
+          "left_penalty_front": 0.1240853690939474,
+          "right_penalty_front": 0.12315869320743644
+        },
+        "widths_m": {
+          "center_midline": 0.12331189113241649,
+          "left_penalty_front": 0.1240853690939474,
+          "right_penalty_front": 0.12315869320743644
+        },
+        "frozen": true,
+        "records": {
+          "center_midline": {
+            "source": "estimated",
+            "accepted_frames": 6,
+            "accepted_edge_pairs": 621,
+            "observed_median": 0.12331189113241649,
+            "relative_mad": 0.0018194837429742136,
+            "reason": "stable_multiframe_edge_pairs",
+            "frame_estimates": [
+              {
+                "width_world": 0.11993557637873806,
+                "quality": 0.9397895290738061,
+                "samples": 105,
+                "relative_mad": 0.02074200697960982
+              },
+              {
+                "width_world": 0.12353625511364733,
+                "quality": 0.9384506566183908,
+                "samples": 105,
+                "relative_mad": 0.003078472860502846
+              },
+              {
+                "width_world": 0.12348054721768843,
+                "quality": 0.9385601368087989,
+                "samples": 104,
+                "relative_mad": 0.004295514969667454
+              },
+              {
+                "width_world": 0.12331189113241649,
+                "quality": 0.9384193110699747,
+                "samples": 102,
+                "relative_mad": 0.0032011945868229376
+              },
+              {
+                "width_world": 0.12347691958351983,
+                "quality": 0.9385776652873141,
+                "samples": 103,
+                "relative_mad": 0.004138985073707924
+              },
+              {
+                "width_world": 0.1213171593557047,
+                "quality": 0.9390546264601689,
+                "samples": 102,
+                "relative_mad": 0.01292211637795621
+              }
+            ]
+          },
+          "left_penalty_front": {
+            "source": "estimated",
+            "accepted_frames": 6,
+            "accepted_edge_pairs": 347,
+            "observed_median": 0.1240853690939474,
+            "relative_mad": 0.0033336155071606918,
+            "reason": "stable_multiframe_edge_pairs",
+            "frame_estimates": [
+              {
+                "width_world": 0.1240853690939474,
+                "quality": 0.9424304325005104,
+                "samples": 58,
+                "relative_mad": 0.004840335526371551
+              },
+              {
+                "width_world": 0.12404204668587937,
+                "quality": 0.9422275434280264,
+                "samples": 58,
+                "relative_mad": 0.00458026578610305
+              },
+              {
+                "width_world": 0.12428082904131799,
+                "quality": 0.941943203148089,
+                "samples": 57,
+                "relative_mad": 0.0028669329185989183
+              },
+              {
+                "width_world": 0.12456160704751795,
+                "quality": 0.9417752130278225,
+                "samples": 58,
+                "relative_mad": 0.0036601152521717737
+              },
+              {
+                "width_world": 0.12367171618332407,
+                "quality": 0.9430996847563776,
+                "samples": 58,
+                "relative_mad": 0.0075749957781998875
+              },
+              {
+                "width_world": 0.12471745585816052,
+                "quality": 0.9417877639162129,
+                "samples": 58,
+                "relative_mad": 0.0046129077201687956
+              }
+            ]
+          },
+          "right_penalty_front": {
+            "source": "estimated",
+            "accepted_frames": 6,
+            "accepted_edge_pairs": 354,
+            "observed_median": 0.12315869320743644,
+            "relative_mad": 0.002354549803865143,
+            "reason": "stable_multiframe_edge_pairs",
+            "frame_estimates": [
+              {
+                "width_world": 0.12405574385422113,
+                "quality": 0.9415707608749126,
+                "samples": 58,
+                "relative_mad": 0.0046965119006918115
+              },
+              {
+                "width_world": 0.12360168918873171,
+                "quality": 0.9416094351623018,
+                "samples": 59,
+                "relative_mad": 0.0030060306616010893
+              },
+              {
+                "width_world": 0.1234486764843723,
+                "quality": 0.9418884310229071,
+                "samples": 58,
+                "relative_mad": 0.008780919450685484
+              },
+              {
+                "width_world": 0.12133575707503752,
+                "quality": 0.941946470531924,
+                "samples": 58,
+                "relative_mad": 0.01366385336855333
+              },
+              {
+                "width_world": 0.12291874653538315,
+                "quality": 0.9420731037855148,
+                "samples": 60,
+                "relative_mad": 0.00425347443850774
+              },
+              {
+                "width_world": 0.12315869320743644,
+                "quality": 0.9419298396735895,
+                "samples": 61,
+                "relative_mad": 0.0038540327868245502
+              }
+            ]
+          }
+        },
+        "min_frames": 3,
+        "width_bounds": [
+          0.04,
+          0.18
+        ],
+        "max_relative_mad": 0.18
+      },
+      "observer_startup_mode": "explicit_prestart",
+      "observer_startup": {
+        "current_lsd": {
+          "wall_ms": 160.6622999534011,
+          "info": {
+            "started": true,
+            "startup_ms": 160.61949997674674,
+            "workers": [
+              {
+                "pid": 3500,
+                "worker_index": 0,
+                "opencv_threads": 1,
+                "opencv_flags": {
+                  "optimized": true,
+                  "ipp": true,
+                  "ipp_not_exact": false
+                },
+                "native_available": true,
+                "native_reason": "loaded",
+                "native_source_sha256": "b65bb7651a600f7ad73850c3ee6ed9787c89c7e78b73ae779ec1904331d44ca9",
+                "native_binary_sha256": "86c951d2136b79f138c2ce95de45a426b51a20aa92c99019a1f6355c46a6da53",
+                "native_manifest_sha256": "aeb61447fc8735bf3429dcd19fe4a085ba3874d175fcfe0d26166e40089b758e"
+              },
+              {
+                "pid": 4120,
+                "worker_index": 1,
+                "opencv_threads": 1,
+                "opencv_flags": {
+                  "optimized": true,
+                  "ipp": true,
+                  "ipp_not_exact": false
+                },
+                "native_available": true,
+                "native_reason": "loaded",
+                "native_source_sha256": "b65bb7651a600f7ad73850c3ee6ed9787c89c7e78b73ae779ec1904331d44ca9",
+                "native_binary_sha256": "86c951d2136b79f138c2ce95de45a426b51a20aa92c99019a1f6355c46a6da53",
+                "native_manifest_sha256": "aeb61447fc8735bf3429dcd19fe4a085ba3874d175fcfe0d26166e40089b758e"
+              },
+              {
+                "pid": 25680,
+                "worker_index": 2,
+                "opencv_threads": 1,
+                "opencv_flags": {
+                  "optimized": true,
+                  "ipp": true,
+                  "ipp_not_exact": false
+                },
+                "native_available": true,
+                "native_reason": "loaded",
+                "native_source_sha256": "b65bb7651a600f7ad73850c3ee6ed9787c89c7e78b73ae779ec1904331d44ca9",
+                "native_binary_sha256": "86c951d2136b79f138c2ce95de45a426b51a20aa92c99019a1f6355c46a6da53",
+                "native_manifest_sha256": "aeb61447fc8735bf3429dcd19fe4a085ba3874d175fcfe0d26166e40089b758e"
+              }
+            ],
+            "transport": "fixed_private_pipes",
+            "compact_results": true,
+            "startup_scope": "process spawn, imports, worker-local OpenCV configuration and native load; no images or detector calls"
+          }
+        }
+      },
+      "explicit_fallback": 0.12,
+      "freeze_ms": 0.24709990248084068,
+      "load_profiles_ms": 161.30740009248257
+    }
+  },
+  "frames_file": "frames.jsonl",
+  "frames_sha256": "0af251f8068c78184bca28efc4cf68ca2d1dcb7d83594c8421b340795990fd0a",
+  "per_scene": {
+    "synthetic_full_line_projection_jitter": {
+      "frames": 78,
+      "warmup_frames": 18,
+      "live_frames": 60,
+      "failed_frames": 0,
+      "timing": {
+        "baseline_lsd": {
+          "all_live": {
+            "wall_ms": {
+              "count": 60,
+              "mean": 19.66658000019379,
+              "p50": 19.647650013212115,
+              "p95": 20.48399995546788,
+              "max": 21.588900010101497
+            },
+            "process_cpu_ms": {
+              "count": 60,
+              "mean": 19.270833333333332,
+              "p50": 15.625,
+              "p95": 31.25,
+              "max": 31.25
+            },
+            "stages_ms": {
+              "block_observation": {
+                "count": 60,
+                "mean": 12.242230004630983,
+                "p50": 12.20894989091903,
+                "p95": 13.056379987392575,
+                "max": 13.71949992608279
+              },
+              "position_tracking": {
+                "count": 60,
+                "mean": 0.48046167357824743,
+                "p50": 0.4793500411324203,
+                "p95": 0.5326250859070569,
+                "max": 0.5867000436410308
+              },
+              "protection_motion": {
+                "count": 60,
+                "mean": 2.2590850053044655,
+                "p50": 2.223749994300306,
+                "p95": 2.4265450309030707,
+                "max": 2.5748000480234623
+              },
+              "protection_raster": {
+                "count": 60,
+                "mean": 1.0015249853798498,
+                "p50": 0.9823999716900289,
+                "p95": 1.1041200195904821,
+                "max": 1.45800004247576
+              },
+              "shared_preparation": {
+                "count": 60,
+                "mean": 2.2719216785238436,
+                "p50": 2.251199970487505,
+                "p95": 2.484024944715202,
+                "max": 2.8644000412896276
+              },
+              "total": {
+                "count": 60,
+                "mean": 19.34061666834168,
+                "p50": 19.344350032042712,
+                "p95": 20.13097996241413,
+                "max": 21.07570006046444
+              }
+            },
+            "observation_workload": {
+              "candidate_samples": {
+                "count": 60,
+                "mean": 206.28333333333333,
+                "p50": 206.0,
+                "p95": 219.0,
+                "max": 227.0
+              },
+              "deduplicated_samples": {
+                "count": 60,
+                "mean": 158.53333333333333,
+                "p50": 157.0,
+                "p95": 167.05,
+                "max": 171.0
+              },
+              "lsd_calls": {
+                "count": 60,
+                "mean": 14.0,
+                "p50": 14.0,
+                "p95": 14.0,
+                "max": 14.0
+              },
+              "lsd_segments": {
+                "count": 60,
+                "mean": 98.85,
+                "p50": 100.0,
+                "p95": 108.05,
+                "max": 112.0
+              },
+              "native_fallback_tiles": {
+                "count": 0,
+                "mean": null,
+                "p50": null,
+                "p95": null,
+                "max": null
+              },
+              "native_tiles": {
+                "count": 0,
+                "mean": null,
+                "p50": null,
+                "p95": null,
+                "max": null
+              },
+              "retained_edges": {
+                "count": 60,
+                "mean": 30.6,
+                "p50": 30.0,
+                "p95": 36.0,
+                "max": 37.0
+              },
+              "sampled_pixels": {
+                "count": 60,
+                "mean": 110446.0,
+                "p50": 110446.0,
+                "p95": 110446.0,
+                "max": 110446.0
+              },
+              "tiles": {
+                "count": 60,
+                "mean": 14.0,
+                "p50": 14.0,
+                "p95": 14.0,
+                "max": 14.0
+              }
+            },
+            "observation_stages_ms": {
+              "lsd": {
+                "count": 60,
+                "mean": 4.057014979965364,
+                "p50": 4.04984992928803,
+                "p95": 4.238780005834997,
+                "max": 4.857300315052271
+              },
+              "preparation": {
+                "count": 60,
+                "mean": 0.048264993044237293,
+                "p50": 0.047550012823194265,
+                "p95": 0.05283004720695317,
+                "max": 0.06670004222542048
+              },
+              "sampling": {
+                "count": 60,
+                "mean": 2.6075217057950795,
+                "p50": 2.5862499605864286,
+                "p95": 2.916135062696412,
+                "max": 3.002299927175045
+              },
+              "svd": {
+                "count": 60,
+                "mean": 1.0347633253938209,
+                "p50": 1.0174500057473779,
+                "p95": 1.2242998869623989,
+                "max": 1.3157000066712499
+              },
+              "total": {
+                "count": 60,
+                "mean": 12.18222332924294,
+                "p50": 12.145249987952411,
+                "p95": 13.000625028507784,
+                "max": 13.663999969139695
+              }
+            },
+            "process_observer_stages_ms": {},
+            "process_observer_workload": {}
+          },
+          "steady_live": {
+            "wall_ms": {
+              "count": 57,
+              "mean": 19.67294210478206,
+              "p50": 19.645199994556606,
+              "p95": 20.495099970139563,
+              "max": 21.588900010101497
+            },
+            "process_cpu_ms": {
+              "count": 57,
+              "mean": 19.462719298245613,
+              "p50": 15.625,
+              "p95": 31.25,
+              "max": 31.25
+            },
+            "stages_ms": {
+              "block_observation": {
+                "count": 57,
+                "mean": 12.249680703685602,
+                "p50": 12.20969995483756,
+                "p95": 13.062619999982417,
+                "max": 13.71949992608279
+              },
+              "position_tracking": {
+                "count": 57,
+                "mean": 0.48405615196220186,
+                "p50": 0.4792000399902463,
+                "p95": 0.5336000584065914,
+                "max": 0.5867000436410308
+              },
+              "protection_motion": {
+                "count": 57,
+                "mean": 2.2554052707722834,
+                "p50": 2.2230999311432242,
+                "p95": 2.4461800232529636,
+                "max": 2.5748000480234623
+              },
+              "protection_raster": {
+                "count": 57,
+                "mean": 1.0022280549859268,
+                "p50": 0.982699915766716,
+                "p95": 1.1050800094380975,
+                "max": 1.45800004247576
+              },
+              "shared_preparation": {
+                "count": 57,
+                "mean": 2.267973697662615,
+                "p50": 2.2399999434128404,
+                "p95": 2.484999969601631,
+                "max": 2.8644000412896276
+              },
+              "total": {
+                "count": 57,
+                "mean": 19.34568245748156,
+                "p50": 19.33790009934455,
+                "p95": 20.13421996962279,
+                "max": 21.07570006046444
+              }
+            },
+            "observation_workload": {
+              "candidate_samples": {
+                "count": 57,
+                "mean": 206.59649122807016,
+                "p50": 206.0,
+                "p95": 219.0,
+                "max": 227.0
+              },
+              "deduplicated_samples": {
+                "count": 57,
+                "mean": 158.68421052631578,
+                "p50": 157.0,
+                "p95": 167.2,
+                "max": 171.0
+              },
+              "lsd_calls": {
+                "count": 57,
+                "mean": 14.0,
+                "p50": 14.0,
+                "p95": 14.0,
+                "max": 14.0
+              },
+              "lsd_segments": {
+                "count": 57,
+                "mean": 98.9298245614035,
+                "p50": 100.0,
+                "p95": 108.19999999999999,
+                "max": 112.0
+              },
+              "native_fallback_tiles": {
+                "count": 0,
+                "mean": null,
+                "p50": null,
+                "p95": null,
+                "max": null
+              },
+              "native_tiles": {
+                "count": 0,
+                "mean": null,
+                "p50": null,
+                "p95": null,
+                "max": null
+              },
+              "retained_edges": {
+                "count": 57,
+                "mean": 30.719298245614034,
+                "p50": 30.0,
+                "p95": 36.0,
+                "max": 37.0
+              },
+              "sampled_pixels": {
+                "count": 57,
+                "mean": 110446.0,
+                "p50": 110446.0,
+                "p95": 110446.0,
+                "max": 110446.0
+              },
+              "tiles": {
+                "count": 57,
+                "mean": 14.0,
+                "p50": 14.0,
+                "p95": 14.0,
+                "max": 14.0
+              }
+            },
+            "observation_stages_ms": {
+              "lsd": {
+                "count": 57,
+                "mean": 4.054131562282381,
+                "p50": 4.046599846333265,
+                "p95": 4.242619965225458,
+                "max": 4.857300315052271
+              },
+              "preparation": {
+                "count": 57,
+                "mean": 0.04824560560416757,
+                "p50": 0.0475000124424696,
+                "p95": 0.0529200304299593,
+                "max": 0.06670004222542048
+              },
+              "sampling": {
+                "count": 57,
+                "mean": 2.6120754865635383,
+                "p50": 2.600500243715942,
+                "p95": 2.926140069030225,
+                "max": 3.002299927175045
+              },
+              "svd": {
+                "count": 57,
+                "mean": 1.0340157794161586,
+                "p50": 1.018799957819283,
+                "p95": 1.2284999014809725,
+                "max": 1.3157000066712499
+              },
+              "total": {
+                "count": 57,
+                "mean": 12.189591219730413,
+                "p50": 12.151499977335334,
+                "p95": 13.004900026135147,
+                "max": 13.663999969139695
+              }
+            },
+            "process_observer_stages_ms": {},
+            "process_observer_workload": {}
+          },
+          "direct_warmup": {
+            "wall_ms": {
+              "count": 0,
+              "mean": null,
+              "p50": null,
+              "p95": null,
+              "max": null
+            },
+            "process_cpu_ms": {
+              "count": 0,
+              "mean": null,
+              "p50": null,
+              "p95": null,
+              "max": null
+            },
+            "stages_ms": {},
+            "observation_workload": {},
+            "observation_stages_ms": {},
+            "process_observer_stages_ms": {},
+            "process_observer_workload": {}
+          }
+        },
+        "current_lsd": {
+          "all_live": {
+            "wall_ms": {
+              "count": 60,
+              "mean": 8.071899998079365,
+              "p50": 7.941699994262308,
+              "p95": 8.668570051668212,
+              "max": 14.257599948905408
+            },
+            "process_cpu_ms": {
+              "count": 60,
+              "mean": 2.6041666666666665,
+              "p50": 0.0,
+              "p95": 15.625,
+              "max": 15.625
+            },
+            "stages_ms": {
+              "block_observation": {
+                "count": 60,
+                "mean": 5.43410000197279,
+                "p50": 5.2936499123461545,
+                "p95": 5.863470048643649,
+                "max": 12.061999994330108
+              },
+              "position_tracking": {
+                "count": 60,
+                "mean": 0.5298583263841768,
+                "p50": 0.5299000185914338,
+                "p95": 0.6023750349413602,
+                "max": 0.7507000118494034
+              },
+              "protection_motion": {
+                "count": 60,
+                "mean": 0.0007099976452688376,
+                "p50": 0.000700005330145359,
+                "p95": 0.000900006853044033,
+                "max": 0.001200009137392044
+              },
+              "protection_raster": {
+                "count": 60,
+                "mean": 1.0115100051431607,
+                "p50": 0.9680500370450318,
+                "p95": 1.223075104644522,
+                "max": 1.450599986128509
+              },
+              "shared_preparation": {
+                "count": 60,
+                "mean": 0.003868329804390669,
+                "p50": 0.003600027412176132,
+                "p95": 0.0053049298003315926,
+                "max": 0.01279998105019331
+              },
+              "total": {
+                "count": 60,
+                "mean": 8.027500007301569,
+                "p50": 7.881400000769645,
+                "p95": 8.60819005756639,
+                "max": 14.222800033167005
+              }
+            },
+            "observation_workload": {
+              "candidate_samples": {
+                "count": 60,
+                "mean": 206.28333333333333,
+                "p50": 206.0,
+                "p95": 219.0,
+                "max": 227.0
+              },
+              "deduplicated_samples": {
+                "count": 60,
+                "mean": 158.53333333333333,
+                "p50": 157.0,
+                "p95": 167.05,
+                "max": 171.0
+              },
+              "lsd_calls": {
+                "count": 60,
+                "mean": 14.0,
+                "p50": 14.0,
+                "p95": 14.0,
+                "max": 14.0
+              },
+              "lsd_segments": {
+                "count": 60,
+                "mean": 98.85,
+                "p50": 100.0,
+                "p95": 108.05,
+                "max": 112.0
+              },
+              "native_fallback_tiles": {
+                "count": 60,
+                "mean": 0.0,
+                "p50": 0.0,
+                "p95": 0.0,
+                "max": 0.0
+              },
+              "native_tiles": {
+                "count": 60,
+                "mean": 14.0,
+                "p50": 14.0,
+                "p95": 14.0,
+                "max": 14.0
+              },
+              "retained_edges": {
+                "count": 60,
+                "mean": 30.6,
+                "p50": 30.0,
+                "p95": 36.0,
+                "max": 37.0
+              },
+              "sampled_pixels": {
+                "count": 60,
+                "mean": 110446.0,
+                "p50": 110446.0,
+                "p95": 110446.0,
+                "max": 110446.0
+              },
+              "tiles": {
+                "count": 60,
+                "mean": 14.0,
+                "p50": 14.0,
+                "p95": 14.0,
+                "max": 14.0
+              }
+            },
+            "observation_stages_ms": {
+              "lsd": {
+                "count": 60,
+                "mean": 4.087090020766482,
+                "p50": 4.064000211656094,
+                "p95": 4.351850028615445,
+                "max": 4.562499932944775
+              },
+              "native_evidence": {
+                "count": 60,
+                "mean": 2.429068296138818,
+                "p50": 2.3924001143313944,
+                "p95": 2.64247027807869,
+                "max": 2.7917000697925687
+              },
+              "preparation": {
+                "count": 60,
+                "mean": 0.0833499963240077,
+                "p50": 0.0811999780125916,
+                "p95": 0.10044005466625093,
+                "max": 0.1273000380024314
+              },
+              "sampling": {
+                "count": 60,
+                "mean": 1.9197200521981965,
+                "p50": 1.8584501813165843,
+                "p95": 2.219619898824021,
+                "max": 4.0244003757834435
+              },
+              "svd": {
+                "count": 60,
+                "mean": 1.1728033423423767,
+                "p50": 1.137950166594237,
+                "p95": 1.3580050785094497,
+                "max": 1.885299920104444
+              },
+              "total": {
+                "count": 60,
+                "mean": 11.162806670957556,
+                "p50": 10.885800002142787,
+                "p95": 11.712745000841096,
+                "max": 26.09410008881241
+              }
+            },
+            "process_observer_stages_ms": {
+              "startup_this_call_ms": {
+                "count": 60,
+                "mean": 0.0,
+                "p50": 0.0,
+                "p95": 0.0,
+                "max": 0.0
+              },
+              "copy_ms": {
+                "count": 60,
+                "mean": 0.4122716626928498,
+                "p50": 0.39329996798187494,
+                "p95": 0.49004999455064524,
+                "max": 1.883000019006431
+              },
+              "ipc_wall_ms": {
+                "count": 60,
+                "mean": 4.975384997669607,
+                "p50": 4.870049946475774,
+                "p95": 5.333125026663764,
+                "max": 10.134899988770485
+              },
+              "validation_ms": {
+                "count": 60,
+                "mean": 0.02736999498059352,
+                "p50": 0.026849971618503332,
+                "p95": 0.03329991013742983,
+                "max": 0.033499905839562416
+              },
+              "total_ms": {
+                "count": 60,
+                "mean": 5.4277583335836725,
+                "p50": 5.28725003823638,
+                "p95": 5.856689997017384,
+                "max": 12.05579994712025
+              }
+            },
+            "process_observer_workload": {
+              "submitted_jobs": {
+                "count": 60,
+                "mean": 3.0,
+                "p50": 3.0,
+                "p95": 3.0,
+                "max": 3.0
+              },
+              "joined_jobs": {
+                "count": 60,
+                "mean": 3.0,
+                "p50": 3.0,
+                "p95": 3.0,
+                "max": 3.0
+              },
+              "shared_buffer_bytes": {
+                "count": 60,
+                "mean": 8294400.0,
+                "p50": 8294400.0,
+                "p95": 8294400.0,
+                "max": 8294400.0
+              },
+              "input_copy_bytes": {
+                "count": 60,
+                "mean": 8294400.0,
+                "p50": 8294400.0,
+                "p95": 8294400.0,
+                "max": 8294400.0
+              }
+            }
+          },
+          "steady_live": {
+            "wall_ms": {
+              "count": 57,
+              "mean": 7.972943855923388,
+              "p50": 7.939000031910837,
+              "p95": 8.632399933412671,
+              "max": 9.044000064022839
+            },
+            "process_cpu_ms": {
+              "count": 57,
+              "mean": 2.741228070175439,
+              "p50": 0.0,
+              "p95": 15.625,
+              "max": 15.625
+            },
+            "stages_ms": {
+              "block_observation": {
+                "count": 57,
+                "mean": 5.324375439892735,
+                "p50": 5.29199989978224,
+                "p95": 5.820520012639463,
+                "max": 6.147199892438948
+              },
+              "position_tracking": {
+                "count": 57,
+                "mean": 0.5328315759502482,
+                "p50": 0.5298000760376453,
+                "p95": 0.6056000245735048,
+                "max": 0.7507000118494034
+              },
+              "protection_motion": {
+                "count": 57,
+                "mean": 0.0007122779559147986,
+                "p50": 0.000700005330145359,
+                "p95": 0.000900006853044033,
+                "max": 0.001200009137392044
+              },
+              "protection_raster": {
+                "count": 57,
+                "mean": 1.0155543925959551,
+                "p50": 0.9703999385237694,
+                "p95": 1.2236000737175345,
+                "max": 1.450599986128509
+              },
+              "shared_preparation": {
+                "count": 57,
+                "mean": 0.0038964861775176566,
+                "p50": 0.003600027412176132,
+                "p95": 0.005319947376847267,
+                "max": 0.01279998105019331
+              },
+              "total": {
+                "count": 57,
+                "mean": 7.928196496019761,
+                "p50": 7.880999939516187,
+                "p95": 8.574099955148995,
+                "max": 8.968199952505529
+              }
+            },
+            "observation_workload": {
+              "candidate_samples": {
+                "count": 57,
+                "mean": 206.59649122807016,
+                "p50": 206.0,
+                "p95": 219.0,
+                "max": 227.0
+              },
+              "deduplicated_samples": {
+                "count": 57,
+                "mean": 158.68421052631578,
+                "p50": 157.0,
+                "p95": 167.2,
+                "max": 171.0
+              },
+              "lsd_calls": {
+                "count": 57,
+                "mean": 14.0,
+                "p50": 14.0,
+                "p95": 14.0,
+                "max": 14.0
+              },
+              "lsd_segments": {
+                "count": 57,
+                "mean": 98.9298245614035,
+                "p50": 100.0,
+                "p95": 108.19999999999999,
+                "max": 112.0
+              },
+              "native_fallback_tiles": {
+                "count": 57,
+                "mean": 0.0,
+                "p50": 0.0,
+                "p95": 0.0,
+                "max": 0.0
+              },
+              "native_tiles": {
+                "count": 57,
+                "mean": 14.0,
+                "p50": 14.0,
+                "p95": 14.0,
+                "max": 14.0
+              },
+              "retained_edges": {
+                "count": 57,
+                "mean": 30.719298245614034,
+                "p50": 30.0,
+                "p95": 36.0,
+                "max": 37.0
+              },
+              "sampled_pixels": {
+                "count": 57,
+                "mean": 110446.0,
+                "p50": 110446.0,
+                "p95": 110446.0,
+                "max": 110446.0
+              },
+              "tiles": {
+                "count": 57,
+                "mean": 14.0,
+                "p50": 14.0,
+                "p95": 14.0,
+                "max": 14.0
+              }
+            },
+            "observation_stages_ms": {
+              "lsd": {
+                "count": 57,
+                "mean": 4.080238615228026,
+                "p50": 4.062200081534684,
+                "p95": 4.330480098724364,
+                "max": 4.562499932944775
+              },
+              "native_evidence": {
+                "count": 57,
+                "mean": 2.421157859396516,
+                "p50": 2.3893993347883224,
+                "p95": 2.6256001088768244,
+                "max": 2.7917000697925687
+              },
+              "preparation": {
+                "count": 57,
+                "mean": 0.08281754133732695,
+                "p50": 0.08100003469735384,
+                "p95": 0.09907996281981468,
+                "max": 0.1273000380024314
+              },
+              "sampling": {
+                "count": 57,
+                "mean": 1.880677241276492,
+                "p50": 1.8570998217910528,
+                "p95": 2.20446006860584,
+                "max": 2.3800998460501432
+              },
+              "svd": {
+                "count": 57,
+                "mean": 1.1564122896902918,
+                "p50": 1.137700048275292,
+                "p95": 1.329940021969378,
+                "max": 1.41629995778203
+              },
+              "total": {
+                "count": 57,
+                "mean": 10.895298250640431,
+                "p50": 10.862599941901863,
+                "p95": 11.62796001881361,
+                "max": 11.845199973322451
+              }
+            },
+            "process_observer_stages_ms": {
+              "startup_this_call_ms": {
+                "count": 57,
+                "mean": 0.0,
+                "p50": 0.0,
+                "p95": 0.0,
+                "max": 0.0
+              },
+              "copy_ms": {
+                "count": 57,
+                "mean": 0.3886508730877387,
+                "p50": 0.3928999649360776,
+                "p95": 0.4858599742874503,
+                "max": 0.5227999063208699
+              },
+              "ipc_wall_ms": {
+                "count": 57,
+                "mean": 4.8891859651919,
+                "p50": 4.867999930866063,
+                "p95": 5.30345996376127,
+                "max": 5.614900030195713
+              },
+              "validation_ms": {
+                "count": 57,
+                "mean": 0.027403502986488634,
+                "p50": 0.026899971999228,
+                "p95": 0.03329992759972811,
+                "max": 0.033499905839562416
+              },
+              "total_ms": {
+                "count": 57,
+                "mean": 5.318022808958695,
+                "p50": 5.286400089971721,
+                "p95": 5.813559959642589,
+                "max": 6.141800084151328
+              }
+            },
+            "process_observer_workload": {
+              "submitted_jobs": {
+                "count": 57,
+                "mean": 3.0,
+                "p50": 3.0,
+                "p95": 3.0,
+                "max": 3.0
+              },
+              "joined_jobs": {
+                "count": 57,
+                "mean": 3.0,
+                "p50": 3.0,
+                "p95": 3.0,
+                "max": 3.0
+              },
+              "shared_buffer_bytes": {
+                "count": 57,
+                "mean": 8294400.0,
+                "p50": 8294400.0,
+                "p95": 8294400.0,
+                "max": 8294400.0
+              },
+              "input_copy_bytes": {
+                "count": 57,
+                "mean": 8294400.0,
+                "p50": 8294400.0,
+                "p95": 8294400.0,
+                "max": 8294400.0
+              }
+            }
+          },
+          "direct_warmup": {
+            "wall_ms": {
+              "count": 0,
+              "mean": null,
+              "p50": null,
+              "p95": null,
+              "max": null
+            },
+            "process_cpu_ms": {
+              "count": 0,
+              "mean": null,
+              "p50": null,
+              "p95": null,
+              "max": null
+            },
+            "stages_ms": {},
+            "observation_workload": {},
+            "observation_stages_ms": {},
+            "process_observer_stages_ms": {},
+            "process_observer_workload": {}
+          }
+        }
+      },
+      "numerical": {
+        "lsd": {
+          "compared_frames": 60,
+          "numeric_exact_frames": 60,
+          "bitwise_exact_frames": 60,
+          "live_compared_frames": 60,
+          "live_numeric_exact_frames": 60,
+          "differing_indices": [],
+          "noncomparable_alpha_arrays": 0,
+          "alpha_max_abs_difference": 0.0,
+          "noncomparable_geometry_arrays": 0,
+          "geometry_max_abs_difference": 0.0,
+          "bbox_mismatch_frames": 0,
+          "status_mismatch_frames": 0
+        }
+      },
+      "temporal_geometry": {
+        "baseline_lsd": {
+          "normal_endpoint_mae_px": {
+            "count": 177,
+            "mean": 0.0055904897791034715,
+            "p50": 0.00435122431917929,
+            "p95": 0.014349751557733912,
+            "max": 0.023260478420589197
+          },
+          "width_endpoint_mae_px": {
+            "count": 177,
+            "mean": 4.89752644340074e-09,
+            "p50": 3.1824543000880112e-09,
+            "p95": 1.8061912898659197e-08,
+            "max": 2.339997617895051e-08
+          },
+          "angle_change_degrees": {
+            "count": 177,
+            "mean": 0.0012401978177421264,
+            "p50": 0.0008503488788466141,
+            "p95": 0.0033730283895623946,
+            "max": 0.007716652136518201
+          },
+          "available_region_transitions": 177,
+          "unavailable_region_transitions": 3
+        },
+        "current_lsd": {
+          "normal_endpoint_mae_px": {
+            "count": 177,
+            "mean": 0.0055904897791034715,
+            "p50": 0.00435122431917929,
+            "p95": 0.014349751557733912,
+            "max": 0.023260478420589197
+          },
+          "width_endpoint_mae_px": {
+            "count": 177,
+            "mean": 4.89752644340074e-09,
+            "p50": 3.1824543000880112e-09,
+            "p95": 1.8061912898659197e-08,
+            "max": 2.339997617895051e-08
+          },
+          "angle_change_degrees": {
+            "count": 177,
+            "mean": 0.0012401978177421264,
+            "p50": 0.0008503488788466141,
+            "p95": 0.0033730283895623946,
+            "max": 0.007716652136518201
+          },
+          "available_region_transitions": 177,
+          "unavailable_region_transitions": 3
+        }
+      },
+      "same_run_speed": {
+        "lsd": {
+          "mean_speedup": 2.4364251297554818,
+          "p95_speedup": 2.3630194868790224
+        }
+      }
+    }
+  },
+  "saved_mismatch_frames": 0
+}

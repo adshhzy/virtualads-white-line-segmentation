@@ -23,7 +23,9 @@ Linux/macOS 可用 `python3 -m venv .venv` 创建环境，并将上述 Python �
 
 ## 当前实现
 
-**当前速度验收只看白线模块。** 相机参数和帧间运动由外部提供，广告合成不纳入。最新分块 LSD 优化在三个 1080p 三目标场景、180 帧的同轮对比中，将纯 CPU 平均耗时从 **22.00 ms 降到 19.91 ms**，P95 从 **23.28 ms 降到 21.37 ms**。块数和 LSD 调用数保持相同；七图及连续帧共 873 次输出比较全部逐字节一致，419 项测试通过。改动前版本保留为 `block-lsd-baseline-428e33d`，当前为 `block-lsd-v2`。详见[分块 LSD 提速说明](docs/BLOCK_LSD_PERFORMANCE.md)、[七图合成对照](outputs/block_lsd_release/seven_static/index.html)；此前的测量保留在[单模块耗时](docs/SEGMENTATION_MODULE_BENCHMARK.md)。
+**当前速度验收只看白线模块。** 新增显式实时配置：外部运动参数、局部预处理、原生 C 证据计算及三个常驻 CPU 观察进程，使用独立管道和共享输入。三个 1080p 三目标场景、180 帧同轮平均 **19.80 → 8.33 ms**，P95 **20.99 → 9.34 ms**；进程预启动单独记录，逐帧耗时包含输入复制和 IPC。180 帧中 4 帧达到或超过 10 ms，最慢 15.13 ms，因此本轮达到 P95 目标。七图及连续帧共 873 次输出比较全部逐字节一致，452 项测试通过。详见[10 ms 配置、构建与实测](docs/TEN_MS_MODULE.md)、[七图合成对照](outputs/ten_ms_final/seven_static/index.html)。
+
+默认仍为单工作线程；要使用上述实时配置，需构建可选原生内核并显式选择 `observer_workers=3, observer_execution="process", observer_options={"backend": "native"}`，在比赛预热阶段调用 `start_observers()`。当前版本标记为 `module-10ms-v1`，优化前完整版本保留为 `module-10ms-baseline-f4a0dec`（亦为 `block-lsd-v2`）。此前分块优化及独立模块测量保留在[分块 LSD 提速说明](docs/BLOCK_LSD_PERFORMANCE.md)和[单模块耗时](docs/SEGMENTATION_MODULE_BENCHMARK.md)。相机估计、广告合成和 GPU 不计入这些模块指标。
 
 **新增保持输出的性能优化和有界 CPU/GPU 流水线。** 默认 LSD/EMA 的 1080p 三目标 CPU 核心由同轮平均 26.79 ms 降至 22.58 ms；687 帧同输入对照中，两种观察器各 573 次输出比较均逐字节相同。加入实际运动估计和固定源素材 GPU 合成后，本机 RTX 4090 短序列的流水线持续吞吐为 36.98–37.78 fps；30 fps 节拍回放无丢帧、无持续输入积压，720 份完整输出与对应串行结果一致。此为有限回放，单帧延迟/输出间隔仍有波动，不含采集编解码和完整生产回调。完整源码基线保留为 `realtime-baseline-b509909`；改动、接入与全部边界见[实时性能说明](docs/REALTIME_PERFORMANCE.md)，[七图新旧对照](outputs/realtime_release/seven_static/index.html)。
 

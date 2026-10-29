@@ -161,7 +161,7 @@ class ProtectionTests(unittest.TestCase):
         self.assertEqual(result.compose_protection_alpha().sum(), 0)
 
     def test_larger_image_uses_bounded_thumbnail(self):
-        processor = ProtectedWhiteLineSegmenter(refine_geometry=False, estimate_motion=False)
+        processor = ProtectedWhiteLineSegmenter(refine_geometry=False, estimate_motion=True)
         frame = np.full((1080, 1920, 3), 45, np.uint8)
         processor.process_projected(frame, 0, 0., priors=priors())
         self.assertLessEqual(max(processor._previous_small.shape[:2]), 480)

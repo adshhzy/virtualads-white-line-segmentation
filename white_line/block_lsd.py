@@ -16,7 +16,8 @@ import cv2
 import numpy as np
 
 from .observations import LineGeometry
-from .observation_preprocessing import resolve_observation_frame, line_observation_uncertainty
+from .observation_preprocessing import (resolve_observation_frame, line_observation_uncertainty,
+                                        sample_observation_tile)
 from .projected_regions import _clip_segment
 
 
@@ -93,6 +94,14 @@ def _lsd_edges(gray, valid, detector, *, angle_tangent, min_length,
     if lines is None:
         return [], 0, elapsed, dynamic, 'no_lsd_segments'
     lines = np.asarray(lines, np.float64).reshape(-1, 4)
+    edges = _validate_lsd_edges(gray, valid, lines, angle_tangent=angle_tangent,
+        min_length=min_length, min_edge_contrast=min_edge_contrast, sample_spacing=sample_spacing)
+    return edges, len(lines), elapsed, dynamic, 'ok' if edges else 'no_valid_edges'
+
+
+def _validate_lsd_edges(gray, valid, lines, *, angle_tangent, min_length,
+                        min_edge_contrast, sample_spacing):
+    """Validate detector segments; also used by a native capacity fallback."""
     edges = []
     for x0, y0, x1, y1 in lines:
         if not np.isfinite([x0, y0, x1, y1]).all():
@@ -116,7 +125,35 @@ def _lsd_edges(gray, valid, detector, *, angle_tangent, min_length,
             continue
         edges.append(dict(x0=float(x0), x1=float(x1), y0=float(y0), slope=float(slope),
                           polarity=1 if contrast > 0 else -1, edge_contrast=abs(contrast)))
-    return edges, len(lines), elapsed, dynamic, 'ok' if edges else 'no_valid_edges'
+    return edges
+
+
+def _native_tile(native, gray, valid, detector, **options):
+    """Run optional C evidence kernels around the unchanged OpenCV detector.
+
+    Unsupported tile inputs/candidate capacities use the general Python path;
+    this is counted in diagnostics instead of silently dropping observations.
+    """
+    started = perf_counter()
+    normalized = native.normalize_tile(gray, valid, options['min_edge_contrast'])
+    if normalized is None:
+        return None
+    enhanced, contrast, reason = normalized
+    if enhanced is None:
+        return [], 0, 0, 0., contrast, reason, (perf_counter()-started)*1000., None
+    mark = perf_counter()
+    detected = detector.detect(enhanced)
+    elapsed = (perf_counter()-mark)*1000.
+    lines = detected[0] if isinstance(detected, tuple) else detected
+    if lines is None:
+        return [], 0, 0, elapsed, contrast, 'no_lsd_segments', (perf_counter()-started)*1000.-elapsed, None
+    lines = np.asarray(lines, np.float64).reshape(-1, 4)
+    result = native.sample_tile(gray, valid, lines, **options)
+    if result is None:
+        return None, len(lines), 0, elapsed, contrast, 'native_sampler_unsupported', (perf_counter()-started)*1000.-elapsed, lines
+    records, retained = result
+    return (records, len(lines), retained, elapsed, contrast, 'ok' if retained else 'no_valid_edges',
+            (perf_counter()-started)*1000.-elapsed, None)
 
 
 def _pair_samples(gray, valid, first, second, *, radius, along_start, prior,
@@ -273,7 +310,7 @@ def observe_full_line(frame_bgr, prior, *, occlusion_mask=None, tile_length_px=1
                       min_pair_overlap_px=24., min_edge_contrast=3., min_contrast=6.,
                       max_pair_width_px=64., single_edge_max_offset_px=3.,
                       min_support=.15, min_sample_span_px=32., max_tile_weight=1.,
-                      robust_inlier_px=2., gray_image=None, prepared=None):
+                      robust_inlier_px=2., gray_image=None, prepared=None, backend='auto'):
     """Observe a finite full-frame parent line using actual STD-LSD edge evidence.
 
     ``geometry`` keeps the prior's endpoint identity and endpoint widths; only
@@ -295,7 +332,17 @@ def observe_full_line(frame_bgr, prior, *, occlusion_mask=None, tile_length_px=1
     """
     started = perf_counter()
     shared = resolve_observation_frame(frame_bgr, prepared,
-        occlusion_mask=occlusion_mask, gray_image=gray_image)
+        occlusion_mask=occlusion_mask, gray_image=gray_image, allow_local=True)
+    if backend not in ('auto', 'python', 'native'):
+        raise ValueError('backend must be auto, python or native')
+    native = None
+    if backend != 'python':
+        from . import _native_lsd
+        status = _native_lsd.backend_status()
+        if status['available']:
+            native = _native_lsd
+        elif backend == 'native':
+            raise RuntimeError('Native LSD backend unavailable: ' + status['reason'])
     if not isinstance(prior, LineGeometry):
         raise ValueError('prior must be a full-frame LineGeometry')
     # LineGeometry fields remain mutable, so revalidate and own their values.
@@ -315,12 +362,13 @@ def observe_full_line(frame_bgr, prior, *, occlusion_mask=None, tile_length_px=1
     if max_angle_deg >= 45 or min_support > 1 or single_edge_max_offset_px > search_radius_px:
         raise ValueError('Invalid angle, support or single-edge offset gate')
     shape = frame_bgr.shape[:2]
-    gray, blocked_image = shared.gray, shared.blocked
     diagnostics = dict(method='block_lsd_weighted_svd', lsd_refine='STD', tiles=[],
         lsd_segments=0, retained_edges=0, candidate_samples=0, deduplicated_samples=0,
         paired_samples=0, single_edge_samples=0, duplicate_samples_removed=0,
         image_width_updates_geometry=False, supplied_prior_is_not_evidence=True,
         shared_preparation=prepared is not None,
+        evidence_backend='native' if native is not None else 'python',
+        native_tiles=0, native_fallback_tiles=0,
         uncertainty=dict(available=False, calibrated=False, reason='no_accepted_geometry'),
         timings_ms=dict(preparation=(perf_counter() - started) * 1000., sampling=0., lsd=0., svd=0.))
     samples = np.empty((0, 2), np.float64)
@@ -356,24 +404,45 @@ def observe_full_line(frame_bgr, prior, *, occlusion_mask=None, tile_length_px=1
         mark = perf_counter()
         along_values = np.arange(begin, min(upper, begin + tile_span) + .001, dtype=np.float32)
         mx, my = _tile_maps(prior.p0, prior_direction, normal_components, along_values)
-        valid = ((mx >= 0) & (mx <= shape[1] - 1) & (my >= 0) & (my <= shape[0] - 1))
-        if blocked_image is not None:
-            blocked = cv2.remap(blocked_image, mx, my,
-                                cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT)
-            valid &= blocked == 0
-        tile = cv2.remap(gray, mx, my, cv2.INTER_LINEAR,
-                         borderMode=cv2.BORDER_CONSTANT).astype(np.float32)
-        valid = valid.astype(np.float32)
+        tile, valid = sample_observation_tile(shared, mx, my)
         diagnostics['timings_ms']['sampling'] += (perf_counter() - mark) * 1000.
-        edges, count, elapsed, contrast, reason = _lsd_edges(tile, valid, detector,
-            angle_tangent=math.tan(math.radians(max_angle_deg)), min_length=min_segment_length_px,
-            min_edge_contrast=min_edge_contrast, sample_spacing=sample_spacing_px)
+        native_result = None if native is None else _native_tile(native, tile, valid, detector,
+            prior=prior, radius=radius, along_start=begin, tile_id=tile_id,
+            sample_spacing=sample_spacing_px, search_radius=search_radius_px,
+            min_contrast=min_contrast, max_pair_width=max_pair_width_px,
+            min_pair_overlap=min_pair_overlap_px, min_segment_length=min_segment_length_px,
+            max_angle_deg=max_angle_deg, min_edge_contrast=min_edge_contrast,
+            single_edge_max_offset=single_edge_max_offset_px, bin_origin=lower, basis=basis)
+        if native_result is not None:
+            records, count, retained_edges, elapsed, contrast, reason, evidence_ms, fallback_lines = native_result
+            diagnostics['timings_ms'].setdefault('native_evidence', 0.)
+            diagnostics['timings_ms']['native_evidence'] += evidence_ms
+            if records is None:
+                # Reuse this tile's detector output: native capacity checks
+                # cannot silently cause a second LSD call or drop candidates.
+                edges = _validate_lsd_edges(tile, valid, fallback_lines,
+                    angle_tangent=math.tan(math.radians(max_angle_deg)), min_length=min_segment_length_px,
+                    min_edge_contrast=min_edge_contrast, sample_spacing=sample_spacing_px)
+                retained_edges = len(edges)
+                reason = 'ok' if edges else 'no_valid_edges'
+                diagnostics['native_fallback_tiles'] += 1
+                native_result = None
+            else:
+                diagnostics['native_tiles'] += 1
+        else:
+            if native is not None:
+                diagnostics['native_fallback_tiles'] += 1
+            edges, count, elapsed, contrast, reason = _lsd_edges(tile, valid, detector,
+                angle_tangent=math.tan(math.radians(max_angle_deg)), min_length=min_segment_length_px,
+                min_edge_contrast=min_edge_contrast, sample_spacing=sample_spacing_px)
+            retained_edges = len(edges)
         diagnostics['lsd_segments'] += count
-        diagnostics['retained_edges'] += len(edges)
+        diagnostics['retained_edges'] += retained_edges
         diagnostics['timings_ms']['lsd'] += elapsed
         mark = perf_counter()
-        records = []
-        for first in edges:
+        if native_result is None:
+            records = []
+        for first in edges if native_result is None else ():
             if first['polarity'] != 1:
                 continue
             for second in edges:
@@ -386,9 +455,9 @@ def observe_full_line(frame_bgr, prior, *, occlusion_mask=None, tile_length_px=1
         # A short paired fragment must not suppress useful single-edge evidence
         # elsewhere in this tile. Prefer pairs per along-line bin, retaining the
         # existing stricter single-edge gate only for uncovered bins.
-        paired_bins = {int(math.floor((record['along'] - lower) / sample_spacing_px))
-                       for record in records}
-        for edge in edges:
+        paired_bins = ({int(math.floor((record['along'] - lower) / sample_spacing_px))
+                       for record in records} if native_result is None else set())
+        for edge in edges if native_result is None else ():
             singles = _single_samples(tile, valid, edge, radius=radius,
                 along_start=begin, prior=prior, tile_id=tile_id, sample_spacing=sample_spacing_px,
                 min_contrast=min_contrast, single_edge_max_offset=single_edge_max_offset_px, basis=basis,
@@ -396,7 +465,8 @@ def observe_full_line(frame_bgr, prior, *, occlusion_mask=None, tile_length_px=1
             records.extend(singles)
         diagnostics['timings_ms']['sampling'] += (perf_counter() - mark) * 1000.
         diagnostics['tiles'].append(dict(tile_id=tile_id, along_start_px=float(begin),
-            along_end_px=float(along_values[-1]), lsd_segments=count, retained_edges=len(edges),
+            along_end_px=float(along_values[-1]), lsd_segments=count, retained_edges=retained_edges,
+            evidence_backend='native' if native_result is not None else 'python',
             tile_shape=list(tile.shape),
             lsd_called=reason not in ('insufficient_observed_pixels', 'insufficient_local_contrast'),
             candidate_samples=len(records), paired_samples=sum(r['paired'] for r in records),

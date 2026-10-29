@@ -1,5 +1,7 @@
 # 分块 LSD 等价提速（2026-10-29）
 
+本页保留 `block-lsd-v2` 阶段的结果。最新完整模块实时配置及同轮 19.80 → 8.33 ms、P95 20.99 → 9.34 ms 的结果见[10 ms 模块说明](TEN_MS_MODULE.md)。
+
 本轮优化默认 `FullLineSegmenter(observer_mode="lsd", tracking_mode="ema")` 的重复辅助计算。单独测量白线模块，原图、相机投影、运动矩阵和遮挡输入由数据提供；不包含相机估计、广告合成、GPU、视频解码或文件写入。
 
 改动前完整版本保留为 `block-lsd-baseline-428e33d`（428e33d43a30cd90f3166cd4f865b11d1995fb29），本轮发布为 `block-lsd-v2`。旧 `realtime-v1`、包内冻结基线和 `visible_mask` 接口继续保留。

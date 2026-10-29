@@ -6,11 +6,12 @@ entry explicitly cannot calibrate world widths or invent uncropped context.
 from __future__ import annotations
 
 import math
+from concurrent.futures import ThreadPoolExecutor
 from time import perf_counter
 import numpy as np
 
 from .block_lsd import observe_full_line
-from .observation_preprocessing import prepare_observation_frame
+from .observation_preprocessing import prepare_observation_frame, prepare_local_observation_frame
 from .profile_observation import observe_profile_line, observe_lsd_profile_line
 from .geometry_filter import adaptive_track
 from .integration import DEFAULT_FIELD_SEGMENTS
@@ -94,7 +95,8 @@ class FullLineSegmenter:
                  margin_px=.75, feather_px=1., end_margin_px=1.,
                  bootstrap_width=.12, min_warmup_frames=3, observer_options=None,
                  observation_hold_ms=250., observer_mode='lsd', tracking_mode='ema',
-                 adaptive_process_std_px=.02, warmup_lsd_options=None):
+                 adaptive_process_std_px=.02, warmup_lsd_options=None, observer_workers=1,
+                 observer_execution='thread'):
         values = (geometry_tau_ms, max_gap_ms, max_offset_px, min_calibration_quality,
                   margin_px, feather_px, end_margin_px, bootstrap_width, observation_hold_ms)
         if not all(math.isfinite(v) and v >= 0 for v in values) or min(
@@ -106,6 +108,18 @@ class FullLineSegmenter:
             raise ValueError('Unknown observer/tracking mode')
         if not math.isfinite(adaptive_process_std_px) or adaptive_process_std_px <= 0:
             raise ValueError('Adaptive process noise must be finite and positive')
+        if (isinstance(observer_workers, bool) or not isinstance(observer_workers, (int, np.integer))
+                or not 1 <= observer_workers <= 3):
+            raise ValueError('observer_workers must be an integer in [1,3]')
+        if observer_execution not in ('thread', 'process'):
+            raise ValueError('observer_execution must be thread or process')
+        if observer_execution == 'process' and observer_mode != 'lsd':
+            raise ValueError('Process observers currently support LSD only')
+        self.observer_workers = int(observer_workers)
+        self.observer_execution = observer_execution
+        self._observer_executor = None
+        self._process_pool = None
+        self._closed = False
         self.observer_mode, self.tracking_mode = observer_mode, tracking_mode
         self.adaptive_process_std_px = adaptive_process_std_px
         self.width_calibrator = (MatchWidthCalibrator(match_id or 'default',
@@ -145,6 +159,45 @@ class FullLineSegmenter:
     def freeze_widths(self, fallback_widths=None):
         return self.width_calibrator.freeze(fallback_widths)
 
+    def close(self):
+        """Release the optional persistent observer workers after the last frame.
+
+        Calls on one instance are ordered and synchronous. Closing must not race
+        an active process call; a process call always joins its own observations.
+        """
+        self._closed = True
+        if self._observer_executor is not None:
+            self._observer_executor.shutdown(wait=True, cancel_futures=True)
+            self._observer_executor = None
+        if self._process_pool is not None:
+            self._process_pool.close()
+            self._process_pool = None
+
+    def start_observers(self):
+        """Optionally start process workers during match preparation, without frames.
+
+        Otherwise their one-time startup is included in the first live call.
+        Normal live calls always include shared input copies and IPC.
+        """
+        if self._closed:
+            raise RuntimeError('FullLineSegmenter is closed')
+        if self.observer_execution == 'process' and self.observer_workers > 1:
+            if self._process_pool is None:
+                from .parallel_observation import ParentProcessPool
+                self._process_pool = ParentProcessPool(self.observer_workers,
+                    backend=self.observer_options.get('backend', 'auto'), compact_results=True)
+            return self._process_pool.start()
+        return dict(execution=self.observer_execution, workers=self.observer_workers,
+                    startup_ms=0., frame_processing=False)
+
+    def __enter__(self):
+        if self._closed:
+            raise RuntimeError('FullLineSegmenter is closed')
+        return self
+
+    def __exit__(self, exc_type, exc, traceback):
+        self.close()
+
     def reset_tracking(self):
         self._history = {}
         self._covariances = {}
@@ -155,6 +208,8 @@ class FullLineSegmenter:
         self._motion_model.reset()
 
     def _validate(self, frame, frame_id, timestamp, scene_id, occlusion, quality, mode, force_cut):
+        if self._closed:
+            raise RuntimeError('FullLineSegmenter is closed')
         if (not isinstance(frame, np.ndarray) or frame.dtype != np.uint8 or frame.ndim != 3
                 or frame.shape[2] != 3 or min(frame.shape[:2]) < 2):
             raise ValueError('Expected uint8 HxWx3 BGR frame')
@@ -327,23 +382,60 @@ class FullLineSegmenter:
         supplied = None if motion_h is None else _homography(motion_h, 'motion_h')
         # Finite-mask validation and normalized storage are shared across all
         # parent observers and completed before any motion estimation.
-        prepared = prepare_observation_frame(frame, occlusion_mask=occlusion)
+        prepare = prepare_local_observation_frame if self.observer_mode == 'lsd' else prepare_observation_frame
+        prepared = prepare(frame, occlusion_mask=occlusion)
         motion, small, allowed, motion_info = self._motion_model._motion(
             frame, occlusion, reset, supplied, fallback)
         history, covariances, covariance_normals, last_observed, regions, parent_diagnostics = {}, {}, {}, {}, [], {}
-        observation_ms, tracking_ms, raster_ms = 0., 0., 0.
+        tracking_ms, raster_ms = 0., 0.
+        observer = {'lsd': observe_full_line, 'profile': observe_profile_line,
+                    'hybrid': observe_lsd_profile_line}[self.observer_mode]
+        priors = []
         for parent, child in zip(parents, children):
             observation_region = child if self.child_only else parent
-            observation = None
-            stable = prior = correction = None
+            priors.append(LineGeometry(*observation_region.endpoints, *observation_region.widths)
+                if observation_region.bbox is not None and quality >= self.min_calibration_quality else None)
+        mark = perf_counter()
+        observations = [None] * len(priors)
+        jobs = [(index, prior) for index, prior in enumerate(priors) if prior is not None]
+        process_info = None
+        if self.observer_execution == 'process' and self.observer_workers > 1 and len(jobs) > 1:
+            if self._process_pool is None:
+                from .parallel_observation import ParentProcessPool
+                self._process_pool = ParentProcessPool(self.observer_workers,
+                    backend=self.observer_options.get('backend', 'auto'), compact_results=True)
+            observations = self._process_pool.observe(frame, priors, occlusion, self.observer_options)
+            process_info = self._process_pool.diagnostics
+        elif self.observer_workers > 1 and len(jobs) > 1:
+            if self._observer_executor is None:
+                self._observer_executor = ThreadPoolExecutor(max_workers=self.observer_workers,
+                    thread_name_prefix='white-line-observer')
+            futures = []
+            try:
+                for index, prior in jobs:
+                    futures.append((index, self._observer_executor.submit(
+                        observer, frame, prior, prepared=prepared, **self.observer_options)))
+                for index, future in futures:
+                    observations[index] = future.result()
+            except BaseException:
+                # Drain all readers before returning the frame to the caller.
+                # Tracking and frame-state commits have not started yet.
+                for _, future in futures:
+                    future.cancel()
+                for _, future in futures:
+                    try:
+                        future.result()
+                    except BaseException:
+                        pass
+                raise
+        else:
+            for index, prior in jobs:
+                observations[index] = observer(frame, prior, prepared=prepared, **self.observer_options)
+        observation_ms = (perf_counter() - mark) * 1000.
+        for parent, child, prior, observation in zip(parents, children, priors, observations):
+            stable = correction = None
             detail = dict(observation_used=False, history_used=False)
-            if observation_region.bbox is not None and quality >= self.min_calibration_quality:
-                prior = LineGeometry(*observation_region.endpoints, *observation_region.widths)
-                mark = perf_counter()
-                observer = {'lsd': observe_full_line, 'profile': observe_profile_line,
-                            'hybrid': observe_lsd_profile_line}[self.observer_mode]
-                observation = observer(frame, prior, prepared=prepared, **self.observer_options)
-                observation_ms += (perf_counter() - mark) * 1000.
+            if observation is not None:
                 mark = perf_counter()
                 last_seen = None if reset else self._last_observed.get(parent.region_id)
                 stable, detail = self._track(prior, observation,
@@ -442,4 +534,8 @@ class FullLineSegmenter:
                  match_id=self.match_id, width_profile=profile,
                  width_feedback_from_live_pixels=False, child_only=self.child_only,
                  observer_mode=self.observer_mode, tracking_mode=self.tracking_mode,
+                 observer_workers=self.observer_workers,
+                 observer_execution=self.observer_execution,
+                 process_observers=process_info,
+                 observation_stage_is_wall_time=True,
                  alpha_semantics='one_preserves_current_original_pixels'))
