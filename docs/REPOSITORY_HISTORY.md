@@ -19,6 +19,8 @@
 | `refined-line-v2` | 剖面/LSD 精修位置观察、带观测不确定性的运动对齐跟踪、预热有效样本比例门控、共享预处理及 CPU 到真实 GPU 合成计时；v1.1 另冻结 22 个来源文件 | `white_line/profile_observation.py`、`white_line/geometry_filter.py`、`white_line/baselines/full_line_v1/`、`docs/REFINED_LINE.md` |
 | `realtime-baseline-b509909` | 性能优化前的完整提交 b509909；算法与 refined-line-v2 一致，包含新增公开留出数据验证 | 可用 `scripts/benchmark_realtime.py --create-snapshot` 从 Git 导出并逐 SHA 校验；不会修改包内旧基线 |
 | `realtime-v1` | 保持输出的 LSD/剖面优化、逐线投影去重、广告素材输入复用、两帧在途的有界 CPU/GPU 流水线及完整对比 | `white_line/render_inputs.py`、`white_line/ordered_pipeline.py`、`docs/REALTIME_PERFORMANCE.md` |
+| `block-lsd-baseline-428e33d` | 分块辅助计算优化前的完整版本，428e33d；含上一轮单模块测速报告 | 从 Git 单独导出快照并校验 SHA，不改写旧包内基线 |
+| `block-lsd-v2` | 保持分块、LSD 和输出的无效探针剪枝、坐标临时数组优化；外部运动输入下的单模块比较 | `white_line/block_lsd.py`、`docs/BLOCK_LSD_PERFORMANCE.md` |
 
 前四个标签标记最初整理时导入各阶段内容的提交，不还原不存在的逐步开发提交。`continuity-v4` 及后续提交记录独立仓库建立后的实际改动。早期历史标签保留原始代码和冻结包，不将历史代码重写到主 `white_line/` 实现中；`weak-line-v3` 标签可直接检出当时完整主实现。main 同时保存全部必要基线，做版本对比无需切换标签。包内 `__version__` 不是上述实验阶段标签。
 

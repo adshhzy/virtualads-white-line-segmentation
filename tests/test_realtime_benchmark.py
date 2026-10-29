@@ -13,7 +13,7 @@ import numpy as np
 
 from scripts.benchmark_realtime import (METHODS, ComparedSession, compare_array,
     compare_results, extract_snapshot_archive, file_hash, load_snapshot_package,
-    run_dataset, safe_snapshot_path, verify_snapshot)
+    observation_workload, run_dataset, safe_snapshot_path, selected_methods, verify_snapshot)
 from tests.test_full_line_runner import FakePipeline, frame
 
 
@@ -23,7 +23,7 @@ class ProfileFake(FakePipeline):
         return self.profile
 
 
-def fake_session(*, candidate_type=ProfileFake):
+def fake_session(*, candidate_type=ProfileFake, **session_options):
     created, references = [], []
 
     def factory(method, **kwargs):
@@ -36,11 +36,75 @@ def fake_session(*, candidate_type=ProfileFake):
         references.append(result)
         return result
 
-    session = ComparedSession("unused_test_alias", factory=factory, reference_factory=reference_factory)
+    session = ComparedSession("unused_test_alias", factory=factory, reference_factory=reference_factory,
+                              **session_options)
     return session, created, references
 
 
 class RealtimeBenchmarkTests(unittest.TestCase):
+    def test_selected_observer_rotates_only_its_pair_and_previews_one_row(self):
+        session, created, _ = fake_session(observers=("lsd",))
+        methods = ("baseline_lsd", "current_lsd")
+        with TemporaryDirectory() as directory:
+            report = run_dataset("seven_static", [frame(1), frame(2)], directory, session, preview_seven=True)
+            self.assertEqual(report["methods"], methods)
+            self.assertEqual(tuple(report["summary"]["numerical"]), ("lsd",))
+            self.assertEqual(tuple(report["summary"]["timing"]), methods)
+            self.assertEqual({method for method, _, _ in created}, set(methods))
+            rows = [json.loads(line) for line in (Path(directory) / "frames.jsonl").read_text().splitlines()]
+            self.assertEqual(rows[0]["execution_order"], list(methods))
+            self.assertEqual(rows[1]["execution_order"], list(reversed(methods)))
+            self.assertEqual(tuple(rows[1]["preview"]["comparisons"]), ("lsd",))
+            self.assertIn("Rows: lsd.", (Path(directory) / "index.html").read_text())
+        for invalid in ((), ("lsd", "lsd"), ("hybrid",)):
+            with self.assertRaises(ValueError):
+                selected_methods(invalid)
+
+    def test_external_motion_real_calls_pass_annotation_transform_without_metadata(self):
+        session, created, _ = fake_session(observers=("lsd",), external_motion=True)
+        first = frame(0, world=True, kind="real_contiguous_broadcast_frames", truth=True)
+        later = frame(1, world=True, kind="real_contiguous_broadcast_frames", truth=True)
+        session.prepare(first)
+        for sample in (first, later):
+            for method in session.methods:
+                session.process(method, sample)
+        for _, options, pipeline in created:
+            self.assertFalse(options["estimate_motion"])
+            self.assertIsNone(pipeline.calls[0][2]["motion_h"])
+            np.testing.assert_array_equal(pipeline.calls[1][2]["motion_h"], later.motion_h)
+            self.assertNotIn("metadata", pipeline.calls[1][2])
+            self.assertNotIn("truth", pipeline.calls[1][2])
+        # The default is intentionally the old independent image-motion path.
+        historical, default_created, _ = fake_session(observers=("lsd",))
+        historical.prepare(later)
+        historical.process("current_lsd", later)
+        current = next(p for method, _, p in default_created if method == "current_lsd")
+        self.assertNotIn("motion_h", current.calls[0][2])
+        self.assertTrue(all(options["estimate_motion"] for _, options, _ in default_created))
+
+    def test_workload_counts_calls_not_segments_and_does_not_fabricate_old_pixel_count(self):
+        result = ProfileFake("fixture").result()
+        observation = dict(method="block_lsd_weighted_svd", tiles=[
+            dict(reason="no_lsd_segments", lsd_segments=0),
+            dict(reason="insufficient_local_contrast", lsd_segments=0),
+            dict(reason="ok", lsd_segments=7)], lsd_segments=7,
+            retained_edges=4, candidate_samples=8, deduplicated_samples=6,
+            timings_ms=dict(lsd=2., sampling=1., total=5.))
+        result.diagnostics = dict(parents={"center_midline": dict(observation=observation),
+                                          "left_penalty_front": dict(observation=None)})
+        old = observation_workload(result)
+        self.assertEqual(old["totals"]["tiles"], 3)
+        self.assertEqual(old["totals"]["lsd_calls"], 2)
+        self.assertEqual(old["totals"]["lsd_segments"], 7)
+        self.assertIsNone(old["totals"]["sampled_pixels"])
+        self.assertEqual(old["stages_ms"]["total"], 5.)
+        for index, tile in enumerate(observation["tiles"]):
+            tile.update(tile_shape=[51, 161 - index], lsd_called=index != 1)
+        current = observation_workload(result)
+        self.assertEqual(current["totals"]["sampled_pixels"], 51 * (161 + 160 + 159))
+        self.assertEqual(current["totals"]["lsd_calls"], 2)
+        self.assertEqual(current["parents"]["center_midline"]["lsd_call_source"], "explicit")
+
     def test_streamed_snapshot_hashes_original_bytes_and_rejects_traversal_links(self):
         def archive(name, content=b"# immutable\n", *, symlink=False):
             stream = io.BytesIO()

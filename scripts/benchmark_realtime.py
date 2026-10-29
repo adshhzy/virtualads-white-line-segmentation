@@ -40,6 +40,18 @@ INPUT_ARRAYS = ("image", "world_to_image", "parent_segments_world", "segments_wo
 EXCLUDED_GPU_SOURCES = ("white_line/render_inputs.py", "scripts/check_realtime_renderer.py")
 
 
+def selected_methods(observers):
+    observers = tuple(observers)
+    if not observers or len(set(observers)) != len(observers) or any(
+            observer not in ("lsd", "profile") for observer in observers):
+        raise ValueError("Choose unique lsd/profile observers")
+    return tuple(method for observer in observers for method in ("baseline_" + observer, "current_" + observer))
+
+
+def comparison_pairs(methods):
+    return tuple(pair for pair in PAIRS if all(method in methods for method in pair))
+
+
 def jsonable(value):
     if isinstance(value, np.ndarray):
         return value.tolist()
@@ -236,8 +248,11 @@ def loaded_package_sources(alias, root):
 
 
 class ComparedSession:
-    """Four independent trackers, one unchanged historical width warmup."""
-    def __init__(self, baseline_alias, *, factory=None, reference_factory=None, fallback_width=.12):
+    """Independent before/after trackers, one unchanged historical width warmup."""
+    def __init__(self, baseline_alias, *, factory=None, reference_factory=None, fallback_width=.12,
+                 observers=("lsd", "profile"), external_motion=False):
+        self.methods = selected_methods(observers)
+        self.external_motion = bool(external_motion)
         if factory is None:
             old = importlib.import_module(baseline_alias + ".full_line").FullLineSegmenter
             current = importlib.import_module("white_line.full_line").FullLineSegmenter
@@ -271,7 +286,7 @@ class ComparedSession:
                 self._instantiate()
             else:
                 self.reference = self.reference_factory(match_id=key, coordinate_units=self.units,
-                                                        estimate_motion=True)
+                                                        estimate_motion=not self.external_motion)
         elif direct != self.direct:
             raise ValueError("Input mode changed within a width session")
         if sample.phase not in ("warmup", "live"):
@@ -292,13 +307,16 @@ class ComparedSession:
                                freeze_ms=(perf_counter() - start) * 1000.)
             start = perf_counter()
             self._instantiate()
-            self.record["load_four_profiles_ms"] = (perf_counter() - start) * 1000.
+            elapsed = (perf_counter() - start) * 1000.
+            self.record["load_profiles_ms"] = elapsed
+            if len(self.methods) == 4:
+                self.record["load_four_profiles_ms"] = elapsed
         return None
 
     def _instantiate(self):
         self.pipelines = {m: self.factory(m, match_id=self.session, coordinate_units=self.units,
-            estimate_motion=True, **({"width_profile": deepcopy(self.profile)}
-                                     if self.profile is not None else {})) for m in METHODS}
+            estimate_motion=not self.external_motion, **({"width_profile": deepcopy(self.profile)}
+                                     if self.profile is not None else {})) for m in self.methods}
         self.check_profiles()
 
     def check_profiles(self):
@@ -309,6 +327,20 @@ class ComparedSession:
 
     def process(self, method, sample):
         from white_line.evaluate_full_line import algorithm_call
+        if self.external_motion:
+            # This performance-only option deliberately uses provided transforms
+            # for real footage too. Do not change the historical evaluation
+            # runner, where real image motion is estimated independently.
+            pipeline = self.pipelines[method]
+            common = dict(scene_id=sample.scene_id, occlusion_mask=sample.occlusion_mask,
+                calibration_confidence=sample.metadata.get("calibration_confidence", 1.),
+                force_cut=bool(sample.force_cut), motion_h=sample.motion_h)
+            if sample.world_to_image is None:
+                return pipeline.process_projected(sample.image, sample.frame_id, sample.timestamp_ms,
+                    priors=sample.priors, parent_priors=sample.parent_priors, **common)
+            return pipeline.process(sample.image, sample.frame_id, sample.timestamp_ms,
+                world_to_image=sample.world_to_image, parent_segments_world=sample.parent_segments_world,
+                segments_world=sample.segments_world, **common)
         return algorithm_call(self.pipelines[method], method, sample)
 
 
@@ -384,6 +416,42 @@ def output_record(result):
         arrays={key: array_record(getattr(r, key, None)) for key in ARRAYS}) for r in result.regions]
 
 
+def observation_workload(result):
+    """Read completed diagnostics outside timing; never reconstruct crop pixels.
+
+    Old LSD releases expose the early-return reason but not a detector-call
+    counter or tile shape. Call counts follow that documented control flow;
+    pixel counts remain unavailable rather than pretending a nominal tile size
+    is the actual work. Named observer timers are not an exhaustive partition.
+    """
+    parents, stages = {}, {}
+    for name, parent in result.diagnostics.get("parents", {}).items():
+        observation = parent.get("observation")
+        if observation is None:
+            continue
+        for key, value in observation.get("timings_ms", {}).items():
+            stages[key] = stages.get(key, 0.) + float(value)
+        tiles = observation.get("tiles", [])
+        is_lsd = observation.get("method") == "block_lsd_weighted_svd"
+        calls = sum(bool(tile.get("lsd_called", tile.get("reason") not in
+            ("insufficient_observed_pixels", "insufficient_local_contrast"))) for tile in tiles) if is_lsd else None
+        shapes_known = all("tile_shape" in tile for tile in tiles)
+        pixels = sum(int(np.prod(tile["tile_shape"])) for tile in tiles) if shapes_known and is_lsd else None
+        parents[name] = dict(tiles=len(tiles), lsd_calls=calls, sampled_pixels=pixels,
+            lsd_call_source=("explicit" if all("lsd_called" in tile for tile in tiles)
+                             else "early_return_reason") if is_lsd else None,
+            lsd_segments=observation.get("lsd_segments"),
+            retained_edges=observation.get("retained_edges"),
+            candidate_samples=observation.get("candidate_samples"),
+            deduplicated_samples=observation.get("deduplicated_samples"))
+    totals = {}
+    for key in ("tiles", "lsd_calls", "sampled_pixels", "lsd_segments", "retained_edges",
+                "candidate_samples", "deduplicated_samples"):
+        values = [parent[key] for parent in parents.values()]
+        totals[key] = sum(values) if values and all(value is not None for value in values) else None
+    return dict(totals=totals, parents=parents, stages_ms=stages)
+
+
 def statistics(values):
     values = np.asarray(values, np.float64)
     return dict(count=len(values), mean=float(values.mean()) if values.size else None,
@@ -392,11 +460,11 @@ def statistics(values):
         max=float(values.max()) if values.size else None)
 
 
-def summarize(rows, *, steady_skip=3):
+def summarize(rows, *, steady_skip=3, methods=METHODS):
     result = dict(frames=len(rows), warmup_frames=sum(r["phase"] == "warmup" for r in rows),
         live_frames=sum(r["phase"] == "live" for r in rows),
         failed_frames=sum(bool(r.get("error")) for r in rows), timing={}, numerical={})
-    for method in METHODS:
+    for method in methods:
         groups = {}
         for group in ("all_live", "steady_live", "direct_warmup"):
             subset = [r for r in rows if method in r.get("methods", {}) and not r.get("error") and
@@ -408,8 +476,16 @@ def summarize(rows, *, steady_skip=3):
                             for key in ("wall_ms", "process_cpu_ms")}
             groups[group]["stages_ms"] = {key: statistics([r["methods"][method]["pipeline_ms"][key]
                 for r in subset if key in r["methods"][method]["pipeline_ms"]]) for key in stages}
+            workload = [r["methods"][method]["observation_workload"] for r in subset
+                        if "observation_workload" in r["methods"][method]]
+            keys = sorted({key for value in workload for key in value["totals"]})
+            groups[group]["observation_workload"] = {key: statistics([value["totals"][key]
+                for value in workload if value["totals"].get(key) is not None]) for key in keys}
+            keys = sorted({key for value in workload for key in value["stages_ms"]})
+            groups[group]["observation_stages_ms"] = {key: statistics([value["stages_ms"][key]
+                for value in workload if key in value["stages_ms"]]) for key in keys}
         result["timing"][method] = groups
-    for baseline, current in PAIRS:
+    for baseline, current in comparison_pairs(methods):
         key = current.removeprefix("current_")
         comparisons = [r["comparisons"][key] for r in rows if key in r.get("comparisons", {})]
         differing = [r for r in rows if key in r.get("comparisons", {}) and
@@ -425,7 +501,7 @@ def summarize(rows, *, steady_skip=3):
             alpha_max_abs_difference=max((c["arrays"]["protection_alpha"]["max_abs_difference"] or 0.
                 for item in comparisons for c in item["regions"]), default=0.))
     result["same_run_speed"] = {}
-    for old, new in PAIRS:
+    for old, new in comparison_pairs(methods):
         a, b = result["timing"][old]["all_live"]["wall_ms"], result["timing"][new]["all_live"]["wall_ms"]
         result["same_run_speed"][new.removeprefix("current_")] = dict(
             mean_speedup=a["mean"] / b["mean"] if b["mean"] else None,
@@ -451,15 +527,15 @@ def save_mismatch(output, index, sample, results):
     return dict(path=path.relative_to(output).as_posix(), sha256=file_hash(path), bytes=path.stat().st_size)
 
 
-def static_preview(output, index, sample, results):
+def static_preview(output, index, sample, results, *, methods=METHODS):
     """Small seven-photo reference composites, explicitly outside CPU timing."""
     from white_line.evaluate_calibrated import _label, _panel, _write_image
     from white_line.evaluate_protection import SceneAdvertisement, normalized_mask
     from white_line.protection_compositing import composite_ad
-    ad, coverage = SceneAdvertisement().render(sample, results["baseline_lsd"].regions)
+    ad, coverage = SceneAdvertisement().render(sample, results[methods[0]].regions)
     foreground = normalized_mask(sample.occlusion_mask, sample.image.shape[:2])
     alphas, composites = {}, {}
-    for method in METHODS:
+    for method in methods:
         alpha = np.zeros(sample.image.shape[:2], np.float32)
         for region in results[method].regions:
             if region.bbox is not None:
@@ -468,7 +544,7 @@ def static_preview(output, index, sample, results):
         alphas[method] = alpha
         composites[method] = composite_ad(sample.image, ad, coverage, alpha, foreground)[0]
     panels, comparisons = [], {}
-    for old, new in PAIRS:
+    for old, new in comparison_pairs(methods):
         observer = new.removeprefix("current_")
         difference = np.abs(alphas[old] - alphas[new])
         heat = np.zeros_like(sample.image)
@@ -492,6 +568,7 @@ def run_dataset(name, samples, output, session, *, steady_skip=3, save_mismatche
         raise FileExistsError("Refusing to overwrite existing benchmark evidence")
     output.mkdir(parents=True, exist_ok=True)
     rows, execution_index, saved, last_scene, since_cut = [], 0, 0, None, 0
+    methods = session.methods
     with (output / "frames.jsonl").open("w", encoding="utf-8", newline="\n") as log:
         for index, sample in enumerate(samples):
             if sample.scene_id != last_scene or sample.force_cut:
@@ -506,8 +583,8 @@ def run_dataset(name, samples, output, session, *, steady_skip=3, save_mismatche
                 if warmup is not None:
                     row["warmup"] = warmup
                 else:
-                    shift = execution_index % len(METHODS)
-                    order = METHODS[shift:] + METHODS[:shift]
+                    shift = execution_index % len(methods)
+                    order = methods[shift:] + methods[:shift]
                     row["execution_order"] = list(order)
                     for method in order:
                         # No copy/hash/validation occurs inside the measured interval.
@@ -516,11 +593,13 @@ def run_dataset(name, samples, output, session, *, steady_skip=3, save_mismatche
                         cpu_ms, wall_ms = (process_time() - cpu) * 1000., (perf_counter() - wall) * 1000.
                         results[method] = result
                         row["methods"][method] = dict(wall_ms=wall_ms, process_cpu_ms=cpu_ms,
-                            pipeline_ms=jsonable(result.timings_ms))
+                            pipeline_ms=jsonable(result.timings_ms),
+                            observation_workload=observation_workload(result),
+                            motion=jsonable(result.diagnostics.get("protection_motion", {})))
                         if input_record(sample) != row["input"]:
                             raise ValueError("Algorithm modified shared input: " + method)
                     session.check_profiles()
-                    for old, new in PAIRS:
+                    for old, new in comparison_pairs(methods):
                         row["comparisons"][new.removeprefix("current_")] = compare_results(results[old], results[new])
                     for method, result in results.items():
                         row["methods"][method]["outputs"] = output_record(result)
@@ -528,7 +607,7 @@ def run_dataset(name, samples, output, session, *, steady_skip=3, save_mismatche
                         row["mismatch_cache"] = save_mismatch(output, index, sample, results)
                         saved += 1
                     if preview_seven and name == "seven_static" and sample.phase == "live":
-                        row["preview"] = static_preview(output, index, sample, results)
+                        row["preview"] = static_preview(output, index, sample, results, methods=methods)
                     execution_index += 1
                 if input_record(sample) != row["input"]:
                     raise ValueError("Warmup modified shared input")
@@ -547,10 +626,10 @@ def run_dataset(name, samples, output, session, *, steady_skip=3, save_mismatche
                 log.flush()
                 print(canonical(dict(dataset=name, frames=index + 1, mismatches=sum(
                     not all(c["numeric_exact"] for c in r["comparisons"].values()) for r in rows))), flush=True)
-    report = dict(schema="realtime-ema-dataset-v1", dataset=name, methods=METHODS,
-        summary=summarize(rows, steady_skip=steady_skip), profiles=session.profiles,
+    report = dict(schema="realtime-ema-dataset-v1", dataset=name, methods=methods,
+        summary=summarize(rows, steady_skip=steady_skip, methods=methods), profiles=session.profiles,
         frames_file="frames.jsonl", frames_sha256=file_hash(output / "frames.jsonl"),
-        per_scene={scene: summarize([r for r in rows if r["scene_id"] == scene], steady_skip=steady_skip)
+        per_scene={scene: summarize([r for r in rows if r["scene_id"] == scene], steady_skip=steady_skip, methods=methods)
                    for scene in dict.fromkeys(r["scene_id"] for r in rows)},
         saved_mismatch_frames=saved)
     previews = [r for r in rows if "preview" in r]
@@ -558,7 +637,8 @@ def run_dataset(name, samples, output, session, *, steady_skip=3, save_mismatche
         sections = ["<!doctype html><meta charset='utf-8'><title>Realtime exactness: seven ROI photos</title>",
             "<style>body{font:16px sans-serif;max-width:1320px;margin:auto;background:#eee}img{width:100%;height:auto}section{margin:30px 0}</style>",
             "<h1>Baseline / optimized EMA: seven ROI photos</h1>",
-            "<p>Same input, local pixel priors, width and advertisement. Two rows: LSD and profile. "
+            "<p>Same input, local pixel priors, width and advertisement. Rows: " +
+            html.escape(", ".join(new.removeprefix("current_") for _, new in comparison_pairs(methods))) + ". "
             "Right panel is absolute alpha difference amplified 1000 times; black means zero difference. "
             "These crops have no pixel ground truth or full parent context. Foreground protection is only the supplied mask.</p>"]
         for row in previews:
@@ -581,6 +661,10 @@ def main(argv=None):
     parser.add_argument("--create-snapshot", action="store_true", help="Only stream a source-only Git snapshot; do not benchmark")
     parser.add_argument("--baseline-ref", default="b509909", help="Commit/tag to capture with --create-snapshot")
     parser.add_argument("--output", type=Path)
+    parser.add_argument("--observers", nargs="+", choices=("lsd", "profile"), default=["lsd", "profile"],
+                        help="Before/after observer pairs; default retains the historical four-method run")
+    parser.add_argument("--external-motion", action="store_true",
+                        help="Use supplied motion_h for all inputs and disable internal motion estimation; real transforms derive from annotations")
     parser.add_argument("--suites", nargs="+", choices=("seven", "derived", "real", "holdout", "synthetic"),
                         default=["seven", "derived", "real", "holdout", "synthetic"])
     parser.add_argument("--cases", nargs="+", choices=("parent_rescue", "projection_jitter", "zoom_cut_occlusion"),
@@ -599,6 +683,7 @@ def main(argv=None):
     parser.add_argument("--real-manifest", type=Path, default=ROOT / "data/calibrated_demo/ts_worldcup.json")
     parser.add_argument("--holdout-manifest", type=Path, default=ROOT / "data/public_holdout_v1/ts_worldcup_holdout.json")
     args = parser.parse_args(argv)
+    selected_methods(args.observers)
     if args.create_snapshot:
         manifest = create_snapshot(args.snapshot, args.snapshot_manifest, baseline_ref=args.baseline_ref)
         print(canonical({key: manifest[key] for key in ("repository_commit", "file_count", "total_bytes")}))
@@ -626,16 +711,20 @@ def main(argv=None):
             baseline_manifest_sha256=file_hash(args.snapshot_manifest),
             baseline_snapshot=str(args.snapshot.resolve()), baseline_package_alias=package.__name__,
             current_source_sha256=start_sources, excluded_unimported_gpu_sources=EXCLUDED_GPU_SOURCES), runtime=runtime_metadata(),
-        numerical_baseline=dict(observers=["lsd", "profile"], tracking="ema", comparison="same observer before/after only",
+        numerical_baseline=dict(observers=args.observers, tracking="ema", comparison="same observer before/after only",
             thresholds_or_tracking_tuning=False, primary_criterion="numeric exact, plus stricter byte-exact output checks",
-            shared_width_provider="snapshot frozen full_line_v1 warmup; same complete immutable profile loaded separately into all four methods",
+            shared_width_provider="snapshot frozen full_line_v1 warmup; same complete immutable profile loaded separately into each selected method",
             warmup_not_a_test_of_current_width_gate=True),
         timing_definition=dict(unit="milliseconds", timed="independent CPU segmenter process call, including its own motion/projection/observation/tracking/local raster",
             excluded="input generation/decode, width warmup/freeze/load, validation/hashes, mismatch encoding, renderer/IPC/GPU/video I/O",
-            order="rotate all four methods one position each executed input frame, including direct warmup",
+            order="rotate all selected methods one position each executed input frame, including direct warmup",
             main="all live frames, first call and cut reacquisition retained",
             steady=f"also report live frames after first {args.steady_skip} frames per scene or forced cut",
-            inherited_note="All methods share the process/native-library environment but own separate algorithm state; output hashing between calls is outside measured intervals."),
+            inherited_note="All methods share the process/native-library environment but own separate algorithm state; output hashing between calls is outside measured intervals.",
+            motion_mode=("externally_supplied_transforms_no_internal_estimation" if args.external_motion else
+                         "historical_mode_real_footage_estimates_image_motion"),
+            external_motion_caveat=("Real footage uses H_t @ inverse(H_previous) from published annotations; these transforms are not independent motion evidence. Initial/reset frames need no motion estimate." if args.external_motion else None),
+            observation_workload="Completed parent diagnostics read outside timing; old baseline pixel counts are unavailable if it did not record actual tile shapes. Observer subtimers are not exhaustive."),
         input_manifests={str(p.resolve()): file_hash(p) for p in (ROOT / "data/protection_demo/seven_roi_priors.json",
                           args.real_manifest, args.holdout_manifest)}, datasets={})
     (args.output / "execution_start.json").write_text(json.dumps(jsonable(metadata), indent=2) + "\n", encoding="utf-8", newline="\n")
@@ -653,7 +742,8 @@ def main(argv=None):
         jobs += [("synthetic_" + case, iter_full_line_sequence(case, warmup_frames=args.warmup_frames,
             live_frames=args.live_frames, shape=(args.height, args.width), fps=args.fps, seed=args.seed)) for case in args.cases]
     for name, samples in jobs:
-        report = run_dataset(name, samples, args.output / name, ComparedSession(package.__name__),
+        report = run_dataset(name, samples, args.output / name, ComparedSession(package.__name__,
+            observers=args.observers, external_motion=args.external_motion),
             steady_skip=args.steady_skip, save_mismatches=args.save_mismatches, preview_seven=args.preview_seven)
         metadata["datasets"][name] = dict(report_path=f"{name}/report.json",
             report_sha256=file_hash(args.output / name / "report.json"), summary=report["summary"])
@@ -672,7 +762,7 @@ def main(argv=None):
         raise ValueError("An imported current package dependency was excluded from execution sources")
     metadata["status"] = ("exact" if all(s["summary"]["numerical"][kind]["numeric_exact_frames"] ==
         s["summary"]["numerical"][kind]["compared_frames"] for s in metadata["datasets"].values()
-        for kind in ("lsd", "profile")) else "numeric_differences")
+        for kind in args.observers) else "numeric_differences")
     (args.output / "report.json").write_text(json.dumps(jsonable(metadata), indent=2, allow_nan=False) + "\n", encoding="utf-8", newline="\n")
     return metadata
 

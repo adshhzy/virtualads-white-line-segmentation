@@ -56,6 +56,19 @@ def _edge_y(edge, x):
     return edge['y0'] + (np.asarray(x) - edge['x0']) * edge['slope']
 
 
+def _tile_maps(p0, direction, normal_components, along_values):
+    """Build the same pixel maps without an interleaved full float64 grid.
+
+    Keep both products and the two additions in their original order. In
+    particular, multiplying the float32 samples by float64 vectors before
+    splitting x/y preserves promotion and subpixel rounding at tile borders.
+    """
+    anchors = p0 + along_values[:, None] * direction
+    mx = (anchors[None, :, 0] + normal_components[:, None, 0]).astype(np.float32)
+    my = (anchors[None, :, 1] + normal_components[:, None, 1]).astype(np.float32)
+    return mx, my
+
+
 def _lsd_edges(gray, valid, detector, *, angle_tangent, min_length,
                min_edge_contrast, sample_spacing):
     values = gray[valid != 0]
@@ -68,8 +81,10 @@ def _lsd_edges(gray, valid, detector, *, angle_tangent, min_length,
     # Normalize each tile independently; all later evidence tests use the
     # untouched raw intensities, so contrast gain cannot create acceptance.
     gain = min(12., 220. / max(dynamic, 1.))
-    enhanced = np.clip((gray.astype(np.float32) - low) * gain + 15., 0, 255)
-    enhanced[valid == 0] = float(np.median(values) - low) * gain + 15.
+    enhanced = np.clip((gray.astype(np.float32, copy=False) - low) * gain + 15., 0, 255)
+    invalid = valid == 0
+    if np.any(invalid):
+        enhanced[invalid] = float(np.median(values) - low) * gain + 15.
     enhanced = np.clip(enhanced, 0, 255).astype(np.uint8)
     started = perf_counter()
     detected = detector.detect(enhanced)
@@ -116,11 +131,21 @@ def _pair_samples(gray, valid, first, second, *, radius, along_start, prior,
     upper, lower = _edge_y(first, x), _edge_y(second, x)
     widths = lower - upper
     middle = (upper + lower) * .5
+    # These gates depend only on edge geometry. Impossible pairs cannot gain
+    # support from pixel probes, so avoid remapping them. Keep the full probe
+    # grid for partial support: OpenCV float interpolation can round differently
+    # when changing its SIMD/tail boundary by dropping individual columns.
+    good = ((widths >= 1.) & (widths <= max_pair_width)
+            & (np.abs(middle - radius) <= search_radius))
+    count = np.count_nonzero(good)
+    if count < 3:
+        return []
     outside = np.maximum(2., np.minimum(4., .3 * widths))
     valid_probes = _sample_rows(valid, x, (middle, upper - outside, lower + outside,
         upper + .25 * widths, lower - .25 * widths)) >= 1. - 1e-6
-    good = ((widths >= 1.) & (widths <= max_pair_width)
-            & (np.abs(middle - radius) <= search_radius) & np.all(valid_probes, axis=0))
+    good &= np.all(valid_probes, axis=0)
+    if np.count_nonzero(good) < 3:
+        return []
     intensities = _sample_rows(gray, x, (upper + .3 * widths, middle,
         lower - .3 * widths, upper - outside, lower + outside))
     paint = np.minimum.reduce(intensities[:3])
@@ -147,12 +172,21 @@ def _pair_samples(gray, valid, first, second, *, radius, along_start, prior,
 
 
 def _single_samples(gray, valid, edge, *, radius, along_start, prior, tile_id,
-                    sample_spacing, min_contrast, single_edge_max_offset, basis=None):
+                    sample_spacing, min_contrast, single_edge_max_offset, basis=None,
+                    covered_bins=None, bin_origin=0.):
     x = np.arange(edge['x0'] + 2., edge['x1'] - 1., sample_spacing)
     if len(x) < 3:
         return []
-    edge_y = _edge_y(edge, x)
     along = along_start + x
+    uncovered = None
+    if covered_bins:
+        # Use the same scalar bin calculation as record deduplication. Full
+        # paired coverage needs neither prior-width interpolation nor probes.
+        uncovered = np.fromiter((int(math.floor((float(value) - bin_origin) /
+            sample_spacing)) not in covered_bins for value in along), bool, count=len(x))
+        if not np.any(uncovered):
+            return []
+    edge_y = _edge_y(edge, x)
     direction, prior_normal, prior_length = ((prior.direction, prior.normal, prior.length)
                                             if basis is None else basis)
     anchors = prior.p0 + along[:, None] * direction
@@ -160,8 +194,18 @@ def _single_samples(gray, valid, edge, *, radius, along_start, prior, tile_id,
     expected = np.clip(prior.width0 + fractions*(prior.width1-prior.width0), .5, 4096)
     center = edge_y + edge['polarity'] * .5 * expected
     outside = edge_y - edge['polarity'] * 3.
+    good = np.abs(center - radius) <= single_edge_max_offset
+    if uncovered is not None:
+        good &= uncovered
+    count = np.count_nonzero(good)
+    if count == 0:
+        return []
+    # Preserve the original probe grid for partial support, for the same float
+    # interpolation arithmetic as the unpruned path.
     valid_probes = _sample_rows(valid, x, (center, outside)) >= 1. - 1e-6
-    good = (np.abs(center - radius) <= single_edge_max_offset) & valid_probes[0] & valid_probes[1]
+    good &= valid_probes[0] & valid_probes[1]
+    if not np.any(good):
+        return []
     intensities = _sample_rows(gray, x, (center, outside))
     contrast = intensities[0] - intensities[1]
     good &= contrast >= min_contrast
@@ -307,12 +351,11 @@ def observe_full_line(frame_bgr, prior, *, occlusion_mask=None, tile_length_px=1
     detector = cv2.createLineSegmentDetector(cv2.LSD_REFINE_STD)
     all_records = []
     normal_values = np.arange(-radius, radius + 1, dtype=np.float32)
+    normal_components = normal_values[:, None] * prior_normal
     for tile_id, begin in enumerate(starts):
         mark = perf_counter()
         along_values = np.arange(begin, min(upper, begin + tile_span) + .001, dtype=np.float32)
-        points = (prior.p0 + along_values[None, :, None] * prior_direction
-                  + normal_values[:, None, None] * prior_normal)
-        mx, my = points[..., 0].astype(np.float32), points[..., 1].astype(np.float32)
+        mx, my = _tile_maps(prior.p0, prior_direction, normal_components, along_values)
         valid = ((mx >= 0) & (mx <= shape[1] - 1) & (my >= 0) & (my <= shape[0] - 1))
         if blocked_image is not None:
             blocked = cv2.remap(blocked_image, mx, my,
@@ -348,12 +391,14 @@ def observe_full_line(frame_bgr, prior, *, occlusion_mask=None, tile_length_px=1
         for edge in edges:
             singles = _single_samples(tile, valid, edge, radius=radius,
                 along_start=begin, prior=prior, tile_id=tile_id, sample_spacing=sample_spacing_px,
-                min_contrast=min_contrast, single_edge_max_offset=single_edge_max_offset_px, basis=basis)
-            records.extend(record for record in singles
-                if int(math.floor((record['along'] - lower) / sample_spacing_px)) not in paired_bins)
+                min_contrast=min_contrast, single_edge_max_offset=single_edge_max_offset_px, basis=basis,
+                covered_bins=paired_bins, bin_origin=lower)
+            records.extend(singles)
         diagnostics['timings_ms']['sampling'] += (perf_counter() - mark) * 1000.
         diagnostics['tiles'].append(dict(tile_id=tile_id, along_start_px=float(begin),
             along_end_px=float(along_values[-1]), lsd_segments=count, retained_edges=len(edges),
+            tile_shape=list(tile.shape),
+            lsd_called=reason not in ('insufficient_observed_pixels', 'insufficient_local_contrast'),
             candidate_samples=len(records), paired_samples=sum(r['paired'] for r in records),
             local_contrast=contrast, reason=reason))
         all_records.extend(records)
