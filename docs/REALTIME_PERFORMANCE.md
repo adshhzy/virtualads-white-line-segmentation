@@ -1,5 +1,7 @@
 # 实时性能优化与验收边界
 
+当前验收口径已明确为[白线模块独立耗时](SEGMENTATION_MODULE_BENCHMARK.md)：外部提供相机参数，计时止于白线输出。本文保留此前完整优化过程及广告合成/流水线实验；这些合成指标不作为白线模块本身的速度。
+
 本机 RTX 4090 的短 1080p 三目标验证中，默认 LSD 配合实际运动估计、固定源素材和有界 CPU/GPU 流水线，持续吞吐约 37–38 fps；30 fps 节拍回放没有丢帧或持续输入积压。单帧延迟和输出间隔仍有波动，尚未包含完整生产直播组件和长时间运行验证。
 
 本轮以 `b509909426054be97099b96fb5ac494d72a8fe1d` 为完整源码基线，保留为 `realtime-baseline-b509909`。默认仍是 `FullLineSegmenter(observer_mode="lsd", tracking_mode="ema")`；本轮不修改采样密度、LSD 参数、宽度预热门控或跟踪参数。已有 `visible_mask`、冻结历史版本和报告保留。
@@ -55,7 +57,8 @@
 复现（在源码 checkout 的根目录）：
 
 ```text
-python scripts/benchmark_realtime.py --create-snapshot --output outputs/realtime_reproduced --preview-seven
+python scripts/benchmark_realtime.py --create-snapshot
+python scripts/benchmark_realtime.py --output outputs/realtime_reproduced --preview-seven
 ```
 
 默认快照来自上述 Git 提交。首次使用 `--create-snapshot` 导出，已有快照时去掉该选项后逐文件校验；不会覆盖现有快照或报告。真实 TS/公开留出帧须先按 [公开留出说明](PUBLIC_HOLDOUT_V1.md) 和 [标定数据说明](CALIBRATED_ROI_PIPELINE.md) 准备本地缓存。只运行本仓库已有样本可加 `--suites seven derived synthetic`。

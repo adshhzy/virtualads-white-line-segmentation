@@ -1,0 +1,130 @@
+{
+  "schema": "segmentation-only-timing-v1",
+  "scope": "CPU FullLineSegmenter.process with externally supplied projection and independent interframe motion; no renderer or camera estimation",
+  "report_sha256": "ceaf8c8bd0a698c28a192561ff6c9148016a5d3ddf83d95026167296b2600874",
+  "frames": 234,
+  "warmup_frames": 54,
+  "live_frames": 180,
+  "status": "exact",
+  "timing": {
+    "baseline_lsd": {
+      "frames": 180,
+      "mean_ms": 25.921197776915506,
+      "p95_ms": 27.551125007448718,
+      "max_ms": 31.38649999164045,
+      "over_30fps_frames": 0,
+      "over_25fps_frames": 0
+    },
+    "current_lsd": {
+      "frames": 180,
+      "mean_ms": 21.97211776769513,
+      "p95_ms": 23.4711249882821,
+      "max_ms": 24.479800020344555,
+      "over_30fps_frames": 0,
+      "over_25fps_frames": 0
+    },
+    "baseline_profile": {
+      "frames": 180,
+      "mean_ms": 20.538512225418042,
+      "p95_ms": 21.60070494865067,
+      "max_ms": 22.31879997998476,
+      "over_30fps_frames": 0,
+      "over_25fps_frames": 0
+    },
+    "current_profile": {
+      "frames": 180,
+      "mean_ms": 14.505183326804804,
+      "p95_ms": 15.272524987813085,
+      "max_ms": 15.705299912951887,
+      "over_30fps_frames": 0,
+      "over_25fps_frames": 0
+    }
+  },
+  "per_scene": {
+    "synthetic_parent_rescue": {
+      "current_lsd": {
+        "frames": 60,
+        "mean_ms": 21.667093325716753,
+        "p95_ms": 22.514680062886328,
+        "max_ms": 23.12929998151958,
+        "over_30fps_frames": 0,
+        "over_25fps_frames": 0
+      },
+      "current_profile": {
+        "frames": 60,
+        "mean_ms": 14.503566660763076,
+        "p95_ms": 15.20772505318746,
+        "max_ms": 15.434599947184324,
+        "over_30fps_frames": 0,
+        "over_25fps_frames": 0
+      }
+    },
+    "synthetic_projection_jitter": {
+      "current_lsd": {
+        "frames": 60,
+        "mean_ms": 21.77648165379651,
+        "p95_ms": 22.88895495585166,
+        "max_ms": 23.730500019155443,
+        "over_30fps_frames": 0,
+        "over_25fps_frames": 0
+      },
+      "current_profile": {
+        "frames": 60,
+        "mean_ms": 14.557988326608514,
+        "p95_ms": 15.252980019431561,
+        "max_ms": 15.538600040599704,
+        "over_30fps_frames": 0,
+        "over_25fps_frames": 0
+      }
+    },
+    "synthetic_zoom_cut_occlusion": {
+      "current_lsd": {
+        "frames": 60,
+        "mean_ms": 22.47277832357213,
+        "p95_ms": 23.740125074982643,
+        "max_ms": 24.479800020344555,
+        "over_30fps_frames": 0,
+        "over_25fps_frames": 0
+      },
+      "current_profile": {
+        "frames": 60,
+        "mean_ms": 14.453994993042821,
+        "p95_ms": 15.30193003709428,
+        "max_ms": 15.705299912951887,
+        "over_30fps_frames": 0,
+        "over_25fps_frames": 0
+      }
+    }
+  },
+  "exactness": {
+    "lsd": {
+      "compared": 180,
+      "numeric_exact": 180,
+      "bitwise_exact": 180
+    },
+    "profile": {
+      "compared": 180,
+      "numeric_exact": 180,
+      "bitwise_exact": 180
+    }
+  },
+  "included": [
+    "input validation",
+    "projection and ROI remapping",
+    "shared grayscale/occlusion preparation",
+    "full-parent line observations and weighted fit",
+    "temporal geometry tracking",
+    "finite target protection_alpha raster",
+    "internal thumbnail/state maintenance"
+  ],
+  "excluded": [
+    "camera calibration estimation",
+    "LK/RANSAC motion estimation: independent motion is supplied",
+    "width warmup",
+    "foreground segmentation",
+    "scene generation or decoding",
+    "rendering/compositing",
+    "IPC and GPU",
+    "hashes/scoring and file I/O"
+  ]
+}
