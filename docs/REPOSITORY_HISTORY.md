@@ -28,6 +28,8 @@
 | `independent-frames-v1` | 统一模式参数下的有序平滑与独立逐帧、共享单帧实现、并发资源隔离与空闲模式切换；有序原版本保留为 synchronous-ordering-v1 | `white_line/full_line.py`、`white_line/synchronous_ordering.py`、`docs/PROCESSING_MODES.md` |
 | `independent-10ms-baseline-bffc10c` | 独立模式并发延迟优化前的完整 bffc10c，与 independent-frames-v1 同一提交；保留原 TCC 测速构建与同输入记录 | 源码由 Git 快照重建，原二进制仅本地缓存；发布 SHA 构建记录和完整逐帧对照 |
 | `independent-latency-v2` | 同步常驻帧进程、共享输入借用和独立输出、严格原生 alpha、等值 SVD/候选/几何优化；单/双线隔离与四调用并发分项计时 | `white_line/independent_process.py`、`scripts/benchmark_independent_latency.py`、`scripts/audit_independent_latency.py`、`docs/INDEPENDENT_LATENCY.md` |
+| `independent-tiles-baseline-015aa60` | 分块并行与精简诊断前的完整 015aa60，与 independent-latency-v2 为同一提交；完整原始快照与仅覆盖共同评测脚本的运行副本分别核对 SHA | Git 标签、基线 manifest 与执行 overlay 清单，白线基线包字节不变 |
+| `independent-tiles-v3` | 同一帧按块组平衡观察任务、按原序统一拟合、可选精简诊断与紧凑内部描述符；显式 auto 在单线分组、双线保留父线并行；P99/连续慢帧和实际工作量严格对照 | `white_line/block_lsd.py`、`white_line/parallel_observation.py`、`docs/TILE_GROUPS.md` |
 
 前四个标签标记最初整理时导入各阶段内容的提交，不还原不存在的逐步开发提交。`continuity-v4` 及后续提交记录独立仓库建立后的实际改动。早期历史标签保留原始代码和冻结包，不将历史代码重写到主 `white_line/` 实现中；`weak-line-v3` 标签可直接检出当时完整主实现。main 同时保存全部必要基线，做版本对比无需切换标签。包内 `__version__` 不是上述实验阶段标签。
 

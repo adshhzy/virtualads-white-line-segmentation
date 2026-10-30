@@ -344,38 +344,49 @@ def _robust_weighted_svd(samples, base_weights, tile_ids, robust_inlier_px):
     return center, direction, weights, inliers, int(np.count_nonzero(seed_inliers))
 
 
-def observe_full_line(frame_bgr, prior, *, occlusion_mask=None, tile_length_px=160,
+@dataclass
+class FullLinePlan:
+    """Picklable geometry/options only; input images remain caller-owned."""
+    prior: LineGeometry
+    frame_shape: tuple
+    options: dict
+    diagnostics: dict
+    started: float
+    radius: int
+    prior_length: float
+    prior_direction: np.ndarray
+    prior_normal: np.ndarray
+    basis: tuple
+    visible: np.ndarray | None
+    lower: object = None
+    upper: object = None
+    length: object = None
+    tile_span: float = 0.
+    starts: np.ndarray | None = None
+    normal_components: np.ndarray | None = None
+    along_values: tuple = ()
+    early_reason: str | None = None
+
+
+@dataclass
+class TileGroupResult:
+    tile_ids: tuple
+    records: list
+    diagnostics: dict
+
+
+def prepare_full_line(frame_bgr, prior, *, occlusion_mask=None, tile_length_px=160,
                       overlap_px=24, search_radius_px=16., max_angle_deg=8.,
                       sample_spacing_px=8., min_segment_length_px=18.,
                       min_pair_overlap_px=24., min_edge_contrast=3., min_contrast=6.,
                       max_pair_width_px=64., single_edge_max_offset_px=3.,
                       min_support=.15, min_sample_span_px=32., max_tile_weight=1.,
                       robust_inlier_px=2., gray_image=None, prepared=None, backend='auto',
-                      collect_width_samples=True, compute_uncertainty=True):
-    """Observe a finite full-frame parent line using actual STD-LSD edge evidence.
-
-    ``geometry`` keeps the prior's endpoint identity and endpoint widths; only
-    centre positions change. Width observations are independent image-derived
-    double-edge separations, suitable for later physical-width warm-up after
-    upstream calibration/quality checks. Each width sample includes the unit
-    full-frame ``normal`` used for that perpendicular width measurement.
-    Single-edge samples have reduced
-    confidence and a tighter position gate; they never enter ``width_samples``.
-    ``collect_width_samples=False`` skips width export for live position-only
-    observation, without changing centre evidence, fitting or confidence.
-    ``compute_uncertainty=False`` skips only covariance diagnostics; geometry,
-    samples, weights, confidence, support and width evidence remain unchanged.
-    ``gray_image`` optionally reuses a shared uint8 full-frame grayscale image.
-    ``prepared`` shares one validated per-frame gray/occlusion snapshot across
-    parent lines and is mutually exclusive with raw gray/occlusion arguments.
-    The output retains the original finite parent span. Parts of that span not
-    observed directly are inferred by the line fit. Position offsets are gated
-    at the visible parent anchors; distant off-screen endpoints do not impose
-    an artificially strict angle limit on the observed part of a long line.
-    Timings expose sampling and LSD/SVD calls; total also includes their validation
-    and filtering overhead, so the named timings are not an exhaustive sum.
-    """
+                      collect_width_samples=True, compute_uncertainty=True, diagnostics_level='full'):
+    """Validate and prepare an immutable-coordinate tile plan, without detection."""
     started = perf_counter()
+    if diagnostics_level not in ('full', 'minimal'):
+        raise ValueError('diagnostics_level must be full or minimal')
     if not isinstance(collect_width_samples, (bool, np.bool_)):
         raise ValueError('collect_width_samples must be boolean')
     if not isinstance(compute_uncertainty, (bool, np.bool_)):
@@ -411,7 +422,7 @@ def observe_full_line(frame_bgr, prior, *, occlusion_mask=None, tile_length_px=1
     if max_angle_deg >= 45 or min_support > 1 or single_edge_max_offset_px > search_radius_px:
         raise ValueError('Invalid angle, support or single-edge offset gate')
     shape = frame_bgr.shape[:2]
-    diagnostics = dict(method='block_lsd_weighted_svd', lsd_refine='STD', tiles=[],
+    diagnostics = dict(method='block_lsd_weighted_svd', lsd_refine='STD',
         lsd_segments=0, retained_edges=0, candidate_samples=0, deduplicated_samples=0,
         paired_samples=0, single_edge_samples=0, duplicate_samples_removed=0,
         image_width_updates_geometry=False, supplied_prior_is_not_evidence=True,
@@ -423,13 +434,13 @@ def observe_full_line(frame_bgr, prior, *, occlusion_mask=None, tile_length_px=1
         timings_ms=dict(preparation=(perf_counter() - started) * 1000., sampling=0., lsd=0., svd=0.))
     if not compute_uncertainty:
         diagnostics['timings_ms']['uncertainty'] = 0.
-    samples = np.empty((0, 2), np.float64)
-    weights = np.empty(0, np.float64)
-    def finish(reason, geometry=None, confidence=0., support=0., residual=None, widths=None):
-        diagnostics['reason'] = reason
-        diagnostics['timings_ms']['total'] = (perf_counter() - started) * 1000.
-        return BlockLineObservation(geometry, float(confidence), float(support), residual,
-                                    samples.copy(), weights.copy(), widths or [], diagnostics)
+    diagnostics['diagnostics_level'] = diagnostics_level
+    if diagnostics_level == 'full':
+        diagnostics['tiles'] = []
+    diagnostics.update(block_count=0, pixel_count=0, lsd_calls=0)
+    diagnostics['timings_ms'].setdefault('native_evidence', 0.)
+    diagnostics['timings_ms'].setdefault('uncertainty', 0.)
+    planning_started = perf_counter()
     radius = int(math.ceil(.5 * max(prior.width0, prior.width1) + search_radius_px + 6.))
     prior_length = prior.length
     prior_direction = (prior.p1-prior.p0) / prior_length
@@ -437,24 +448,86 @@ def observe_full_line(frame_bgr, prior, *, occlusion_mask=None, tile_length_px=1
     basis = (prior_direction, prior_normal, prior_length)
     visible = _clip_segment(np.stack((prior.p0, prior.p1)), -search_radius_px, -search_radius_px,
                             shape[1] - 1 + search_radius_px, shape[0] - 1 + search_radius_px)
+    options = dict(tile_length_px=tile_length_px, overlap_px=overlap_px,
+        search_radius_px=search_radius_px, max_angle_deg=max_angle_deg,
+        sample_spacing_px=sample_spacing_px, min_segment_length_px=min_segment_length_px,
+        min_pair_overlap_px=min_pair_overlap_px, min_edge_contrast=min_edge_contrast,
+        min_contrast=min_contrast, max_pair_width_px=max_pair_width_px,
+        single_edge_max_offset_px=single_edge_max_offset_px, min_support=min_support,
+        min_sample_span_px=min_sample_span_px, max_tile_weight=max_tile_weight,
+        robust_inlier_px=robust_inlier_px, backend=backend,
+        collect_width_samples=collect_width_samples, compute_uncertainty=compute_uncertainty,
+        diagnostics_level=diagnostics_level)
+    plan = FullLinePlan(prior, tuple(frame_bgr.shape), options, diagnostics, started,
+        radius, prior_length, prior_direction, prior_normal, basis, visible)
     if visible is None:
-        return finish('parent_out_of_frame')
+        plan.early_reason = 'parent_out_of_frame'
+        diagnostics['timings_ms']['planning'] = (perf_counter()-planning_started)*1000.
+        return plan, shared
     lower, upper = (visible - prior.p0) @ prior_direction
+    plan.lower, plan.upper = lower, upper
     if upper - lower < min_sample_span_px:
-        return finish('insufficient_visible_parent_length')
+        plan.early_reason = 'insufficient_visible_parent_length'
+        diagnostics['timings_ms']['planning'] = (perf_counter()-planning_started)*1000.
+        return plan, shared
     length = upper - lower
     tile_span = min(float(tile_length_px), float(length))
     starts = list(np.arange(lower, upper - tile_span + 1e-6, tile_length_px - overlap_px))
     last = upper - tile_span
     if not starts or last - starts[-1] > 1.:
         starts.append(last)
-    detector = cv2.createLineSegmentDetector(cv2.LSD_REFINE_STD)
-    all_records = []
     normal_values = np.arange(-radius, radius + 1, dtype=np.float32)
-    normal_components = normal_values[:, None] * prior_normal
-    for tile_id, begin in enumerate(starts):
+    plan.length, plan.tile_span = length, tile_span
+    # Retain NumPy float64 scalars after indexing/pickling; Python weak scalar
+    # conversion changes NumPy 2.x fallback arithmetic on float32 evidence.
+    plan.starts = np.asarray(starts, dtype=np.float64)
+    plan.normal_components = normal_values[:, None] * prior_normal
+    plan.along_values = tuple(np.arange(begin, min(upper, begin + tile_span) + .001,
+                                       dtype=np.float32) for begin in plan.starts)
+    diagnostics['timings_ms']['planning'] = (perf_counter()-planning_started)*1000.
+    return plan, shared
+
+
+def run_tile_group(plan, shared, tile_ids, *, detector=None):
+    """Execute every requested tile in order; no cross-tile fitting occurs here."""
+    started = perf_counter()
+    if tuple(shared.frame_shape) != plan.frame_shape:
+        raise ValueError('Tile context must have the prepared frame shape')
+    tile_ids = tuple(tile_ids)
+    if (plan.early_reason is not None or any(isinstance(index, (bool, np.bool_))
+            or not isinstance(index, (int, np.integer)) or not 0 <= index < len(plan.starts)
+            for index in tile_ids) or len(set(tile_ids)) != len(tile_ids)):
+        raise ValueError('Tile IDs must be a unique valid subset of the prepared plan')
+    search_radius_px = plan.options['search_radius_px']
+    max_angle_deg = plan.options['max_angle_deg']
+    sample_spacing_px = plan.options['sample_spacing_px']
+    min_segment_length_px = plan.options['min_segment_length_px']
+    min_pair_overlap_px = plan.options['min_pair_overlap_px']
+    min_edge_contrast = plan.options['min_edge_contrast']
+    min_contrast = plan.options['min_contrast']
+    max_pair_width_px = plan.options['max_pair_width_px']
+    single_edge_max_offset_px = plan.options['single_edge_max_offset_px']
+    collect_width_samples = plan.options['collect_width_samples']
+    diagnostics_level = plan.options['diagnostics_level']
+    prior, lower = plan.prior, plan.lower
+    radius, starts = plan.radius, plan.starts
+    prior_direction, normal_components, basis = plan.prior_direction, plan.normal_components, plan.basis
+    native = None
+    if plan.diagnostics['evidence_backend'] == 'native':
+        from . import _native_lsd as native
+    if detector is None:
+        detector = cv2.createLineSegmentDetector(cv2.LSD_REFINE_STD)
+    full = diagnostics_level == 'full'
+    diagnostics = dict(block_count=0, pixel_count=0, lsd_calls=0, lsd_segments=0,
+        retained_edges=0, native_tiles=0, native_fallback_tiles=0,
+        timings_ms=dict(sampling=0., lsd=0., native_evidence=0.))
+    if full:
+        diagnostics['tiles'] = []
+    all_records = []
+    for tile_id in tile_ids:
+        begin = starts[tile_id]
         mark = perf_counter()
-        along_values = np.arange(begin, min(upper, begin + tile_span) + .001, dtype=np.float32)
+        along_values = plan.along_values[tile_id]
         mx, my = _tile_maps(prior.p0, prior_direction, normal_components, along_values)
         tile, valid = sample_observation_tile(shared, mx, my)
         diagnostics['timings_ms']['sampling'] += (perf_counter() - mark) * 1000.
@@ -517,15 +590,73 @@ def observe_full_line(frame_bgr, prior, *, occlusion_mask=None, tile_length_px=1
                 covered_bins=paired_bins, bin_origin=lower)
             records.extend(singles)
         diagnostics['timings_ms']['sampling'] += (perf_counter() - mark) * 1000.
-        diagnostics['tiles'].append(dict(tile_id=tile_id, along_start_px=float(begin),
-            along_end_px=float(along_values[-1]), lsd_segments=count, retained_edges=retained_edges,
-            evidence_backend='native' if native_result is not None else 'python',
-            tile_shape=list(tile.shape),
-            lsd_called=reason not in ('insufficient_observed_pixels', 'insufficient_local_contrast'),
-            candidate_samples=len(records), paired_samples=(int(np.count_nonzero(records[:, 8]))
-                if isinstance(records, np.ndarray) else sum(r['paired'] for r in records)),
-            local_contrast=contrast, reason=reason))
+        diagnostics['block_count'] += 1
+        diagnostics['pixel_count'] += int(tile.size)
+        diagnostics['lsd_calls'] += int(reason not in ('insufficient_observed_pixels', 'insufficient_local_contrast'))
+        if full:
+            diagnostics['tiles'].append(dict(tile_id=tile_id, along_start_px=float(begin),
+                along_end_px=float(along_values[-1]), lsd_segments=count, retained_edges=retained_edges,
+                evidence_backend='native' if native_result is not None else 'python',
+                tile_shape=list(tile.shape),
+                lsd_called=reason not in ('insufficient_observed_pixels', 'insufficient_local_contrast'),
+                candidate_samples=len(records), paired_samples=(int(np.count_nonzero(records[:, 8]))
+                    if isinstance(records, np.ndarray) else sum(r['paired'] for r in records)),
+                local_contrast=contrast, reason=reason))
         all_records.append((tile_id, records))
+    diagnostics['timings_ms']['total'] = (perf_counter()-started)*1000.
+    return TileGroupResult(tuple(map(int, tile_ids)), all_records, diagnostics)
+
+
+def merge_full_line(plan, groups):
+    """Restore original tile order, then apply unchanged de-duplication and SVD."""
+    merge_started = perf_counter()
+    groups = tuple(groups)
+    search_radius_px = plan.options['search_radius_px']
+    max_angle_deg = plan.options['max_angle_deg']
+    sample_spacing_px = plan.options['sample_spacing_px']
+    min_support = plan.options['min_support']
+    min_sample_span_px = plan.options['min_sample_span_px']
+    max_tile_weight = plan.options['max_tile_weight']
+    robust_inlier_px = plan.options['robust_inlier_px']
+    collect_width_samples = plan.options['collect_width_samples']
+    compute_uncertainty = plan.options['compute_uncertainty']
+    diagnostics_level = plan.options['diagnostics_level']
+    started, prior, visible = plan.started, plan.prior, plan.visible
+    lower, length = plan.lower, plan.length
+    prior_direction, prior_normal = plan.prior_direction, plan.prior_normal
+    diagnostics = {**plan.diagnostics, 'timings_ms': dict(plan.diagnostics['timings_ms'])}
+    if diagnostics_level == 'full':
+        diagnostics['tiles'] = []
+    ordered = {}
+    for group in groups:
+        for tile_id, records in group.records:
+            if tile_id in ordered:
+                raise ValueError('Tile groups must partition the prepared tiles exactly once')
+            ordered[tile_id] = records
+        for name in ('block_count', 'pixel_count', 'lsd_calls', 'lsd_segments', 'retained_edges',
+                     'native_tiles', 'native_fallback_tiles'):
+            diagnostics[name] += group.diagnostics[name]
+        for name in ('sampling', 'lsd', 'native_evidence'):
+            diagnostics['timings_ms'][name] += group.diagnostics['timings_ms'][name]
+        if diagnostics_level == 'full':
+            diagnostics['tiles'].extend(group.diagnostics['tiles'])
+    expected = set() if plan.early_reason is not None else set(range(len(plan.starts)))
+    if set(ordered) != expected:
+        raise ValueError('Tile groups must partition the prepared tiles exactly once')
+    if diagnostics_level == 'full':
+        diagnostics['tiles'].sort(key=lambda item: item['tile_id'])
+    diagnostics['timings_ms']['tile_processing'] = sum(group.diagnostics['timings_ms']['total'] for group in groups)
+    all_records = [(tile_id, ordered[tile_id]) for tile_id in sorted(ordered)]
+    samples = np.empty((0, 2), np.float64)
+    weights = np.empty(0, np.float64)
+    def finish(reason, geometry=None, confidence=0., support=0., residual=None, widths=None):
+        diagnostics['reason'] = reason
+        diagnostics['timings_ms']['merge_fit'] = (perf_counter() - merge_started) * 1000.
+        diagnostics['timings_ms']['total'] = (perf_counter() - started) * 1000.
+        return BlockLineObservation(geometry, float(confidence), float(support), residual,
+                                    samples.copy(), weights.copy(), widths or [], diagnostics)
+    if plan.early_reason is not None:
+        return finish(plan.early_reason)
     candidate_count = sum(len(records) for _, records in all_records)
     diagnostics['candidate_samples'] = candidate_count
     # One observation per along-line bin. Overlapping tiles, both detections of
@@ -642,3 +773,32 @@ def observe_full_line(frame_bgr, prior, *, occlusion_mask=None, tile_length_px=1
             prior, geometry, samples, weights, tile_ids, visible)
         diagnostics['timings_ms']['uncertainty'] = (perf_counter() - mark) * 1000.
     return finish('block_lsd_svd', geometry, confidence, support, rms, width_samples)
+
+def observe_full_line(frame_bgr, prior, *, occlusion_mask=None, tile_length_px=160,
+                      overlap_px=24, search_radius_px=16., max_angle_deg=8.,
+                      sample_spacing_px=8., min_segment_length_px=18.,
+                      min_pair_overlap_px=24., min_edge_contrast=3., min_contrast=6.,
+                      max_pair_width_px=64., single_edge_max_offset_px=3.,
+                      min_support=.15, min_sample_span_px=32., max_tile_weight=1.,
+                      robust_inlier_px=2., gray_image=None, prepared=None, backend='auto',
+                      collect_width_samples=True, compute_uncertainty=True, diagnostics_level='full'):
+    """Observe all tiles serially through the same plan/group/merge pipeline.
+
+    Full diagnostics retain ordered per-tile records; minimal diagnostics omit
+    those dictionaries and retain complete aggregate workload/fit diagnostics.
+    ``pixel_count`` includes overlap and every sampled tile pixel. Tile timers
+    report summed work; total reports this synchronous call's wall time.
+    """
+    plan, shared = prepare_full_line(frame_bgr, prior, occlusion_mask=occlusion_mask,
+        tile_length_px=tile_length_px, overlap_px=overlap_px, search_radius_px=search_radius_px,
+        max_angle_deg=max_angle_deg, sample_spacing_px=sample_spacing_px,
+        min_segment_length_px=min_segment_length_px, min_pair_overlap_px=min_pair_overlap_px,
+        min_edge_contrast=min_edge_contrast, min_contrast=min_contrast,
+        max_pair_width_px=max_pair_width_px, single_edge_max_offset_px=single_edge_max_offset_px,
+        min_support=min_support, min_sample_span_px=min_sample_span_px,
+        max_tile_weight=max_tile_weight, robust_inlier_px=robust_inlier_px,
+        gray_image=gray_image, prepared=prepared, backend=backend,
+        collect_width_samples=collect_width_samples, compute_uncertainty=compute_uncertainty,
+        diagnostics_level=diagnostics_level)
+    groups = [] if plan.early_reason is not None else [run_tile_group(plan, shared, range(len(plan.starts)))]
+    return merge_full_line(plan, groups)

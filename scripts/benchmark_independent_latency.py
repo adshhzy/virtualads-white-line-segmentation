@@ -16,12 +16,14 @@ import importlib
 import inspect
 from itertools import islice
 import json
+from numbers import Integral
 from pathlib import Path
 import sys
 from threading import Barrier, Lock, Thread, get_ident
 from time import perf_counter, thread_time
 
 import cv2
+import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
@@ -29,9 +31,41 @@ if str(ROOT) not in sys.path:
 
 from scripts.benchmark_realtime import (canonical, compare_results, execution_sources,
     file_hash, input_record, jsonable, native_backend_record, observation_workload,
-    output_record, statistics, verify_native_backend)
+    output_record, statistics as basic_statistics, verify_native_backend)
 from scripts.benchmark_synchronous_ordering import (core_call_arguments,
     packet_from_sample, save_review, synthetic_packets)
+
+
+def statistics(values):
+    """Extend this benchmark only; historical runners keep their old schema."""
+    values = np.asarray(values, np.float64)
+    result = basic_statistics(values)
+    result["p99"] = float(np.percentile(values, 99)) if values.size else None
+    return result
+
+
+def slow_frame_statistics(sequences, values):
+    """Runs of >=10ms frames in contiguous source input_seq order, not arrival."""
+    sequences, values = np.asarray(sequences, np.int64), np.asarray(values, np.float64)
+    if len(sequences) != len(values):
+        raise ValueError("Source sequences and latency measurements differ in length")
+    order = np.argsort(sequences, kind="stable")
+    ordered = sequences[order]
+    if len(ordered) > 1 and np.any(np.diff(ordered) != 1):
+        raise ValueError("Summary source input_seq values must be unique and contiguous")
+    slow = values[order] >= 10.
+    changes = np.diff(np.r_[False, slow, False].astype(np.int8))
+    starts, ends = np.flatnonzero(changes == 1), np.flatnonzero(changes == -1)
+    lengths = ends-starts
+    sizes, counts = np.unique(lengths, return_counts=True)
+    longest = int(np.argmax(lengths)) if lengths.size else None
+    return dict(threshold_ms=10., comparison=">=", order="source_input_seq",
+        frames=len(values), slow_frames=int(np.count_nonzero(slow)),
+        slow_ratio=float(np.count_nonzero(slow)/len(values)) if len(values) else None,
+        run_count=len(lengths), longest_run_frames=int(lengths.max()) if lengths.size else 0,
+        run_length_distribution={str(int(size)): int(count) for size, count in zip(sizes, counts)},
+        longest_run_start_input_seq=None if longest is None else int(ordered[starts[longest]]),
+        longest_run_end_input_seq=None if longest is None else int(ordered[ends[longest]-1]))
 
 
 def input_batches(packets, size=4):
@@ -185,6 +219,8 @@ class SummaryAccumulator:
         self.counters = dict(frames=0, processed=0, failed_frames=0, dropped_frames=0,
             serial_burst_numeric_exact_frames=0, serial_burst_bitwise_exact_frames=0,
             historical_compared_frames=0, historical_exact_frames=0)
+        self.source_sequences = array("q")
+        self.explicit_sequences = 0
         self.routes = {route: dict(scalars={key: array("d") for key in self.scalar_keys},
             stages_elapsed_ms={}, observer_task_elapsed_ms={}, independent_process_ms={},
             worker_stages={}, worker_total=array("d"), worker_frames=0, below_10=0)
@@ -199,6 +235,11 @@ class SummaryAccumulator:
                 target[key].append(float(value))
 
     def add(self, row):
+        sequence = row.get("input_seq", self.counters["frames"])
+        if isinstance(sequence, bool) or not isinstance(sequence, Integral) or sequence < 0:
+            raise ValueError("Summary input_seq must be a nonnegative integer")
+        self.source_sequences.append(int(sequence))
+        self.explicit_sequences += int("input_seq" in row)
         self.counters["frames"] += 1
         self.counters["processed"] += 1
         self.counters["serial_burst_numeric_exact_frames"] += int(row["comparison"]["numeric_exact"])
@@ -229,6 +270,8 @@ class SummaryAccumulator:
                 self.append_mapping(saved["worker_stages"], worker["stages_elapsed_ms"])
 
     def finish(self):
+        if self.explicit_sequences not in (0, self.counters["frames"]):
+            raise ValueError("Summary cannot mix explicit source sequences with implicit row order")
         output = dict(self.counters)
         for route, saved in self.routes.items():
             output[route] = {key: statistics(saved["scalars"][key]) for key in self.scalar_keys}
@@ -236,6 +279,10 @@ class SummaryAccumulator:
                 output[route][category] = {key: statistics(values)
                     for key, values in sorted(saved[category].items())}
             output[route]["call_wall_below_10ms_frames"] = saved["below_10"]
+            slow = slow_frame_statistics(self.source_sequences, saved["scalars"]["call_wall_ms"])
+            output[route]["call_wall_at_or_above_10ms_frames"] = slow["slow_frames"]
+            output[route]["call_wall_at_or_above_10ms_ratio"] = slow["slow_ratio"]
+            output[route]["slow_frames_10ms"] = slow
             output[route]["stages_thread_cpu_ms"] = None
             output[route]["worker_pipeline"] = dict(frames=saved["worker_frames"],
                 core_total_ms=statistics(saved["worker_total"]),
@@ -512,6 +559,7 @@ def run_benchmark(args, *, core_factory=None):
             excluded="generation/decoding, frozen physical-width warmup, observer startup, scoring and I/O",
             startup_preparation="--prepare-inputs passes only first-frame shape/mask dtype to explicit startup for allocation, page touch and attachment; returned startup info preserves actual allocated bytes/no-images metadata; no user pixels, LSD, projection, raster or submitted frame are hidden in this option",
             first_frame="first live calls are included; no timed-frame priming or discarded outliers",
+            tail_metrics="P99 uses NumPy percentile with the same interpolation as P95; >=10ms ratio and consecutive slow-frame runs use dataset source input_seq order, not thread completion order",
             elapsed_partition="in-process core stages, or caller lane_wait/validation/copy/send/roundtrip/other when a frame-process pool is used; roundtrip contains worker execution and is never added to worker timers",
             observation_after_wait="elapsed observation minus explicit resource wait; includes scheduling, locks, IPC and worker execution, not pure CPU",
             observer_subtimers="LSD/sampling/SVD are summed parent-task wall intervals, nested in observation; they overlap under parallelism and cannot be added to the core partition",

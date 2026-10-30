@@ -17,6 +17,7 @@ from multiprocessing import shared_memory
 import os
 import select
 import signal
+import struct
 from threading import Condition, RLock, get_ident
 from time import perf_counter, sleep
 
@@ -26,6 +27,11 @@ from .observation_preprocessing import prepare_local_observation_frame
 from .parallel_observation import (_error_record, _InputLayout, _input_layouts,
                                    _numeric_warmup, _opencv_flags, _remote_error, _touch_pages,
                                    borrowed_input_scope)
+
+
+_ALPHA_FIELDS = ('protection_alpha', 'raw_protection_alpha')
+_ALPHA_DESCRIPTION = struct.Struct('<5Q')
+_ALPHA_DESCRIPTION_MAGIC = b'WLA1'
 
 
 def _initialize_worker(flags, options, index):
@@ -104,11 +110,11 @@ def _output_layout(frame_shape):
     return _InputLayout((capacity,), np.dtype(np.uint8))
 
 
-def _pack_output(result, output):
+def _pack_output(result, output, *, compact=False):
     """Replace only the two alpha fields by lossless shared-array descriptors."""
     arrays, offset = [], 0
     for index, region in enumerate(result.regions):
-        for name in ('protection_alpha', 'raw_protection_alpha'):
+        for name in _ALPHA_FIELDS:
             array = getattr(region, name)
             if array is None:
                 continue
@@ -119,28 +125,46 @@ def _pack_output(result, output):
                 raise ValueError('Shared alpha output exceeds the prepared frame capacity')
             arrays.append((index, name, array, offset))
             offset += array.nbytes
-    descriptions = []
+    descriptions = bytearray(_ALPHA_DESCRIPTION_MAGIC) if compact else []
     for index, name, array, position in arrays:
         destination = np.ndarray(array.shape, array.dtype, buffer=output, offset=position)
         np.copyto(destination, array)
         setattr(result.regions[index], name, None)
-        descriptions.append(dict(region_index=index, field=name, offset=position,
-            shape=tuple(array.shape), dtype=array.dtype.str))
-    return descriptions, offset
+        if compact:
+            descriptions.extend(_ALPHA_DESCRIPTION.pack(index, _ALPHA_FIELDS.index(name), position,
+                                                       *array.shape))
+        else:
+            descriptions.append(dict(region_index=index, field=name, offset=position,
+                shape=tuple(array.shape), dtype=array.dtype.str))
+    return bytes(descriptions) if compact else descriptions, offset
 
 
 def _unpack_output(result, output, descriptions):
     seen, position = set(), 0
     source = None
     try:
-        if not isinstance(descriptions, list):
+        compact = isinstance(descriptions, bytes)
+        if compact:
+            if (not descriptions.startswith(_ALPHA_DESCRIPTION_MAGIC) or
+                    (len(descriptions)-len(_ALPHA_DESCRIPTION_MAGIC)) % _ALPHA_DESCRIPTION.size):
+                raise BrokenProcessPool('Invalid independent compact output descriptors')
+            records = _ALPHA_DESCRIPTION.iter_unpack(descriptions[len(_ALPHA_DESCRIPTION_MAGIC):])
+        elif isinstance(descriptions, list):
+            records = descriptions
+        else:
             raise BrokenProcessPool('Invalid independent shared output descriptors')
-        for description in descriptions:
+        for description in records:
             try:
-                index, name = description['region_index'], description['field']
-                offset, shape, dtype = description['offset'], description['shape'], np.dtype(description['dtype'])
+                if compact:
+                    index, field, offset, height, width = description
+                    if field >= len(_ALPHA_FIELDS):
+                        raise ValueError('Invalid compact alpha field')
+                    name, shape, dtype = _ALPHA_FIELDS[field], (height, width), np.dtype(np.float32)
+                else:
+                    index, name = description['region_index'], description['field']
+                    offset, shape, dtype = description['offset'], description['shape'], np.dtype(description['dtype'])
                 if (type(index) is not int or not 0 <= index < len(result.regions)
-                        or name not in ('protection_alpha', 'raw_protection_alpha')
+                        or name not in _ALPHA_FIELDS
                         or (index, name) in seen or type(offset) is not int or offset != position
                         or not isinstance(shape, (tuple, list)) or len(shape) != 2
                         or any(type(value) is not int or value < 0 for value in shape)
@@ -179,13 +203,15 @@ def _run_frame(core, cache, payload):
         with borrowed_input_scope(image, mask, image_descriptor, mask_descriptor):
             result = getattr(core, method)(image, frame_id, timestamp, **arguments)
         computed = perf_counter()
-        descriptions, output_bytes = _pack_output(result, output)
+        minimal = getattr(core, 'diagnostics_level', 'full') == 'minimal'
+        descriptions, output_bytes = _pack_output(result, output, compact=minimal)
         ready = perf_counter()
         return result, dict(pid=os.getpid(), queue_delay_ms=(started-dispatched)*1000.,
             attach_ms=(attached-started)*1000., worker_core_ms=(computed-attached)*1000.,
             worker_envelope_ms=(ready-started)*1000., result_ready_counter=ready,
             worker_output_copy_ms=(ready-computed)*1000., output_bytes=output_bytes,
             output_buffer_capacity_bytes=output.nbytes,
+            output_descriptor_protocol='compact-v1' if minimal else 'records-v1',
             cached_mappings=len(cache), mapping_reused=before == len(cache)), descriptions
     finally:
         image = mask = output = None

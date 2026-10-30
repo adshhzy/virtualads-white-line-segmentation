@@ -520,6 +520,8 @@ def observation_workload(result):
     pixel counts remain unavailable rather than pretending a nominal tile size
     is the actual work. Named observer timers are sums across parents, not an
     exhaustive partition or elapsed wall time when parent tasks run in parallel.
+    Minimal diagnostics supply actual aggregate counters without a tile list;
+    missing data remains unavailable rather than becoming a fabricated zero.
     """
     parents, stages = {}, {}
     for name, parent in result.diagnostics.get("parents", {}).items():
@@ -528,25 +530,38 @@ def observation_workload(result):
             continue
         for key, value in observation.get("timings_ms", {}).items():
             stages[key] = stages.get(key, 0.) + float(value)
-        tiles = observation.get("tiles", [])
+        tiles = observation.get("tiles")
         is_lsd = observation.get("method") == "block_lsd_weighted_svd"
-        calls = sum(bool(tile.get("lsd_called", tile.get("reason") not in
-            ("insufficient_observed_pixels", "insufficient_local_contrast"))) for tile in tiles) if is_lsd else None
-        shapes_known = all("tile_shape" in tile for tile in tiles)
-        pixels = sum(int(np.prod(tile["tile_shape"])) for tile in tiles) if shapes_known and is_lsd else None
-        parents[name] = dict(tiles=len(tiles), lsd_calls=calls, sampled_pixels=pixels,
-            lsd_call_source=("explicit" if all("lsd_called" in tile for tile in tiles)
-                             else "early_return_reason") if is_lsd else None,
+        blocks = observation.get("block_count")
+        if blocks is None and tiles is not None:
+            blocks = len(tiles)
+        calls, call_source = observation.get("lsd_calls"), None
+        if calls is not None:
+            call_source = "aggregate"
+        elif is_lsd and tiles is not None:
+            calls = sum(bool(tile.get("lsd_called", tile.get("reason") not in
+                ("insufficient_observed_pixels", "insufficient_local_contrast"))) for tile in tiles)
+            call_source = ("explicit" if all("lsd_called" in tile for tile in tiles)
+                           else "early_return_reason")
+        pixels = observation.get("pixel_count")
+        if pixels is None and is_lsd and tiles is not None and all("tile_shape" in tile for tile in tiles):
+            pixels = sum(int(np.prod(tile["tile_shape"])) for tile in tiles)
+        parents[name] = dict(tiles=blocks, block_count=blocks, lsd_calls=calls,
+            sampled_pixels=pixels, pixel_count=pixels, lsd_call_source=call_source,
             lsd_segments=observation.get("lsd_segments"),
             retained_edges=observation.get("retained_edges"),
             candidate_samples=observation.get("candidate_samples"),
             deduplicated_samples=observation.get("deduplicated_samples"),
+            paired_samples=observation.get("paired_samples"),
+            single_edge_samples=observation.get("single_edge_samples"),
+            duplicate_samples_removed=observation.get("duplicate_samples_removed"),
             evidence_backend=observation.get("evidence_backend"),
             native_tiles=observation.get("native_tiles"),
             native_fallback_tiles=observation.get("native_fallback_tiles"))
     totals = {}
-    for key in ("tiles", "lsd_calls", "sampled_pixels", "lsd_segments", "retained_edges",
-                "candidate_samples", "deduplicated_samples", "native_tiles", "native_fallback_tiles"):
+    for key in ("tiles", "block_count", "lsd_calls", "sampled_pixels", "pixel_count", "lsd_segments", "retained_edges",
+                "candidate_samples", "deduplicated_samples", "paired_samples", "single_edge_samples",
+                "duplicate_samples_removed", "native_tiles", "native_fallback_tiles"):
         values = [parent[key] for parent in parents.values()]
         totals[key] = sum(values) if values and all(value is not None for value in values) else None
     return dict(totals=totals, parents=parents, stages_ms=stages)

@@ -1,5 +1,7 @@
 # 有序平滑与独立逐帧模式
 
+后续新增块组观察、按可见父线数量的 `auto` 调度及可选精简诊断，仍保持同步 API 和两种处理模式。最新同输入对照与接入参数见[块组与诊断说明](TILE_GROUPS.md)，本页原版本计时保留为历史基线。
+
 独立模式的单帧计算、四调用并发等待、常驻帧进程加速和最新同输入对照见[独立模式耗时说明](INDEPENDENT_LATENCY.md)。本页原 `independent-frames-v1` 的计时作为历史基线保留。
 
 同一套接口通过 `processing_mode="ordered"` 或 `"independent"` 选择处理方式，默认保持 `ordered`。投影、分块观察、鲁棒加权 SVD、观测门控、父线到目标子段的修正、固定物理线宽投影和 alpha 栅格化均共享实现。既有版本保留为 `synchronous-ordering-v1`。

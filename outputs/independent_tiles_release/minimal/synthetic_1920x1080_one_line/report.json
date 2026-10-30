@@ -1,0 +1,3217 @@
+{
+  "schema": "independent-latency-dataset-v1",
+  "dataset": "synthetic_1920x1080_one_line",
+  "core_options": {
+    "estimate_motion": false,
+    "observer_mode": "lsd",
+    "tracking_mode": "ema",
+    "processing_mode": "independent",
+    "observer_workers": 2,
+    "observer_execution": "process",
+    "observer_options": {
+      "compute_uncertainty": false,
+      "backend": "native"
+    },
+    "diagnostics_level": "minimal",
+    "observer_granularity": "tile_group",
+    "independent_workers": 4,
+    "raster_backend": "native",
+    "tile_group_size": 2,
+    "width_profile": {
+      "schema": "match-width-v1",
+      "match_id": "default",
+      "coordinate_units": "metres",
+      "widths_world": {
+        "center_midline": 0.12323445214234835,
+        "left_penalty_front": 0.12402831198833297,
+        "right_penalty_front": 0.12351827945533955
+      },
+      "widths_m": {
+        "center_midline": 0.12323445214234835,
+        "left_penalty_front": 0.12402831198833297,
+        "right_penalty_front": 0.12351827945533955
+      },
+      "frozen": true,
+      "records": {
+        "center_midline": {
+          "source": "estimated",
+          "accepted_frames": 6,
+          "accepted_edge_pairs": 621,
+          "observed_median": 0.12323445214234835,
+          "relative_mad": 0.0033008739092754897,
+          "reason": "stable_multiframe_edge_pairs",
+          "frame_estimates": [
+            {
+              "width_world": 0.12066752753293818,
+              "quality": 0.9399407051858448,
+              "samples": 105,
+              "relative_mad": 0.01880816493563251
+            },
+            {
+              "width_world": 0.12364123353014889,
+              "quality": 0.9385619566554115,
+              "samples": 105,
+              "relative_mad": 0.002422091288220933
+            },
+            {
+              "width_world": 0.12333852480458282,
+              "quality": 0.9387165617484313,
+              "samples": 104,
+              "relative_mad": 0.003435559152170803
+            },
+            {
+              "width_world": 0.12323445214234835,
+              "quality": 0.938553988349204,
+              "samples": 102,
+              "relative_mad": 0.00396016388816649
+            },
+            {
+              "width_world": 0.12328235341448132,
+              "quality": 0.9386026674103969,
+              "samples": 103,
+              "relative_mad": 0.003121746261583994
+            },
+            {
+              "width_world": 0.12135999034842725,
+              "quality": 0.9389777732830421,
+              "samples": 102,
+              "relative_mad": 0.012848937953381242
+            }
+          ]
+        },
+        "left_penalty_front": {
+          "source": "estimated",
+          "accepted_frames": 6,
+          "accepted_edge_pairs": 347,
+          "observed_median": 0.12402831198833297,
+          "relative_mad": 0.000995212277768057,
+          "reason": "stable_multiframe_edge_pairs",
+          "frame_estimates": [
+            {
+              "width_world": 0.12365020196656218,
+              "quality": 0.9424037768923003,
+              "samples": 58,
+              "relative_mad": 0.004292555189744502
+            },
+            {
+              "width_world": 0.12390487748945134,
+              "quality": 0.9422638169650374,
+              "samples": 58,
+              "relative_mad": 0.0035109968343544364
+            },
+            {
+              "width_world": 0.12401153200243442,
+              "quality": 0.9420113072060702,
+              "samples": 57,
+              "relative_mad": 0.004018561244693278
+            },
+            {
+              "width_world": 0.1243769411362905,
+              "quality": 0.9419009110023235,
+              "samples": 58,
+              "relative_mad": 0.005257588455280279
+            },
+            {
+              "width_world": 0.12402831198833297,
+              "quality": 0.9434737645346543,
+              "samples": 58,
+              "relative_mad": 0.006269998096411312
+            },
+            {
+              "width_world": 0.12468111523349279,
+              "quality": 0.9422076724726578,
+              "samples": 58,
+              "relative_mad": 0.004539168523694669
+            }
+          ]
+        },
+        "right_penalty_front": {
+          "source": "estimated",
+          "accepted_frames": 6,
+          "accepted_edge_pairs": 354,
+          "observed_median": 0.12351827945533955,
+          "relative_mad": 0.0015246338966038659,
+          "reason": "stable_multiframe_edge_pairs",
+          "frame_estimates": [
+            {
+              "width_world": 0.12419547193056246,
+              "quality": 0.9419179476540664,
+              "samples": 58,
+              "relative_mad": 0.003062766250763738
+            },
+            {
+              "width_world": 0.1238050552608172,
+              "quality": 0.9422225669278936,
+              "samples": 59,
+              "relative_mad": 0.0028129767386829087
+            },
+            {
+              "width_world": 0.12370659961104735,
+              "quality": 0.9425076626498123,
+              "samples": 58,
+              "relative_mad": 0.0037359776476629677
+            },
+            {
+              "width_world": 0.12105650605130336,
+              "quality": 0.9425471106479908,
+              "samples": 58,
+              "relative_mad": 0.01771955252727752
+            },
+            {
+              "width_world": 0.12340691857495756,
+              "quality": 0.942534402012825,
+              "samples": 60,
+              "relative_mad": 0.0032188895470578534
+            },
+            {
+              "width_world": 0.12351827945533955,
+              "quality": 0.9425755797839556,
+              "samples": 61,
+              "relative_mad": 0.0032797913116251087
+            }
+          ]
+        }
+      },
+      "min_frames": 3,
+      "width_bounds": [
+        0.04,
+        0.18
+      ],
+      "max_relative_mad": 0.18
+    }
+  },
+  "profile": {
+    "schema": "match-width-v1",
+    "match_id": "default",
+    "coordinate_units": "metres",
+    "widths_world": {
+      "center_midline": 0.12323445214234835,
+      "left_penalty_front": 0.12402831198833297,
+      "right_penalty_front": 0.12351827945533955
+    },
+    "widths_m": {
+      "center_midline": 0.12323445214234835,
+      "left_penalty_front": 0.12402831198833297,
+      "right_penalty_front": 0.12351827945533955
+    },
+    "frozen": true,
+    "records": {
+      "center_midline": {
+        "source": "estimated",
+        "accepted_frames": 6,
+        "accepted_edge_pairs": 621,
+        "observed_median": 0.12323445214234835,
+        "relative_mad": 0.0033008739092754897,
+        "reason": "stable_multiframe_edge_pairs",
+        "frame_estimates": [
+          {
+            "width_world": 0.12066752753293818,
+            "quality": 0.9399407051858448,
+            "samples": 105,
+            "relative_mad": 0.01880816493563251
+          },
+          {
+            "width_world": 0.12364123353014889,
+            "quality": 0.9385619566554115,
+            "samples": 105,
+            "relative_mad": 0.002422091288220933
+          },
+          {
+            "width_world": 0.12333852480458282,
+            "quality": 0.9387165617484313,
+            "samples": 104,
+            "relative_mad": 0.003435559152170803
+          },
+          {
+            "width_world": 0.12323445214234835,
+            "quality": 0.938553988349204,
+            "samples": 102,
+            "relative_mad": 0.00396016388816649
+          },
+          {
+            "width_world": 0.12328235341448132,
+            "quality": 0.9386026674103969,
+            "samples": 103,
+            "relative_mad": 0.003121746261583994
+          },
+          {
+            "width_world": 0.12135999034842725,
+            "quality": 0.9389777732830421,
+            "samples": 102,
+            "relative_mad": 0.012848937953381242
+          }
+        ]
+      },
+      "left_penalty_front": {
+        "source": "estimated",
+        "accepted_frames": 6,
+        "accepted_edge_pairs": 347,
+        "observed_median": 0.12402831198833297,
+        "relative_mad": 0.000995212277768057,
+        "reason": "stable_multiframe_edge_pairs",
+        "frame_estimates": [
+          {
+            "width_world": 0.12365020196656218,
+            "quality": 0.9424037768923003,
+            "samples": 58,
+            "relative_mad": 0.004292555189744502
+          },
+          {
+            "width_world": 0.12390487748945134,
+            "quality": 0.9422638169650374,
+            "samples": 58,
+            "relative_mad": 0.0035109968343544364
+          },
+          {
+            "width_world": 0.12401153200243442,
+            "quality": 0.9420113072060702,
+            "samples": 57,
+            "relative_mad": 0.004018561244693278
+          },
+          {
+            "width_world": 0.1243769411362905,
+            "quality": 0.9419009110023235,
+            "samples": 58,
+            "relative_mad": 0.005257588455280279
+          },
+          {
+            "width_world": 0.12402831198833297,
+            "quality": 0.9434737645346543,
+            "samples": 58,
+            "relative_mad": 0.006269998096411312
+          },
+          {
+            "width_world": 0.12468111523349279,
+            "quality": 0.9422076724726578,
+            "samples": 58,
+            "relative_mad": 0.004539168523694669
+          }
+        ]
+      },
+      "right_penalty_front": {
+        "source": "estimated",
+        "accepted_frames": 6,
+        "accepted_edge_pairs": 354,
+        "observed_median": 0.12351827945533955,
+        "relative_mad": 0.0015246338966038659,
+        "reason": "stable_multiframe_edge_pairs",
+        "frame_estimates": [
+          {
+            "width_world": 0.12419547193056246,
+            "quality": 0.9419179476540664,
+            "samples": 58,
+            "relative_mad": 0.003062766250763738
+          },
+          {
+            "width_world": 0.1238050552608172,
+            "quality": 0.9422225669278936,
+            "samples": 59,
+            "relative_mad": 0.0028129767386829087
+          },
+          {
+            "width_world": 0.12370659961104735,
+            "quality": 0.9425076626498123,
+            "samples": 58,
+            "relative_mad": 0.0037359776476629677
+          },
+          {
+            "width_world": 0.12105650605130336,
+            "quality": 0.9425471106479908,
+            "samples": 58,
+            "relative_mad": 0.01771955252727752
+          },
+          {
+            "width_world": 0.12340691857495756,
+            "quality": 0.942534402012825,
+            "samples": 60,
+            "relative_mad": 0.0032188895470578534
+          },
+          {
+            "width_world": 0.12351827945533955,
+            "quality": 0.9425755797839556,
+            "samples": 61,
+            "relative_mad": 0.0032797913116251087
+          }
+        ]
+      }
+    },
+    "min_frames": 3,
+    "width_bounds": [
+      0.04,
+      0.18
+    ],
+    "max_relative_mad": 0.18
+  },
+  "startup": {
+    "serial": {
+      "wall_ms": 517.0404999516904,
+      "info": {
+        "started": true,
+        "startup_ms": 442.5703000742942,
+        "workers": [
+          {
+            "pid": 18824,
+            "lane_index": 0,
+            "opencv_threads": 1,
+            "opencv_flags": {
+              "optimized": true,
+              "ipp": true,
+              "ipp_not_exact": false
+            },
+            "native_available": true,
+            "native_reason": "loaded",
+            "native_source_sha256": "7e0a61b414056786be91fef411af197bd812d4f613f6ebb5554f210fce8cbb6c",
+            "native_binary_sha256": "6002682cd3ff846a33610352964b3d9d477b7c4aae551ca972183f1e5c649a70",
+            "observers": {
+              "started": true,
+              "startup_ms": 173.14080009236932,
+              "workers": [
+                {
+                  "pid": 4180,
+                  "worker_index": 0,
+                  "opencv_threads": 1,
+                  "opencv_flags": {
+                    "optimized": true,
+                    "ipp": true,
+                    "ipp_not_exact": false
+                  },
+                  "native_available": true,
+                  "native_reason": "loaded",
+                  "native_source_sha256": "7e0a61b414056786be91fef411af197bd812d4f613f6ebb5554f210fce8cbb6c",
+                  "native_binary_sha256": "6002682cd3ff846a33610352964b3d9d477b7c4aae551ca972183f1e5c649a70",
+                  "native_manifest_sha256": "c82c9afd4b6a6c799b83ad89e6bb48ec4117fede5e80a39bd71902156c99639e",
+                  "numeric_warmup_ms": 4.5758000342175364,
+                  "numeric_warmup_operations": [
+                    {
+                      "name": "numpy.linalg.svd",
+                      "input_shape": [
+                        8,
+                        2
+                      ],
+                      "dtype": "float64",
+                      "full_matrices": false,
+                      "calls": 1
+                    },
+                    {
+                      "name": "numpy.linalg.det",
+                      "input_shape": [
+                        2,
+                        2
+                      ],
+                      "dtype": "float64",
+                      "calls": 1
+                    },
+                    {
+                      "name": "numpy.linalg.inv",
+                      "input_shape": [
+                        2,
+                        2
+                      ],
+                      "dtype": "float64",
+                      "calls": 1
+                    },
+                    {
+                      "name": "numpy.unique",
+                      "input_shape": [
+                        3
+                      ],
+                      "dtype": "int64",
+                      "calls": 1
+                    }
+                  ],
+                  "numeric_warmup_source": "fixed_non_image_constants",
+                  "image_warmup": false
+                },
+                {
+                  "pid": 30308,
+                  "worker_index": 1,
+                  "opencv_threads": 1,
+                  "opencv_flags": {
+                    "optimized": true,
+                    "ipp": true,
+                    "ipp_not_exact": false
+                  },
+                  "native_available": true,
+                  "native_reason": "loaded",
+                  "native_source_sha256": "7e0a61b414056786be91fef411af197bd812d4f613f6ebb5554f210fce8cbb6c",
+                  "native_binary_sha256": "6002682cd3ff846a33610352964b3d9d477b7c4aae551ca972183f1e5c649a70",
+                  "native_manifest_sha256": "c82c9afd4b6a6c799b83ad89e6bb48ec4117fede5e80a39bd71902156c99639e",
+                  "numeric_warmup_ms": 4.099599900655448,
+                  "numeric_warmup_operations": [
+                    {
+                      "name": "numpy.linalg.svd",
+                      "input_shape": [
+                        8,
+                        2
+                      ],
+                      "dtype": "float64",
+                      "full_matrices": false,
+                      "calls": 1
+                    },
+                    {
+                      "name": "numpy.linalg.det",
+                      "input_shape": [
+                        2,
+                        2
+                      ],
+                      "dtype": "float64",
+                      "calls": 1
+                    },
+                    {
+                      "name": "numpy.linalg.inv",
+                      "input_shape": [
+                        2,
+                        2
+                      ],
+                      "dtype": "float64",
+                      "calls": 1
+                    },
+                    {
+                      "name": "numpy.unique",
+                      "input_shape": [
+                        3
+                      ],
+                      "dtype": "int64",
+                      "calls": 1
+                    }
+                  ],
+                  "numeric_warmup_source": "fixed_non_image_constants",
+                  "image_warmup": false
+                }
+              ],
+              "transport": "fixed_private_pipes",
+              "compact_results": true,
+              "startup_scope": "process spawn, imports, worker-local OpenCV configuration, native load and fixed non-image SVD/det/inv/unique warmup; no images or detector calls"
+            },
+            "numeric_warmup_ms": 4.550899961031973,
+            "numeric_warmup_operations": [
+              {
+                "name": "numpy.linalg.svd",
+                "input_shape": [
+                  8,
+                  2
+                ],
+                "dtype": "float64",
+                "full_matrices": false,
+                "calls": 1
+              },
+              {
+                "name": "numpy.linalg.det",
+                "input_shape": [
+                  2,
+                  2
+                ],
+                "dtype": "float64",
+                "calls": 1
+              },
+              {
+                "name": "numpy.linalg.inv",
+                "input_shape": [
+                  2,
+                  2
+                ],
+                "dtype": "float64",
+                "calls": 1
+              },
+              {
+                "name": "numpy.unique",
+                "input_shape": [
+                  3
+                ],
+                "dtype": "int64",
+                "calls": 1
+              }
+            ],
+            "numeric_warmup_source": "fixed_non_image_constants",
+            "image_warmup": false
+          },
+          {
+            "pid": 25384,
+            "lane_index": 1,
+            "opencv_threads": 1,
+            "opencv_flags": {
+              "optimized": true,
+              "ipp": true,
+              "ipp_not_exact": false
+            },
+            "native_available": true,
+            "native_reason": "loaded",
+            "native_source_sha256": "7e0a61b414056786be91fef411af197bd812d4f613f6ebb5554f210fce8cbb6c",
+            "native_binary_sha256": "6002682cd3ff846a33610352964b3d9d477b7c4aae551ca972183f1e5c649a70",
+            "observers": {
+              "started": true,
+              "startup_ms": 173.47200005315244,
+              "workers": [
+                {
+                  "pid": 468,
+                  "worker_index": 0,
+                  "opencv_threads": 1,
+                  "opencv_flags": {
+                    "optimized": true,
+                    "ipp": true,
+                    "ipp_not_exact": false
+                  },
+                  "native_available": true,
+                  "native_reason": "loaded",
+                  "native_source_sha256": "7e0a61b414056786be91fef411af197bd812d4f613f6ebb5554f210fce8cbb6c",
+                  "native_binary_sha256": "6002682cd3ff846a33610352964b3d9d477b7c4aae551ca972183f1e5c649a70",
+                  "native_manifest_sha256": "c82c9afd4b6a6c799b83ad89e6bb48ec4117fede5e80a39bd71902156c99639e",
+                  "numeric_warmup_ms": 3.970300080254674,
+                  "numeric_warmup_operations": [
+                    {
+                      "name": "numpy.linalg.svd",
+                      "input_shape": [
+                        8,
+                        2
+                      ],
+                      "dtype": "float64",
+                      "full_matrices": false,
+                      "calls": 1
+                    },
+                    {
+                      "name": "numpy.linalg.det",
+                      "input_shape": [
+                        2,
+                        2
+                      ],
+                      "dtype": "float64",
+                      "calls": 1
+                    },
+                    {
+                      "name": "numpy.linalg.inv",
+                      "input_shape": [
+                        2,
+                        2
+                      ],
+                      "dtype": "float64",
+                      "calls": 1
+                    },
+                    {
+                      "name": "numpy.unique",
+                      "input_shape": [
+                        3
+                      ],
+                      "dtype": "int64",
+                      "calls": 1
+                    }
+                  ],
+                  "numeric_warmup_source": "fixed_non_image_constants",
+                  "image_warmup": false
+                },
+                {
+                  "pid": 32364,
+                  "worker_index": 1,
+                  "opencv_threads": 1,
+                  "opencv_flags": {
+                    "optimized": true,
+                    "ipp": true,
+                    "ipp_not_exact": false
+                  },
+                  "native_available": true,
+                  "native_reason": "loaded",
+                  "native_source_sha256": "7e0a61b414056786be91fef411af197bd812d4f613f6ebb5554f210fce8cbb6c",
+                  "native_binary_sha256": "6002682cd3ff846a33610352964b3d9d477b7c4aae551ca972183f1e5c649a70",
+                  "native_manifest_sha256": "c82c9afd4b6a6c799b83ad89e6bb48ec4117fede5e80a39bd71902156c99639e",
+                  "numeric_warmup_ms": 3.95429995842278,
+                  "numeric_warmup_operations": [
+                    {
+                      "name": "numpy.linalg.svd",
+                      "input_shape": [
+                        8,
+                        2
+                      ],
+                      "dtype": "float64",
+                      "full_matrices": false,
+                      "calls": 1
+                    },
+                    {
+                      "name": "numpy.linalg.det",
+                      "input_shape": [
+                        2,
+                        2
+                      ],
+                      "dtype": "float64",
+                      "calls": 1
+                    },
+                    {
+                      "name": "numpy.linalg.inv",
+                      "input_shape": [
+                        2,
+                        2
+                      ],
+                      "dtype": "float64",
+                      "calls": 1
+                    },
+                    {
+                      "name": "numpy.unique",
+                      "input_shape": [
+                        3
+                      ],
+                      "dtype": "int64",
+                      "calls": 1
+                    }
+                  ],
+                  "numeric_warmup_source": "fixed_non_image_constants",
+                  "image_warmup": false
+                }
+              ],
+              "transport": "fixed_private_pipes",
+              "compact_results": true,
+              "startup_scope": "process spawn, imports, worker-local OpenCV configuration, native load and fixed non-image SVD/det/inv/unique warmup; no images or detector calls"
+            },
+            "numeric_warmup_ms": 4.345200024545193,
+            "numeric_warmup_operations": [
+              {
+                "name": "numpy.linalg.svd",
+                "input_shape": [
+                  8,
+                  2
+                ],
+                "dtype": "float64",
+                "full_matrices": false,
+                "calls": 1
+              },
+              {
+                "name": "numpy.linalg.det",
+                "input_shape": [
+                  2,
+                  2
+                ],
+                "dtype": "float64",
+                "calls": 1
+              },
+              {
+                "name": "numpy.linalg.inv",
+                "input_shape": [
+                  2,
+                  2
+                ],
+                "dtype": "float64",
+                "calls": 1
+              },
+              {
+                "name": "numpy.unique",
+                "input_shape": [
+                  3
+                ],
+                "dtype": "int64",
+                "calls": 1
+              }
+            ],
+            "numeric_warmup_source": "fixed_non_image_constants",
+            "image_warmup": false
+          },
+          {
+            "pid": 3124,
+            "lane_index": 2,
+            "opencv_threads": 1,
+            "opencv_flags": {
+              "optimized": true,
+              "ipp": true,
+              "ipp_not_exact": false
+            },
+            "native_available": true,
+            "native_reason": "loaded",
+            "native_source_sha256": "7e0a61b414056786be91fef411af197bd812d4f613f6ebb5554f210fce8cbb6c",
+            "native_binary_sha256": "6002682cd3ff846a33610352964b3d9d477b7c4aae551ca972183f1e5c649a70",
+            "observers": {
+              "started": true,
+              "startup_ms": 168.72590000275522,
+              "workers": [
+                {
+                  "pid": 37016,
+                  "worker_index": 0,
+                  "opencv_threads": 1,
+                  "opencv_flags": {
+                    "optimized": true,
+                    "ipp": true,
+                    "ipp_not_exact": false
+                  },
+                  "native_available": true,
+                  "native_reason": "loaded",
+                  "native_source_sha256": "7e0a61b414056786be91fef411af197bd812d4f613f6ebb5554f210fce8cbb6c",
+                  "native_binary_sha256": "6002682cd3ff846a33610352964b3d9d477b7c4aae551ca972183f1e5c649a70",
+                  "native_manifest_sha256": "c82c9afd4b6a6c799b83ad89e6bb48ec4117fede5e80a39bd71902156c99639e",
+                  "numeric_warmup_ms": 4.0068000089377165,
+                  "numeric_warmup_operations": [
+                    {
+                      "name": "numpy.linalg.svd",
+                      "input_shape": [
+                        8,
+                        2
+                      ],
+                      "dtype": "float64",
+                      "full_matrices": false,
+                      "calls": 1
+                    },
+                    {
+                      "name": "numpy.linalg.det",
+                      "input_shape": [
+                        2,
+                        2
+                      ],
+                      "dtype": "float64",
+                      "calls": 1
+                    },
+                    {
+                      "name": "numpy.linalg.inv",
+                      "input_shape": [
+                        2,
+                        2
+                      ],
+                      "dtype": "float64",
+                      "calls": 1
+                    },
+                    {
+                      "name": "numpy.unique",
+                      "input_shape": [
+                        3
+                      ],
+                      "dtype": "int64",
+                      "calls": 1
+                    }
+                  ],
+                  "numeric_warmup_source": "fixed_non_image_constants",
+                  "image_warmup": false
+                },
+                {
+                  "pid": 24448,
+                  "worker_index": 1,
+                  "opencv_threads": 1,
+                  "opencv_flags": {
+                    "optimized": true,
+                    "ipp": true,
+                    "ipp_not_exact": false
+                  },
+                  "native_available": true,
+                  "native_reason": "loaded",
+                  "native_source_sha256": "7e0a61b414056786be91fef411af197bd812d4f613f6ebb5554f210fce8cbb6c",
+                  "native_binary_sha256": "6002682cd3ff846a33610352964b3d9d477b7c4aae551ca972183f1e5c649a70",
+                  "native_manifest_sha256": "c82c9afd4b6a6c799b83ad89e6bb48ec4117fede5e80a39bd71902156c99639e",
+                  "numeric_warmup_ms": 3.924399963580072,
+                  "numeric_warmup_operations": [
+                    {
+                      "name": "numpy.linalg.svd",
+                      "input_shape": [
+                        8,
+                        2
+                      ],
+                      "dtype": "float64",
+                      "full_matrices": false,
+                      "calls": 1
+                    },
+                    {
+                      "name": "numpy.linalg.det",
+                      "input_shape": [
+                        2,
+                        2
+                      ],
+                      "dtype": "float64",
+                      "calls": 1
+                    },
+                    {
+                      "name": "numpy.linalg.inv",
+                      "input_shape": [
+                        2,
+                        2
+                      ],
+                      "dtype": "float64",
+                      "calls": 1
+                    },
+                    {
+                      "name": "numpy.unique",
+                      "input_shape": [
+                        3
+                      ],
+                      "dtype": "int64",
+                      "calls": 1
+                    }
+                  ],
+                  "numeric_warmup_source": "fixed_non_image_constants",
+                  "image_warmup": false
+                }
+              ],
+              "transport": "fixed_private_pipes",
+              "compact_results": true,
+              "startup_scope": "process spawn, imports, worker-local OpenCV configuration, native load and fixed non-image SVD/det/inv/unique warmup; no images or detector calls"
+            },
+            "numeric_warmup_ms": 4.6591999707743526,
+            "numeric_warmup_operations": [
+              {
+                "name": "numpy.linalg.svd",
+                "input_shape": [
+                  8,
+                  2
+                ],
+                "dtype": "float64",
+                "full_matrices": false,
+                "calls": 1
+              },
+              {
+                "name": "numpy.linalg.det",
+                "input_shape": [
+                  2,
+                  2
+                ],
+                "dtype": "float64",
+                "calls": 1
+              },
+              {
+                "name": "numpy.linalg.inv",
+                "input_shape": [
+                  2,
+                  2
+                ],
+                "dtype": "float64",
+                "calls": 1
+              },
+              {
+                "name": "numpy.unique",
+                "input_shape": [
+                  3
+                ],
+                "dtype": "int64",
+                "calls": 1
+              }
+            ],
+            "numeric_warmup_source": "fixed_non_image_constants",
+            "image_warmup": false
+          },
+          {
+            "pid": 17444,
+            "lane_index": 3,
+            "opencv_threads": 1,
+            "opencv_flags": {
+              "optimized": true,
+              "ipp": true,
+              "ipp_not_exact": false
+            },
+            "native_available": true,
+            "native_reason": "loaded",
+            "native_source_sha256": "7e0a61b414056786be91fef411af197bd812d4f613f6ebb5554f210fce8cbb6c",
+            "native_binary_sha256": "6002682cd3ff846a33610352964b3d9d477b7c4aae551ca972183f1e5c649a70",
+            "observers": {
+              "started": true,
+              "startup_ms": 169.24190009012818,
+              "workers": [
+                {
+                  "pid": 34328,
+                  "worker_index": 0,
+                  "opencv_threads": 1,
+                  "opencv_flags": {
+                    "optimized": true,
+                    "ipp": true,
+                    "ipp_not_exact": false
+                  },
+                  "native_available": true,
+                  "native_reason": "loaded",
+                  "native_source_sha256": "7e0a61b414056786be91fef411af197bd812d4f613f6ebb5554f210fce8cbb6c",
+                  "native_binary_sha256": "6002682cd3ff846a33610352964b3d9d477b7c4aae551ca972183f1e5c649a70",
+                  "native_manifest_sha256": "c82c9afd4b6a6c799b83ad89e6bb48ec4117fede5e80a39bd71902156c99639e",
+                  "numeric_warmup_ms": 4.002099973149598,
+                  "numeric_warmup_operations": [
+                    {
+                      "name": "numpy.linalg.svd",
+                      "input_shape": [
+                        8,
+                        2
+                      ],
+                      "dtype": "float64",
+                      "full_matrices": false,
+                      "calls": 1
+                    },
+                    {
+                      "name": "numpy.linalg.det",
+                      "input_shape": [
+                        2,
+                        2
+                      ],
+                      "dtype": "float64",
+                      "calls": 1
+                    },
+                    {
+                      "name": "numpy.linalg.inv",
+                      "input_shape": [
+                        2,
+                        2
+                      ],
+                      "dtype": "float64",
+                      "calls": 1
+                    },
+                    {
+                      "name": "numpy.unique",
+                      "input_shape": [
+                        3
+                      ],
+                      "dtype": "int64",
+                      "calls": 1
+                    }
+                  ],
+                  "numeric_warmup_source": "fixed_non_image_constants",
+                  "image_warmup": false
+                },
+                {
+                  "pid": 25716,
+                  "worker_index": 1,
+                  "opencv_threads": 1,
+                  "opencv_flags": {
+                    "optimized": true,
+                    "ipp": true,
+                    "ipp_not_exact": false
+                  },
+                  "native_available": true,
+                  "native_reason": "loaded",
+                  "native_source_sha256": "7e0a61b414056786be91fef411af197bd812d4f613f6ebb5554f210fce8cbb6c",
+                  "native_binary_sha256": "6002682cd3ff846a33610352964b3d9d477b7c4aae551ca972183f1e5c649a70",
+                  "native_manifest_sha256": "c82c9afd4b6a6c799b83ad89e6bb48ec4117fede5e80a39bd71902156c99639e",
+                  "numeric_warmup_ms": 3.955800086259842,
+                  "numeric_warmup_operations": [
+                    {
+                      "name": "numpy.linalg.svd",
+                      "input_shape": [
+                        8,
+                        2
+                      ],
+                      "dtype": "float64",
+                      "full_matrices": false,
+                      "calls": 1
+                    },
+                    {
+                      "name": "numpy.linalg.det",
+                      "input_shape": [
+                        2,
+                        2
+                      ],
+                      "dtype": "float64",
+                      "calls": 1
+                    },
+                    {
+                      "name": "numpy.linalg.inv",
+                      "input_shape": [
+                        2,
+                        2
+                      ],
+                      "dtype": "float64",
+                      "calls": 1
+                    },
+                    {
+                      "name": "numpy.unique",
+                      "input_shape": [
+                        3
+                      ],
+                      "dtype": "int64",
+                      "calls": 1
+                    }
+                  ],
+                  "numeric_warmup_source": "fixed_non_image_constants",
+                  "image_warmup": false
+                }
+              ],
+              "transport": "fixed_private_pipes",
+              "compact_results": true,
+              "startup_scope": "process spawn, imports, worker-local OpenCV configuration, native load and fixed non-image SVD/det/inv/unique warmup; no images or detector calls"
+            },
+            "numeric_warmup_ms": 4.521299968473613,
+            "numeric_warmup_operations": [
+              {
+                "name": "numpy.linalg.svd",
+                "input_shape": [
+                  8,
+                  2
+                ],
+                "dtype": "float64",
+                "full_matrices": false,
+                "calls": 1
+              },
+              {
+                "name": "numpy.linalg.det",
+                "input_shape": [
+                  2,
+                  2
+                ],
+                "dtype": "float64",
+                "calls": 1
+              },
+              {
+                "name": "numpy.linalg.inv",
+                "input_shape": [
+                  2,
+                  2
+                ],
+                "dtype": "float64",
+                "calls": 1
+              },
+              {
+                "name": "numpy.unique",
+                "input_shape": [
+                  3
+                ],
+                "dtype": "int64",
+                "calls": 1
+              }
+            ],
+            "numeric_warmup_source": "fixed_non_image_constants",
+            "image_warmup": false
+          }
+        ],
+        "transport": "private_frame_lanes",
+        "processing_mode": "independent",
+        "startup_scope": "spawn/import/native initialization, fixed non-image SVD/det/inv/unique warmup and observer startup; no images",
+        "input_preparation": {
+          "total_ms": 73.90779990237206,
+          "allocation_and_dispatch_ms": 63.20350000169128,
+          "frame_shape": [
+            1080,
+            1920,
+            3
+          ],
+          "occlusion_dtype": "|u1",
+          "shared_buffer_bytes": 232243200,
+          "output_buffer_capacity_bytes": 199065600,
+          "no_images": true,
+          "frame_observations": 0,
+          "submitted": 0,
+          "completed": 0,
+          "workers": [
+            {
+              "lane_index": 0,
+              "pid": 18824,
+              "cached_mappings": 3,
+              "inner_preparation": {
+                "total_ms": 1.7395999748259783,
+                "allocation_touch_ms": 0.0,
+                "flush_ms": 0.0,
+                "frame_shape": [
+                  1080,
+                  1920,
+                  3
+                ],
+                "occlusion_dtype": "|u1",
+                "shared_buffer_bytes": 0,
+                "owned_input_bytes": 0,
+                "borrowed_input_bytes": 8294400,
+                "no_images": true,
+                "frame_observations": 0,
+                "workers": [
+                  {
+                    "worker_index": 0,
+                    "pid": 4180,
+                    "cached_mappings": 2,
+                    "mapping_opens": 2,
+                    "mapping_reused": false,
+                    "frame_observations": 0,
+                    "no_images": true,
+                    "touched_pages": 2026,
+                    "touched_bytes": 2026,
+                    "mapped_bytes": 8294400,
+                    "page_stride_bytes": 4096
+                  },
+                  {
+                    "worker_index": 1,
+                    "pid": 30308,
+                    "cached_mappings": 2,
+                    "mapping_opens": 2,
+                    "mapping_reused": false,
+                    "frame_observations": 0,
+                    "no_images": true,
+                    "touched_pages": 2026,
+                    "touched_bytes": 2026,
+                    "mapped_bytes": 8294400,
+                    "page_stride_bytes": 4096
+                  }
+                ]
+              },
+              "no_images": true,
+              "frame_observations": 0,
+              "touched_pages": 14176,
+              "touched_bytes": 14176,
+              "mapped_bytes": 58060800,
+              "page_stride_bytes": 4096
+            },
+            {
+              "lane_index": 1,
+              "pid": 25384,
+              "cached_mappings": 3,
+              "inner_preparation": {
+                "total_ms": 1.6683000139892101,
+                "allocation_touch_ms": 0.0,
+                "flush_ms": 0.0,
+                "frame_shape": [
+                  1080,
+                  1920,
+                  3
+                ],
+                "occlusion_dtype": "|u1",
+                "shared_buffer_bytes": 0,
+                "owned_input_bytes": 0,
+                "borrowed_input_bytes": 8294400,
+                "no_images": true,
+                "frame_observations": 0,
+                "workers": [
+                  {
+                    "worker_index": 0,
+                    "pid": 468,
+                    "cached_mappings": 2,
+                    "mapping_opens": 2,
+                    "mapping_reused": false,
+                    "frame_observations": 0,
+                    "no_images": true,
+                    "touched_pages": 2026,
+                    "touched_bytes": 2026,
+                    "mapped_bytes": 8294400,
+                    "page_stride_bytes": 4096
+                  },
+                  {
+                    "worker_index": 1,
+                    "pid": 32364,
+                    "cached_mappings": 2,
+                    "mapping_opens": 2,
+                    "mapping_reused": false,
+                    "frame_observations": 0,
+                    "no_images": true,
+                    "touched_pages": 2026,
+                    "touched_bytes": 2026,
+                    "mapped_bytes": 8294400,
+                    "page_stride_bytes": 4096
+                  }
+                ]
+              },
+              "no_images": true,
+              "frame_observations": 0,
+              "touched_pages": 14176,
+              "touched_bytes": 14176,
+              "mapped_bytes": 58060800,
+              "page_stride_bytes": 4096
+            },
+            {
+              "lane_index": 2,
+              "pid": 3124,
+              "cached_mappings": 3,
+              "inner_preparation": {
+                "total_ms": 1.7241000896319747,
+                "allocation_touch_ms": 0.0,
+                "flush_ms": 0.0,
+                "frame_shape": [
+                  1080,
+                  1920,
+                  3
+                ],
+                "occlusion_dtype": "|u1",
+                "shared_buffer_bytes": 0,
+                "owned_input_bytes": 0,
+                "borrowed_input_bytes": 8294400,
+                "no_images": true,
+                "frame_observations": 0,
+                "workers": [
+                  {
+                    "worker_index": 0,
+                    "pid": 37016,
+                    "cached_mappings": 2,
+                    "mapping_opens": 2,
+                    "mapping_reused": false,
+                    "frame_observations": 0,
+                    "no_images": true,
+                    "touched_pages": 2026,
+                    "touched_bytes": 2026,
+                    "mapped_bytes": 8294400,
+                    "page_stride_bytes": 4096
+                  },
+                  {
+                    "worker_index": 1,
+                    "pid": 24448,
+                    "cached_mappings": 2,
+                    "mapping_opens": 2,
+                    "mapping_reused": false,
+                    "frame_observations": 0,
+                    "no_images": true,
+                    "touched_pages": 2026,
+                    "touched_bytes": 2026,
+                    "mapped_bytes": 8294400,
+                    "page_stride_bytes": 4096
+                  }
+                ]
+              },
+              "no_images": true,
+              "frame_observations": 0,
+              "touched_pages": 14176,
+              "touched_bytes": 14176,
+              "mapped_bytes": 58060800,
+              "page_stride_bytes": 4096
+            },
+            {
+              "lane_index": 3,
+              "pid": 17444,
+              "cached_mappings": 3,
+              "inner_preparation": {
+                "total_ms": 1.6907999524846673,
+                "allocation_touch_ms": 0.0,
+                "flush_ms": 0.0,
+                "frame_shape": [
+                  1080,
+                  1920,
+                  3
+                ],
+                "occlusion_dtype": "|u1",
+                "shared_buffer_bytes": 0,
+                "owned_input_bytes": 0,
+                "borrowed_input_bytes": 8294400,
+                "no_images": true,
+                "frame_observations": 0,
+                "workers": [
+                  {
+                    "worker_index": 0,
+                    "pid": 34328,
+                    "cached_mappings": 2,
+                    "mapping_opens": 2,
+                    "mapping_reused": false,
+                    "frame_observations": 0,
+                    "no_images": true,
+                    "touched_pages": 2026,
+                    "touched_bytes": 2026,
+                    "mapped_bytes": 8294400,
+                    "page_stride_bytes": 4096
+                  },
+                  {
+                    "worker_index": 1,
+                    "pid": 25716,
+                    "cached_mappings": 2,
+                    "mapping_opens": 2,
+                    "mapping_reused": false,
+                    "frame_observations": 0,
+                    "no_images": true,
+                    "touched_pages": 2026,
+                    "touched_bytes": 2026,
+                    "mapped_bytes": 8294400,
+                    "page_stride_bytes": 4096
+                  }
+                ]
+              },
+              "no_images": true,
+              "frame_observations": 0,
+              "touched_pages": 14176,
+              "touched_bytes": 14176,
+              "mapped_bytes": 58060800,
+              "page_stride_bytes": 4096
+            }
+          ]
+        }
+      },
+      "input_preparation_request": {
+        "enabled": true,
+        "frame_shape": [
+          1080,
+          1920,
+          3
+        ],
+        "occlusion_dtype": "uint8"
+      }
+    },
+    "burst": {
+      "wall_ms": 515.6621000496671,
+      "info": {
+        "started": true,
+        "startup_ms": 440.9343000734225,
+        "workers": [
+          {
+            "pid": 12456,
+            "lane_index": 0,
+            "opencv_threads": 1,
+            "opencv_flags": {
+              "optimized": true,
+              "ipp": true,
+              "ipp_not_exact": false
+            },
+            "native_available": true,
+            "native_reason": "loaded",
+            "native_source_sha256": "7e0a61b414056786be91fef411af197bd812d4f613f6ebb5554f210fce8cbb6c",
+            "native_binary_sha256": "6002682cd3ff846a33610352964b3d9d477b7c4aae551ca972183f1e5c649a70",
+            "observers": {
+              "started": true,
+              "startup_ms": 174.1778999567032,
+              "workers": [
+                {
+                  "pid": 20416,
+                  "worker_index": 0,
+                  "opencv_threads": 1,
+                  "opencv_flags": {
+                    "optimized": true,
+                    "ipp": true,
+                    "ipp_not_exact": false
+                  },
+                  "native_available": true,
+                  "native_reason": "loaded",
+                  "native_source_sha256": "7e0a61b414056786be91fef411af197bd812d4f613f6ebb5554f210fce8cbb6c",
+                  "native_binary_sha256": "6002682cd3ff846a33610352964b3d9d477b7c4aae551ca972183f1e5c649a70",
+                  "native_manifest_sha256": "c82c9afd4b6a6c799b83ad89e6bb48ec4117fede5e80a39bd71902156c99639e",
+                  "numeric_warmup_ms": 4.563600057736039,
+                  "numeric_warmup_operations": [
+                    {
+                      "name": "numpy.linalg.svd",
+                      "input_shape": [
+                        8,
+                        2
+                      ],
+                      "dtype": "float64",
+                      "full_matrices": false,
+                      "calls": 1
+                    },
+                    {
+                      "name": "numpy.linalg.det",
+                      "input_shape": [
+                        2,
+                        2
+                      ],
+                      "dtype": "float64",
+                      "calls": 1
+                    },
+                    {
+                      "name": "numpy.linalg.inv",
+                      "input_shape": [
+                        2,
+                        2
+                      ],
+                      "dtype": "float64",
+                      "calls": 1
+                    },
+                    {
+                      "name": "numpy.unique",
+                      "input_shape": [
+                        3
+                      ],
+                      "dtype": "int64",
+                      "calls": 1
+                    }
+                  ],
+                  "numeric_warmup_source": "fixed_non_image_constants",
+                  "image_warmup": false
+                },
+                {
+                  "pid": 16360,
+                  "worker_index": 1,
+                  "opencv_threads": 1,
+                  "opencv_flags": {
+                    "optimized": true,
+                    "ipp": true,
+                    "ipp_not_exact": false
+                  },
+                  "native_available": true,
+                  "native_reason": "loaded",
+                  "native_source_sha256": "7e0a61b414056786be91fef411af197bd812d4f613f6ebb5554f210fce8cbb6c",
+                  "native_binary_sha256": "6002682cd3ff846a33610352964b3d9d477b7c4aae551ca972183f1e5c649a70",
+                  "native_manifest_sha256": "c82c9afd4b6a6c799b83ad89e6bb48ec4117fede5e80a39bd71902156c99639e",
+                  "numeric_warmup_ms": 4.109499976038933,
+                  "numeric_warmup_operations": [
+                    {
+                      "name": "numpy.linalg.svd",
+                      "input_shape": [
+                        8,
+                        2
+                      ],
+                      "dtype": "float64",
+                      "full_matrices": false,
+                      "calls": 1
+                    },
+                    {
+                      "name": "numpy.linalg.det",
+                      "input_shape": [
+                        2,
+                        2
+                      ],
+                      "dtype": "float64",
+                      "calls": 1
+                    },
+                    {
+                      "name": "numpy.linalg.inv",
+                      "input_shape": [
+                        2,
+                        2
+                      ],
+                      "dtype": "float64",
+                      "calls": 1
+                    },
+                    {
+                      "name": "numpy.unique",
+                      "input_shape": [
+                        3
+                      ],
+                      "dtype": "int64",
+                      "calls": 1
+                    }
+                  ],
+                  "numeric_warmup_source": "fixed_non_image_constants",
+                  "image_warmup": false
+                }
+              ],
+              "transport": "fixed_private_pipes",
+              "compact_results": true,
+              "startup_scope": "process spawn, imports, worker-local OpenCV configuration, native load and fixed non-image SVD/det/inv/unique warmup; no images or detector calls"
+            },
+            "numeric_warmup_ms": 4.498799913562834,
+            "numeric_warmup_operations": [
+              {
+                "name": "numpy.linalg.svd",
+                "input_shape": [
+                  8,
+                  2
+                ],
+                "dtype": "float64",
+                "full_matrices": false,
+                "calls": 1
+              },
+              {
+                "name": "numpy.linalg.det",
+                "input_shape": [
+                  2,
+                  2
+                ],
+                "dtype": "float64",
+                "calls": 1
+              },
+              {
+                "name": "numpy.linalg.inv",
+                "input_shape": [
+                  2,
+                  2
+                ],
+                "dtype": "float64",
+                "calls": 1
+              },
+              {
+                "name": "numpy.unique",
+                "input_shape": [
+                  3
+                ],
+                "dtype": "int64",
+                "calls": 1
+              }
+            ],
+            "numeric_warmup_source": "fixed_non_image_constants",
+            "image_warmup": false
+          },
+          {
+            "pid": 31508,
+            "lane_index": 1,
+            "opencv_threads": 1,
+            "opencv_flags": {
+              "optimized": true,
+              "ipp": true,
+              "ipp_not_exact": false
+            },
+            "native_available": true,
+            "native_reason": "loaded",
+            "native_source_sha256": "7e0a61b414056786be91fef411af197bd812d4f613f6ebb5554f210fce8cbb6c",
+            "native_binary_sha256": "6002682cd3ff846a33610352964b3d9d477b7c4aae551ca972183f1e5c649a70",
+            "observers": {
+              "started": true,
+              "startup_ms": 175.1030000159517,
+              "workers": [
+                {
+                  "pid": 24712,
+                  "worker_index": 0,
+                  "opencv_threads": 1,
+                  "opencv_flags": {
+                    "optimized": true,
+                    "ipp": true,
+                    "ipp_not_exact": false
+                  },
+                  "native_available": true,
+                  "native_reason": "loaded",
+                  "native_source_sha256": "7e0a61b414056786be91fef411af197bd812d4f613f6ebb5554f210fce8cbb6c",
+                  "native_binary_sha256": "6002682cd3ff846a33610352964b3d9d477b7c4aae551ca972183f1e5c649a70",
+                  "native_manifest_sha256": "c82c9afd4b6a6c799b83ad89e6bb48ec4117fede5e80a39bd71902156c99639e",
+                  "numeric_warmup_ms": 4.428099957294762,
+                  "numeric_warmup_operations": [
+                    {
+                      "name": "numpy.linalg.svd",
+                      "input_shape": [
+                        8,
+                        2
+                      ],
+                      "dtype": "float64",
+                      "full_matrices": false,
+                      "calls": 1
+                    },
+                    {
+                      "name": "numpy.linalg.det",
+                      "input_shape": [
+                        2,
+                        2
+                      ],
+                      "dtype": "float64",
+                      "calls": 1
+                    },
+                    {
+                      "name": "numpy.linalg.inv",
+                      "input_shape": [
+                        2,
+                        2
+                      ],
+                      "dtype": "float64",
+                      "calls": 1
+                    },
+                    {
+                      "name": "numpy.unique",
+                      "input_shape": [
+                        3
+                      ],
+                      "dtype": "int64",
+                      "calls": 1
+                    }
+                  ],
+                  "numeric_warmup_source": "fixed_non_image_constants",
+                  "image_warmup": false
+                },
+                {
+                  "pid": 24120,
+                  "worker_index": 1,
+                  "opencv_threads": 1,
+                  "opencv_flags": {
+                    "optimized": true,
+                    "ipp": true,
+                    "ipp_not_exact": false
+                  },
+                  "native_available": true,
+                  "native_reason": "loaded",
+                  "native_source_sha256": "7e0a61b414056786be91fef411af197bd812d4f613f6ebb5554f210fce8cbb6c",
+                  "native_binary_sha256": "6002682cd3ff846a33610352964b3d9d477b7c4aae551ca972183f1e5c649a70",
+                  "native_manifest_sha256": "c82c9afd4b6a6c799b83ad89e6bb48ec4117fede5e80a39bd71902156c99639e",
+                  "numeric_warmup_ms": 4.004899994470179,
+                  "numeric_warmup_operations": [
+                    {
+                      "name": "numpy.linalg.svd",
+                      "input_shape": [
+                        8,
+                        2
+                      ],
+                      "dtype": "float64",
+                      "full_matrices": false,
+                      "calls": 1
+                    },
+                    {
+                      "name": "numpy.linalg.det",
+                      "input_shape": [
+                        2,
+                        2
+                      ],
+                      "dtype": "float64",
+                      "calls": 1
+                    },
+                    {
+                      "name": "numpy.linalg.inv",
+                      "input_shape": [
+                        2,
+                        2
+                      ],
+                      "dtype": "float64",
+                      "calls": 1
+                    },
+                    {
+                      "name": "numpy.unique",
+                      "input_shape": [
+                        3
+                      ],
+                      "dtype": "int64",
+                      "calls": 1
+                    }
+                  ],
+                  "numeric_warmup_source": "fixed_non_image_constants",
+                  "image_warmup": false
+                }
+              ],
+              "transport": "fixed_private_pipes",
+              "compact_results": true,
+              "startup_scope": "process spawn, imports, worker-local OpenCV configuration, native load and fixed non-image SVD/det/inv/unique warmup; no images or detector calls"
+            },
+            "numeric_warmup_ms": 4.738899995572865,
+            "numeric_warmup_operations": [
+              {
+                "name": "numpy.linalg.svd",
+                "input_shape": [
+                  8,
+                  2
+                ],
+                "dtype": "float64",
+                "full_matrices": false,
+                "calls": 1
+              },
+              {
+                "name": "numpy.linalg.det",
+                "input_shape": [
+                  2,
+                  2
+                ],
+                "dtype": "float64",
+                "calls": 1
+              },
+              {
+                "name": "numpy.linalg.inv",
+                "input_shape": [
+                  2,
+                  2
+                ],
+                "dtype": "float64",
+                "calls": 1
+              },
+              {
+                "name": "numpy.unique",
+                "input_shape": [
+                  3
+                ],
+                "dtype": "int64",
+                "calls": 1
+              }
+            ],
+            "numeric_warmup_source": "fixed_non_image_constants",
+            "image_warmup": false
+          },
+          {
+            "pid": 5880,
+            "lane_index": 2,
+            "opencv_threads": 1,
+            "opencv_flags": {
+              "optimized": true,
+              "ipp": true,
+              "ipp_not_exact": false
+            },
+            "native_available": true,
+            "native_reason": "loaded",
+            "native_source_sha256": "7e0a61b414056786be91fef411af197bd812d4f613f6ebb5554f210fce8cbb6c",
+            "native_binary_sha256": "6002682cd3ff846a33610352964b3d9d477b7c4aae551ca972183f1e5c649a70",
+            "observers": {
+              "started": true,
+              "startup_ms": 167.6117000170052,
+              "workers": [
+                {
+                  "pid": 30704,
+                  "worker_index": 0,
+                  "opencv_threads": 1,
+                  "opencv_flags": {
+                    "optimized": true,
+                    "ipp": true,
+                    "ipp_not_exact": false
+                  },
+                  "native_available": true,
+                  "native_reason": "loaded",
+                  "native_source_sha256": "7e0a61b414056786be91fef411af197bd812d4f613f6ebb5554f210fce8cbb6c",
+                  "native_binary_sha256": "6002682cd3ff846a33610352964b3d9d477b7c4aae551ca972183f1e5c649a70",
+                  "native_manifest_sha256": "c82c9afd4b6a6c799b83ad89e6bb48ec4117fede5e80a39bd71902156c99639e",
+                  "numeric_warmup_ms": 3.8648999761790037,
+                  "numeric_warmup_operations": [
+                    {
+                      "name": "numpy.linalg.svd",
+                      "input_shape": [
+                        8,
+                        2
+                      ],
+                      "dtype": "float64",
+                      "full_matrices": false,
+                      "calls": 1
+                    },
+                    {
+                      "name": "numpy.linalg.det",
+                      "input_shape": [
+                        2,
+                        2
+                      ],
+                      "dtype": "float64",
+                      "calls": 1
+                    },
+                    {
+                      "name": "numpy.linalg.inv",
+                      "input_shape": [
+                        2,
+                        2
+                      ],
+                      "dtype": "float64",
+                      "calls": 1
+                    },
+                    {
+                      "name": "numpy.unique",
+                      "input_shape": [
+                        3
+                      ],
+                      "dtype": "int64",
+                      "calls": 1
+                    }
+                  ],
+                  "numeric_warmup_source": "fixed_non_image_constants",
+                  "image_warmup": false
+                },
+                {
+                  "pid": 9324,
+                  "worker_index": 1,
+                  "opencv_threads": 1,
+                  "opencv_flags": {
+                    "optimized": true,
+                    "ipp": true,
+                    "ipp_not_exact": false
+                  },
+                  "native_available": true,
+                  "native_reason": "loaded",
+                  "native_source_sha256": "7e0a61b414056786be91fef411af197bd812d4f613f6ebb5554f210fce8cbb6c",
+                  "native_binary_sha256": "6002682cd3ff846a33610352964b3d9d477b7c4aae551ca972183f1e5c649a70",
+                  "native_manifest_sha256": "c82c9afd4b6a6c799b83ad89e6bb48ec4117fede5e80a39bd71902156c99639e",
+                  "numeric_warmup_ms": 3.7954000290483236,
+                  "numeric_warmup_operations": [
+                    {
+                      "name": "numpy.linalg.svd",
+                      "input_shape": [
+                        8,
+                        2
+                      ],
+                      "dtype": "float64",
+                      "full_matrices": false,
+                      "calls": 1
+                    },
+                    {
+                      "name": "numpy.linalg.det",
+                      "input_shape": [
+                        2,
+                        2
+                      ],
+                      "dtype": "float64",
+                      "calls": 1
+                    },
+                    {
+                      "name": "numpy.linalg.inv",
+                      "input_shape": [
+                        2,
+                        2
+                      ],
+                      "dtype": "float64",
+                      "calls": 1
+                    },
+                    {
+                      "name": "numpy.unique",
+                      "input_shape": [
+                        3
+                      ],
+                      "dtype": "int64",
+                      "calls": 1
+                    }
+                  ],
+                  "numeric_warmup_source": "fixed_non_image_constants",
+                  "image_warmup": false
+                }
+              ],
+              "transport": "fixed_private_pipes",
+              "compact_results": true,
+              "startup_scope": "process spawn, imports, worker-local OpenCV configuration, native load and fixed non-image SVD/det/inv/unique warmup; no images or detector calls"
+            },
+            "numeric_warmup_ms": 4.474899964407086,
+            "numeric_warmup_operations": [
+              {
+                "name": "numpy.linalg.svd",
+                "input_shape": [
+                  8,
+                  2
+                ],
+                "dtype": "float64",
+                "full_matrices": false,
+                "calls": 1
+              },
+              {
+                "name": "numpy.linalg.det",
+                "input_shape": [
+                  2,
+                  2
+                ],
+                "dtype": "float64",
+                "calls": 1
+              },
+              {
+                "name": "numpy.linalg.inv",
+                "input_shape": [
+                  2,
+                  2
+                ],
+                "dtype": "float64",
+                "calls": 1
+              },
+              {
+                "name": "numpy.unique",
+                "input_shape": [
+                  3
+                ],
+                "dtype": "int64",
+                "calls": 1
+              }
+            ],
+            "numeric_warmup_source": "fixed_non_image_constants",
+            "image_warmup": false
+          },
+          {
+            "pid": 4312,
+            "lane_index": 3,
+            "opencv_threads": 1,
+            "opencv_flags": {
+              "optimized": true,
+              "ipp": true,
+              "ipp_not_exact": false
+            },
+            "native_available": true,
+            "native_reason": "loaded",
+            "native_source_sha256": "7e0a61b414056786be91fef411af197bd812d4f613f6ebb5554f210fce8cbb6c",
+            "native_binary_sha256": "6002682cd3ff846a33610352964b3d9d477b7c4aae551ca972183f1e5c649a70",
+            "observers": {
+              "started": true,
+              "startup_ms": 165.18040001392365,
+              "workers": [
+                {
+                  "pid": 31912,
+                  "worker_index": 0,
+                  "opencv_threads": 1,
+                  "opencv_flags": {
+                    "optimized": true,
+                    "ipp": true,
+                    "ipp_not_exact": false
+                  },
+                  "native_available": true,
+                  "native_reason": "loaded",
+                  "native_source_sha256": "7e0a61b414056786be91fef411af197bd812d4f613f6ebb5554f210fce8cbb6c",
+                  "native_binary_sha256": "6002682cd3ff846a33610352964b3d9d477b7c4aae551ca972183f1e5c649a70",
+                  "native_manifest_sha256": "c82c9afd4b6a6c799b83ad89e6bb48ec4117fede5e80a39bd71902156c99639e",
+                  "numeric_warmup_ms": 3.935700049623847,
+                  "numeric_warmup_operations": [
+                    {
+                      "name": "numpy.linalg.svd",
+                      "input_shape": [
+                        8,
+                        2
+                      ],
+                      "dtype": "float64",
+                      "full_matrices": false,
+                      "calls": 1
+                    },
+                    {
+                      "name": "numpy.linalg.det",
+                      "input_shape": [
+                        2,
+                        2
+                      ],
+                      "dtype": "float64",
+                      "calls": 1
+                    },
+                    {
+                      "name": "numpy.linalg.inv",
+                      "input_shape": [
+                        2,
+                        2
+                      ],
+                      "dtype": "float64",
+                      "calls": 1
+                    },
+                    {
+                      "name": "numpy.unique",
+                      "input_shape": [
+                        3
+                      ],
+                      "dtype": "int64",
+                      "calls": 1
+                    }
+                  ],
+                  "numeric_warmup_source": "fixed_non_image_constants",
+                  "image_warmup": false
+                },
+                {
+                  "pid": 32004,
+                  "worker_index": 1,
+                  "opencv_threads": 1,
+                  "opencv_flags": {
+                    "optimized": true,
+                    "ipp": true,
+                    "ipp_not_exact": false
+                  },
+                  "native_available": true,
+                  "native_reason": "loaded",
+                  "native_source_sha256": "7e0a61b414056786be91fef411af197bd812d4f613f6ebb5554f210fce8cbb6c",
+                  "native_binary_sha256": "6002682cd3ff846a33610352964b3d9d477b7c4aae551ca972183f1e5c649a70",
+                  "native_manifest_sha256": "c82c9afd4b6a6c799b83ad89e6bb48ec4117fede5e80a39bd71902156c99639e",
+                  "numeric_warmup_ms": 3.8419000338763,
+                  "numeric_warmup_operations": [
+                    {
+                      "name": "numpy.linalg.svd",
+                      "input_shape": [
+                        8,
+                        2
+                      ],
+                      "dtype": "float64",
+                      "full_matrices": false,
+                      "calls": 1
+                    },
+                    {
+                      "name": "numpy.linalg.det",
+                      "input_shape": [
+                        2,
+                        2
+                      ],
+                      "dtype": "float64",
+                      "calls": 1
+                    },
+                    {
+                      "name": "numpy.linalg.inv",
+                      "input_shape": [
+                        2,
+                        2
+                      ],
+                      "dtype": "float64",
+                      "calls": 1
+                    },
+                    {
+                      "name": "numpy.unique",
+                      "input_shape": [
+                        3
+                      ],
+                      "dtype": "int64",
+                      "calls": 1
+                    }
+                  ],
+                  "numeric_warmup_source": "fixed_non_image_constants",
+                  "image_warmup": false
+                }
+              ],
+              "transport": "fixed_private_pipes",
+              "compact_results": true,
+              "startup_scope": "process spawn, imports, worker-local OpenCV configuration, native load and fixed non-image SVD/det/inv/unique warmup; no images or detector calls"
+            },
+            "numeric_warmup_ms": 4.550199955701828,
+            "numeric_warmup_operations": [
+              {
+                "name": "numpy.linalg.svd",
+                "input_shape": [
+                  8,
+                  2
+                ],
+                "dtype": "float64",
+                "full_matrices": false,
+                "calls": 1
+              },
+              {
+                "name": "numpy.linalg.det",
+                "input_shape": [
+                  2,
+                  2
+                ],
+                "dtype": "float64",
+                "calls": 1
+              },
+              {
+                "name": "numpy.linalg.inv",
+                "input_shape": [
+                  2,
+                  2
+                ],
+                "dtype": "float64",
+                "calls": 1
+              },
+              {
+                "name": "numpy.unique",
+                "input_shape": [
+                  3
+                ],
+                "dtype": "int64",
+                "calls": 1
+              }
+            ],
+            "numeric_warmup_source": "fixed_non_image_constants",
+            "image_warmup": false
+          }
+        ],
+        "transport": "private_frame_lanes",
+        "processing_mode": "independent",
+        "startup_scope": "spawn/import/native initialization, fixed non-image SVD/det/inv/unique warmup and observer startup; no images",
+        "input_preparation": {
+          "total_ms": 74.23460006248206,
+          "allocation_and_dispatch_ms": 64.51950001064688,
+          "frame_shape": [
+            1080,
+            1920,
+            3
+          ],
+          "occlusion_dtype": "|u1",
+          "shared_buffer_bytes": 232243200,
+          "output_buffer_capacity_bytes": 199065600,
+          "no_images": true,
+          "frame_observations": 0,
+          "submitted": 0,
+          "completed": 0,
+          "workers": [
+            {
+              "lane_index": 0,
+              "pid": 12456,
+              "cached_mappings": 3,
+              "inner_preparation": {
+                "total_ms": 1.6064000083133578,
+                "allocation_touch_ms": 0.0,
+                "flush_ms": 0.0,
+                "frame_shape": [
+                  1080,
+                  1920,
+                  3
+                ],
+                "occlusion_dtype": "|u1",
+                "shared_buffer_bytes": 0,
+                "owned_input_bytes": 0,
+                "borrowed_input_bytes": 8294400,
+                "no_images": true,
+                "frame_observations": 0,
+                "workers": [
+                  {
+                    "worker_index": 0,
+                    "pid": 20416,
+                    "cached_mappings": 2,
+                    "mapping_opens": 2,
+                    "mapping_reused": false,
+                    "frame_observations": 0,
+                    "no_images": true,
+                    "touched_pages": 2026,
+                    "touched_bytes": 2026,
+                    "mapped_bytes": 8294400,
+                    "page_stride_bytes": 4096
+                  },
+                  {
+                    "worker_index": 1,
+                    "pid": 16360,
+                    "cached_mappings": 2,
+                    "mapping_opens": 2,
+                    "mapping_reused": false,
+                    "frame_observations": 0,
+                    "no_images": true,
+                    "touched_pages": 2026,
+                    "touched_bytes": 2026,
+                    "mapped_bytes": 8294400,
+                    "page_stride_bytes": 4096
+                  }
+                ]
+              },
+              "no_images": true,
+              "frame_observations": 0,
+              "touched_pages": 14176,
+              "touched_bytes": 14176,
+              "mapped_bytes": 58060800,
+              "page_stride_bytes": 4096
+            },
+            {
+              "lane_index": 1,
+              "pid": 31508,
+              "cached_mappings": 3,
+              "inner_preparation": {
+                "total_ms": 1.6505999956279993,
+                "allocation_touch_ms": 0.0,
+                "flush_ms": 0.0,
+                "frame_shape": [
+                  1080,
+                  1920,
+                  3
+                ],
+                "occlusion_dtype": "|u1",
+                "shared_buffer_bytes": 0,
+                "owned_input_bytes": 0,
+                "borrowed_input_bytes": 8294400,
+                "no_images": true,
+                "frame_observations": 0,
+                "workers": [
+                  {
+                    "worker_index": 0,
+                    "pid": 24712,
+                    "cached_mappings": 2,
+                    "mapping_opens": 2,
+                    "mapping_reused": false,
+                    "frame_observations": 0,
+                    "no_images": true,
+                    "touched_pages": 2026,
+                    "touched_bytes": 2026,
+                    "mapped_bytes": 8294400,
+                    "page_stride_bytes": 4096
+                  },
+                  {
+                    "worker_index": 1,
+                    "pid": 24120,
+                    "cached_mappings": 2,
+                    "mapping_opens": 2,
+                    "mapping_reused": false,
+                    "frame_observations": 0,
+                    "no_images": true,
+                    "touched_pages": 2026,
+                    "touched_bytes": 2026,
+                    "mapped_bytes": 8294400,
+                    "page_stride_bytes": 4096
+                  }
+                ]
+              },
+              "no_images": true,
+              "frame_observations": 0,
+              "touched_pages": 14176,
+              "touched_bytes": 14176,
+              "mapped_bytes": 58060800,
+              "page_stride_bytes": 4096
+            },
+            {
+              "lane_index": 2,
+              "pid": 5880,
+              "cached_mappings": 3,
+              "inner_preparation": {
+                "total_ms": 1.63870002143085,
+                "allocation_touch_ms": 0.0,
+                "flush_ms": 0.0,
+                "frame_shape": [
+                  1080,
+                  1920,
+                  3
+                ],
+                "occlusion_dtype": "|u1",
+                "shared_buffer_bytes": 0,
+                "owned_input_bytes": 0,
+                "borrowed_input_bytes": 8294400,
+                "no_images": true,
+                "frame_observations": 0,
+                "workers": [
+                  {
+                    "worker_index": 0,
+                    "pid": 30704,
+                    "cached_mappings": 2,
+                    "mapping_opens": 2,
+                    "mapping_reused": false,
+                    "frame_observations": 0,
+                    "no_images": true,
+                    "touched_pages": 2026,
+                    "touched_bytes": 2026,
+                    "mapped_bytes": 8294400,
+                    "page_stride_bytes": 4096
+                  },
+                  {
+                    "worker_index": 1,
+                    "pid": 9324,
+                    "cached_mappings": 2,
+                    "mapping_opens": 2,
+                    "mapping_reused": false,
+                    "frame_observations": 0,
+                    "no_images": true,
+                    "touched_pages": 2026,
+                    "touched_bytes": 2026,
+                    "mapped_bytes": 8294400,
+                    "page_stride_bytes": 4096
+                  }
+                ]
+              },
+              "no_images": true,
+              "frame_observations": 0,
+              "touched_pages": 14176,
+              "touched_bytes": 14176,
+              "mapped_bytes": 58060800,
+              "page_stride_bytes": 4096
+            },
+            {
+              "lane_index": 3,
+              "pid": 4312,
+              "cached_mappings": 3,
+              "inner_preparation": {
+                "total_ms": 1.5608000103384256,
+                "allocation_touch_ms": 0.0,
+                "flush_ms": 0.0,
+                "frame_shape": [
+                  1080,
+                  1920,
+                  3
+                ],
+                "occlusion_dtype": "|u1",
+                "shared_buffer_bytes": 0,
+                "owned_input_bytes": 0,
+                "borrowed_input_bytes": 8294400,
+                "no_images": true,
+                "frame_observations": 0,
+                "workers": [
+                  {
+                    "worker_index": 0,
+                    "pid": 31912,
+                    "cached_mappings": 2,
+                    "mapping_opens": 2,
+                    "mapping_reused": false,
+                    "frame_observations": 0,
+                    "no_images": true,
+                    "touched_pages": 2026,
+                    "touched_bytes": 2026,
+                    "mapped_bytes": 8294400,
+                    "page_stride_bytes": 4096
+                  },
+                  {
+                    "worker_index": 1,
+                    "pid": 32004,
+                    "cached_mappings": 2,
+                    "mapping_opens": 2,
+                    "mapping_reused": false,
+                    "frame_observations": 0,
+                    "no_images": true,
+                    "touched_pages": 2026,
+                    "touched_bytes": 2026,
+                    "mapped_bytes": 8294400,
+                    "page_stride_bytes": 4096
+                  }
+                ]
+              },
+              "no_images": true,
+              "frame_observations": 0,
+              "touched_pages": 14176,
+              "touched_bytes": 14176,
+              "mapped_bytes": 58060800,
+              "page_stride_bytes": 4096
+            }
+          ]
+        }
+      },
+      "input_preparation_request": {
+        "enabled": true,
+        "frame_shape": [
+          1080,
+          1920,
+          3
+        ],
+        "occlusion_dtype": "uint8"
+      }
+    }
+  },
+  "summary": {
+    "frames": 24,
+    "processed": 24,
+    "failed_frames": 0,
+    "dropped_frames": 0,
+    "serial_burst_numeric_exact_frames": 24,
+    "serial_burst_bitwise_exact_frames": 24,
+    "historical_compared_frames": 24,
+    "historical_exact_frames": 24,
+    "serial": {
+      "call_wall_ms": {
+        "count": 24,
+        "mean": 6.066262484334099,
+        "p50": 5.98645000718534,
+        "p95": 6.609829975059256,
+        "max": 6.715799914672971,
+        "p99": 6.6928689274936914
+      },
+      "caller_thread_cpu_ms": {
+        "count": 24,
+        "mean": 2.6041666666666665,
+        "p50": 0.0,
+        "p95": 15.625,
+        "max": 15.625,
+        "p99": 15.625
+      },
+      "core_total_ms": {
+        "count": 24,
+        "mean": 6.0587125093055265,
+        "p50": 5.978950008284301,
+        "p95": 6.602249917341396,
+        "max": 6.709499983116984,
+        "p99": 6.686315967235714
+      },
+      "stages_elapsed_ms": {
+        "frame_copy": {
+          "count": 24,
+          "mean": 0.44403750022562843,
+          "p50": 0.4432499990798533,
+          "p95": 0.5151849996764212,
+          "max": 0.5438000662252307,
+          "p99": 0.5381880502682179
+        },
+        "frame_lane_wait": {
+          "count": 24,
+          "mean": 0.00940416066441685,
+          "p50": 0.009349954780191183,
+          "p95": 0.010869966354221106,
+          "max": 0.012199976481497288,
+          "p99": 0.01190097420476377
+        },
+        "frame_output_copy": {
+          "count": 24,
+          "mean": 0.04973333852831274,
+          "p50": 0.043199979700148106,
+          "p95": 0.07890001870691775,
+          "max": 0.08060003165155649,
+          "p99": 0.08041603025048971
+        },
+        "frame_roundtrip": {
+          "count": 24,
+          "mean": 5.44916666209853,
+          "p50": 5.337000009603798,
+          "p95": 6.047104980098084,
+          "max": 6.109200068749487,
+          "p99": 6.096136049600318
+        },
+        "frame_send": {
+          "count": 24,
+          "mean": 0.0688125001033768,
+          "p50": 0.0673000467941165,
+          "p95": 0.08236494613811374,
+          "max": 0.08300004992634058,
+          "p99": 0.08295402280054986
+        },
+        "frame_startup": {
+          "count": 24,
+          "mean": 0.0,
+          "p50": 0.0,
+          "p95": 0.0,
+          "max": 0.0,
+          "p99": 0.0
+        },
+        "frame_validation": {
+          "count": 24,
+          "mean": 0.009104163230707249,
+          "p50": 0.009049952495843172,
+          "p95": 0.011364970123395322,
+          "max": 0.01179997343569994,
+          "p99": 0.011730972910299897
+        },
+        "other_elapsed": {
+          "count": 24,
+          "mean": 0.028454184454555314,
+          "p50": 0.027449976187199354,
+          "p95": 0.03359502297826111,
+          "max": 0.033800024539232254,
+          "p99": 0.033777024364098907
+        }
+      },
+      "observer_task_elapsed_ms": {
+        "lsd": {
+          "count": 24,
+          "mean": 2.8999875066801906,
+          "p50": 2.8928500250913203,
+          "p95": 3.09316492639482,
+          "max": 3.2708998769521713,
+          "p99": 3.232535879360512
+        },
+        "merge_fit": {
+          "count": 24,
+          "mean": 0.5902500173154598,
+          "p50": 0.5348999984562397,
+          "p95": 0.7904350815806538,
+          "max": 0.835500075481832,
+          "p99": 0.825173077173531
+        },
+        "native_evidence": {
+          "count": 24,
+          "mean": 1.0258417072085042,
+          "p50": 1.0179499513469636,
+          "p95": 1.2002401112113148,
+          "max": 1.230499823577702,
+          "p99": 1.2243128835689276
+        },
+        "planning": {
+          "count": 24,
+          "mean": 0.04467915277928114,
+          "p50": 0.03999995533376932,
+          "p95": 0.05550997448153794,
+          "max": 0.06470002699643373,
+          "p99": 0.06260701105929911
+        },
+        "preparation": {
+          "count": 24,
+          "mean": 0.017158333018111687,
+          "p50": 0.0168998958542943,
+          "p95": 0.019600032828748226,
+          "max": 0.019900035113096237,
+          "p99": 0.019831034587696195
+        },
+        "sampling": {
+          "count": 24,
+          "mean": 1.197158276530293,
+          "p50": 1.1726997327059507,
+          "p95": 1.3896749063860625,
+          "max": 1.4263002667576075,
+          "p99": 1.4182041783351451
+        },
+        "svd": {
+          "count": 24,
+          "mean": 0.34009166605149704,
+          "p50": 0.2931999624706805,
+          "p95": 0.5021449993364513,
+          "max": 0.5519000114873052,
+          "p99": 0.5409980088006705
+        },
+        "tile_processing": {
+          "count": 24,
+          "mean": 5.20717919668338,
+          "p50": 5.12479996541515,
+          "p95": 5.751659913221374,
+          "max": 5.789099843241274,
+          "p99": 5.784062858438119
+        },
+        "total": {
+          "count": 24,
+          "mean": 3.9258083318903423,
+          "p50": 3.9199499879032373,
+          "p95": 4.334180027944967,
+          "max": 4.348499933257699,
+          "p99": 4.347786954604089
+        },
+        "uncertainty": {
+          "count": 24,
+          "mean": 0.0,
+          "p50": 0.0,
+          "p95": 0.0,
+          "max": 0.0,
+          "p99": 0.0
+        }
+      },
+      "independent_process_ms": {
+        "attach_ms": {
+          "count": 24,
+          "mean": 0.0034583305629591146,
+          "p50": 0.0034499680623412132,
+          "p95": 0.004085031105205417,
+          "max": 0.004100031219422817,
+          "p99": 0.004100031219422817
+        },
+        "caller_output_copy_ms": {
+          "count": 24,
+          "mean": 0.04973333852831274,
+          "p50": 0.043199979700148106,
+          "p95": 0.07890001870691775,
+          "max": 0.08060003165155649,
+          "p99": 0.08041603025048971
+        },
+        "copy_ms": {
+          "count": 24,
+          "mean": 0.44403750022562843,
+          "p50": 0.4432499990798533,
+          "p95": 0.5151849996764212,
+          "max": 0.5438000662252307,
+          "p99": 0.5381880502682179
+        },
+        "lane_capacity_wait_ms": {
+          "count": 24,
+          "mean": 0.0,
+          "p50": 0.0,
+          "p95": 0.0,
+          "max": 0.0,
+          "p99": 0.0
+        },
+        "lane_entry_ms": {
+          "count": 24,
+          "mean": 0.00864999795642992,
+          "p50": 0.008499948307871819,
+          "p95": 0.010054960148409009,
+          "max": 0.011299969628453255,
+          "p99": 0.011023967526853085
+        },
+        "lane_lock_wait_ms": {
+          "count": 24,
+          "mean": 0.000754162707986931,
+          "p50": 0.000800006091594696,
+          "p95": 0.000900006853044033,
+          "max": 0.0009998911991715431,
+          "p99": 0.0009769177995622158
+        },
+        "lane_wait_ms": {
+          "count": 24,
+          "mean": 0.00940416066441685,
+          "p50": 0.009349954780191183,
+          "p95": 0.010869966354221106,
+          "max": 0.012199976481497288,
+          "p99": 0.01190097420476377
+        },
+        "pool_total_ms": {
+          "count": 24,
+          "mean": 6.035683303101298,
+          "p50": 5.95589994918555,
+          "p95": 6.577999965520576,
+          "max": 6.688299938105047,
+          "p99": 6.6644489439204335
+        },
+        "queue_delay_ms": {
+          "count": 24,
+          "mean": 0.14286250613319376,
+          "p50": 0.1411999692209065,
+          "p95": 0.16636000364087522,
+          "max": 0.1849000109359622,
+          "p99": 0.18069100566208363
+        },
+        "return_delay_ms": {
+          "count": 24,
+          "mean": 0.23092915459225574,
+          "p50": 0.22104999516159296,
+          "p95": 0.28239995590411127,
+          "max": 0.31500007025897503,
+          "p99": 0.307916043093428
+        },
+        "send_ms": {
+          "count": 24,
+          "mean": 0.0688125001033768,
+          "p50": 0.0673000467941165,
+          "p95": 0.08236494613811374,
+          "max": 0.08300004992634058,
+          "p99": 0.08295402280054986
+        },
+        "startup_this_call_ms": {
+          "count": 24,
+          "mean": 0.0,
+          "p50": 0.0,
+          "p95": 0.0,
+          "max": 0.0,
+          "p99": 0.0
+        },
+        "validation_ms": {
+          "count": 24,
+          "mean": 0.009104163230707249,
+          "p50": 0.009049952495843172,
+          "p95": 0.011364970123395322,
+          "max": 0.01179997343569994,
+          "p99": 0.011730972910299897
+        },
+        "wait_worker_and_return_ms": {
+          "count": 24,
+          "mean": 5.44916666209853,
+          "p50": 5.337000009603798,
+          "p95": 6.047104980098084,
+          "max": 6.109200068749487,
+          "p99": 6.096136049600318
+        },
+        "worker_core_ms": {
+          "count": 24,
+          "mean": 5.109608338292067,
+          "p50": 5.022450000979006,
+          "p95": 5.645604949677363,
+          "max": 5.662000039592385,
+          "p99": 5.659240018576384
+        },
+        "worker_envelope_ms": {
+          "count": 24,
+          "mean": 5.144187501476456,
+          "p50": 5.052699998486787,
+          "p95": 5.70177502813749,
+          "max": 5.72050001937896,
+          "p99": 5.717142020585015
+        },
+        "worker_output_copy_ms": {
+          "count": 24,
+          "mean": 0.031120832621430356,
+          "p50": 0.02759997732937336,
+          "p95": 0.05405506235547364,
+          "max": 0.054699950851500034,
+          "p99": 0.05456197657622397
+        }
+      },
+      "call_wall_below_10ms_frames": 24,
+      "call_wall_at_or_above_10ms_frames": 0,
+      "call_wall_at_or_above_10ms_ratio": 0.0,
+      "slow_frames_10ms": {
+        "threshold_ms": 10.0,
+        "comparison": ">=",
+        "order": "source_input_seq",
+        "frames": 24,
+        "slow_frames": 0,
+        "slow_ratio": 0.0,
+        "run_count": 0,
+        "longest_run_frames": 0,
+        "run_length_distribution": {},
+        "longest_run_start_input_seq": null,
+        "longest_run_end_input_seq": null
+      },
+      "stages_thread_cpu_ms": null,
+      "worker_pipeline": {
+        "frames": 24,
+        "core_total_ms": {
+          "count": 24,
+          "mean": 5.081320826623899,
+          "p50": 4.99385001603514,
+          "p95": 5.6156149541493505,
+          "max": 5.632700049318373,
+          "p99": 5.629802027251571
+        },
+        "stages_elapsed_ms": {
+          "input_validation": {
+            "count": 24,
+            "mean": 0.0629124939829732,
+            "p50": 0.062850012909621,
+            "p95": 0.06472491077147424,
+            "max": 0.07280008867383003,
+            "p99": 0.07096004788763821
+          },
+          "motion": {
+            "count": 24,
+            "mean": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "max": 0.0,
+            "p99": 0.0
+          },
+          "observation_after_resource_wait_elapsed": {
+            "count": 24,
+            "mean": 4.003079176375953,
+            "p50": 3.9910999475978315,
+            "p95": 4.419409978436306,
+            "max": 4.433199996128678,
+            "p99": 4.432532991049811
+          },
+          "observation_resource_wait": {
+            "count": 24,
+            "mean": 0.0006458285497501493,
+            "p50": 0.0005500041879713535,
+            "p95": 0.0010849093087017534,
+            "max": 0.001100008375942707,
+            "p99": 0.0010999816004186869
+          },
+          "other_elapsed": {
+            "count": 24,
+            "mean": 0.15600412734784186,
+            "p50": 0.1488501438871026,
+            "p95": 0.17636986449360847,
+            "max": 0.21149974782019854,
+            "p99": 0.2034267666749656
+          },
+          "position_correction": {
+            "count": 24,
+            "mean": 0.07345417301015307,
+            "p50": 0.07284997263923287,
+            "p95": 0.08256002911366522,
+            "max": 0.08599995635449886,
+            "p99": 0.08526397752575576
+          },
+          "projection": {
+            "count": 24,
+            "mean": 0.5647833459079266,
+            "p50": 0.5123000009916723,
+            "p95": 0.7371999963652341,
+            "max": 0.8072000928223133,
+            "p99": 0.7936530699953437
+          },
+          "protection_raster": {
+            "count": 24,
+            "mean": 0.2164625038858503,
+            "p50": 0.2099000266753137,
+            "p95": 0.25360496947541833,
+            "max": 0.26700005400925875,
+            "p99": 0.2639640308916569
+          },
+          "shared_preparation": {
+            "count": 24,
+            "mean": 0.0039791775634512305,
+            "p50": 0.003950030077248812,
+            "p95": 0.005094939842820166,
+            "max": 0.005499925464391708,
+            "p99": 0.005430924938991666
+          }
+        },
+        "stages_thread_cpu_ms": null
+      }
+    },
+    "burst": {
+      "call_wall_ms": {
+        "count": 24,
+        "mean": 7.010808326109934,
+        "p50": 6.801950046792626,
+        "p95": 7.875599921680987,
+        "max": 8.015200030058622,
+        "p99": 7.98730100505054
+      },
+      "caller_thread_cpu_ms": {
+        "count": 24,
+        "mean": 3.2552083333333335,
+        "p50": 0.0,
+        "p95": 15.625,
+        "max": 15.625,
+        "p99": 15.625
+      },
+      "core_total_ms": {
+        "count": 24,
+        "mean": 6.995170833154892,
+        "p50": 6.786599988117814,
+        "p95": 7.864685071399435,
+        "max": 7.999399909749627,
+        "p99": 7.972627946874127
+      },
+      "stages_elapsed_ms": {
+        "frame_copy": {
+          "count": 24,
+          "mean": 0.9519375065186372,
+          "p50": 0.9584000217728317,
+          "p95": 1.1964699311647564,
+          "max": 1.242100028321147,
+          "p99": 1.2316810025367886
+        },
+        "frame_lane_wait": {
+          "count": 24,
+          "mean": 0.09744582833567013,
+          "p50": 0.0938499579206109,
+          "p95": 0.1312699692789465,
+          "max": 0.1938999630510807,
+          "p99": 0.17991596367210147
+        },
+        "frame_output_copy": {
+          "count": 24,
+          "mean": 0.05973751346270243,
+          "p50": 0.049799971748143435,
+          "p95": 0.15081003657542158,
+          "max": 0.1816001022234559,
+          "p99": 0.17647108994424343
+        },
+        "frame_roundtrip": {
+          "count": 24,
+          "mean": 5.77988750107276,
+          "p50": 5.65755000570789,
+          "p95": 6.466224993346259,
+          "max": 6.829999969340861,
+          "p99": 6.746555976569653
+        },
+        "frame_send": {
+          "count": 24,
+          "mean": 0.0792541589665537,
+          "p50": 0.07239996921271086,
+          "p95": 0.14388496638275677,
+          "max": 0.19050005357712507,
+          "p99": 0.18061003182083366
+        },
+        "frame_startup": {
+          "count": 24,
+          "mean": 0.0,
+          "p50": 0.0,
+          "p95": 0.0,
+          "max": 0.0,
+          "p99": 0.0
+        },
+        "frame_validation": {
+          "count": 24,
+          "mean": 0.005637504121599098,
+          "p50": 0.005999987479299307,
+          "p95": 0.008794968016445635,
+          "max": 0.009899958968162537,
+          "p99": 0.009669957216829062
+        },
+        "other_elapsed": {
+          "count": 24,
+          "mean": 0.021270820676969986,
+          "p50": 0.02169999061152339,
+          "p95": 0.02588496427051723,
+          "max": 0.02680008765310049,
+          "p99": 0.026593059301376343
+        }
+      },
+      "observer_task_elapsed_ms": {
+        "lsd": {
+          "count": 24,
+          "mean": 3.033804202762743,
+          "p50": 3.0339000513777137,
+          "p95": 3.3989949268288906,
+          "max": 3.553400165401399,
+          "p99": 3.5221891151741147
+        },
+        "merge_fit": {
+          "count": 24,
+          "mean": 0.5887166577546546,
+          "p50": 0.5705499788746238,
+          "p95": 0.7321050041355193,
+          "max": 0.8217999711632729,
+          "p99": 0.801352976122871
+        },
+        "native_evidence": {
+          "count": 24,
+          "mean": 1.0793874777543049,
+          "p50": 1.0682001011446118,
+          "p95": 1.3141250645276157,
+          "max": 1.3368999352678657,
+          "p99": 1.3339559664018452
+        },
+        "planning": {
+          "count": 24,
+          "mean": 0.046812507207505405,
+          "p50": 0.038650003261864185,
+          "p95": 0.06679504294879732,
+          "max": 0.13360008597373962,
+          "p99": 0.11874207993969318
+        },
+        "preparation": {
+          "count": 24,
+          "mean": 0.017312500858679414,
+          "p50": 0.016849953681230545,
+          "p95": 0.01948503195308149,
+          "max": 0.021799933165311813,
+          "p99": 0.02127095591276884
+        },
+        "sampling": {
+          "count": 24,
+          "mean": 1.3260624594598387,
+          "p50": 1.305700105149299,
+          "p95": 1.6568298626225442,
+          "max": 2.22130015026778,
+          "p99": 2.09222407778725
+        },
+        "svd": {
+          "count": 24,
+          "mean": 0.33199999112791073,
+          "p50": 0.30260003404691815,
+          "p95": 0.4569999873638153,
+          "max": 0.5248000379651785,
+          "p99": 0.509206026326865
+        },
+        "tile_processing": {
+          "count": 24,
+          "mean": 5.525962498116617,
+          "p50": 5.597900017164648,
+          "p95": 6.130104931071401,
+          "max": 6.802299991250038,
+          "p99": 6.6490509756840765
+        },
+        "total": {
+          "count": 24,
+          "mean": 4.255029159442832,
+          "p50": 4.232949984725565,
+          "p95": 5.105879984330385,
+          "max": 5.48179994802922,
+          "p99": 5.408958955667913
+        },
+        "uncertainty": {
+          "count": 24,
+          "mean": 0.0,
+          "p50": 0.0,
+          "p95": 0.0,
+          "max": 0.0,
+          "p99": 0.0
+        }
+      },
+      "independent_process_ms": {
+        "attach_ms": {
+          "count": 24,
+          "mean": 0.003975001163780689,
+          "p50": 0.0037499703466892242,
+          "p95": 0.005384942051023245,
+          "max": 0.0065999338403344154,
+          "p99": 0.006323931738734244
+        },
+        "caller_output_copy_ms": {
+          "count": 24,
+          "mean": 0.05973751346270243,
+          "p50": 0.049799971748143435,
+          "p95": 0.15081003657542158,
+          "max": 0.1816001022234559,
+          "p99": 0.17647108994424343
+        },
+        "copy_ms": {
+          "count": 24,
+          "mean": 0.9519375065186372,
+          "p50": 0.9584000217728317,
+          "p95": 1.1964699311647564,
+          "max": 1.242100028321147,
+          "p99": 1.2316810025367886
+        },
+        "lane_capacity_wait_ms": {
+          "count": 24,
+          "mean": 0.0,
+          "p50": 0.0,
+          "p95": 0.0,
+          "max": 0.0,
+          "p99": 0.0
+        },
+        "lane_entry_ms": {
+          "count": 24,
+          "mean": 0.02615000509346525,
+          "p50": 0.007399998139590025,
+          "p95": 0.09355003130622207,
+          "max": 0.09759992826730013,
+          "p99": 0.09684094926342368
+        },
+        "lane_lock_wait_ms": {
+          "count": 24,
+          "mean": 0.07129582324220489,
+          "p50": 0.08159998105838895,
+          "p95": 0.11467994190752506,
+          "max": 0.1849000109359622,
+          "p99": 0.16877699526958165
+        },
+        "lane_wait_ms": {
+          "count": 24,
+          "mean": 0.09744582833567013,
+          "p50": 0.0938499579206109,
+          "p95": 0.1312699692789465,
+          "max": 0.1938999630510807,
+          "p99": 0.17991596367210147
+        },
+        "pool_total_ms": {
+          "count": 24,
+          "mean": 6.980141663613419,
+          "p50": 6.771650048904121,
+          "p95": 7.853074982995167,
+          "max": 7.9836000222712755,
+          "p99": 7.9578400135505944
+        },
+        "queue_delay_ms": {
+          "count": 24,
+          "mean": 0.131070827289174,
+          "p50": 0.11950003681704402,
+          "p95": 0.18670002464205027,
+          "max": 0.1879000337794423,
+          "p99": 0.18776203272864223
+        },
+        "return_delay_ms": {
+          "count": 24,
+          "mean": 0.23299581274235,
+          "p50": 0.21789997117593884,
+          "p95": 0.3295999660622328,
+          "max": 0.3795999800786376,
+          "p99": 0.36865197704173625
+        },
+        "send_ms": {
+          "count": 24,
+          "mean": 0.0792541589665537,
+          "p50": 0.07239996921271086,
+          "p95": 0.14388496638275677,
+          "max": 0.19050005357712507,
+          "p99": 0.18061003182083366
+        },
+        "startup_this_call_ms": {
+          "count": 24,
+          "mean": 0.0,
+          "p50": 0.0,
+          "p95": 0.0,
+          "max": 0.0,
+          "p99": 0.0
+        },
+        "validation_ms": {
+          "count": 24,
+          "mean": 0.005637504121599098,
+          "p50": 0.005999987479299307,
+          "p95": 0.008794968016445635,
+          "max": 0.009899958968162537,
+          "p99": 0.009669957216829062
+        },
+        "wait_worker_and_return_ms": {
+          "count": 24,
+          "mean": 5.77988750107276,
+          "p50": 5.65755000570789,
+          "p95": 6.466224993346259,
+          "max": 6.829999969340861,
+          "p99": 6.746555976569653
+        },
+        "worker_core_ms": {
+          "count": 24,
+          "mean": 5.460170830095497,
+          "p50": 5.322450015228242,
+          "p95": 6.256710080197081,
+          "max": 6.529700011014938,
+          "p99": 6.4688650297466666
+        },
+        "worker_envelope_ms": {
+          "count": 24,
+          "mean": 5.495075020007789,
+          "p50": 5.353800021111965,
+          "p95": 6.308099959278479,
+          "max": 6.558599998243153,
+          "p99": 6.50388298323378
+        },
+        "worker_output_copy_ms": {
+          "count": 24,
+          "mean": 0.030929188748511176,
+          "p50": 0.026850029826164246,
+          "p95": 0.05063993739895522,
+          "max": 0.05219993181526661,
+          "p99": 0.05192392971366644
+        }
+      },
+      "call_wall_below_10ms_frames": 24,
+      "call_wall_at_or_above_10ms_frames": 0,
+      "call_wall_at_or_above_10ms_ratio": 0.0,
+      "slow_frames_10ms": {
+        "threshold_ms": 10.0,
+        "comparison": ">=",
+        "order": "source_input_seq",
+        "frames": 24,
+        "slow_frames": 0,
+        "slow_ratio": 0.0,
+        "run_count": 0,
+        "longest_run_frames": 0,
+        "run_length_distribution": {},
+        "longest_run_start_input_seq": null,
+        "longest_run_end_input_seq": null
+      },
+      "stages_thread_cpu_ms": null,
+      "worker_pipeline": {
+        "frames": 24,
+        "core_total_ms": {
+          "count": 24,
+          "mean": 5.427983327535912,
+          "p50": 5.289100052323192,
+          "p95": 6.221095024375245,
+          "max": 6.50290003977716,
+          "p99": 6.439696040470153
+        },
+        "stages_elapsed_ms": {
+          "input_validation": {
+            "count": 24,
+            "mean": 0.07019582941817741,
+            "p50": 0.06530003156512976,
+            "p95": 0.08783997036516666,
+            "max": 0.11939997784793377,
+            "p99": 0.11222397675737737
+          },
+          "motion": {
+            "count": 24,
+            "mean": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "max": 0.0,
+            "p99": 0.0
+          },
+          "observation_after_resource_wait_elapsed": {
+            "count": 24,
+            "mean": 4.334091674536467,
+            "p50": 4.312500066589564,
+            "p95": 5.181229976005851,
+            "max": 5.554200033657253,
+            "p99": 5.481520015746355
+          },
+          "observation_resource_wait": {
+            "count": 24,
+            "mean": 0.0006416667019948363,
+            "p50": 0.000600004568696022,
+            "p95": 0.0008850067388266323,
+            "max": 0.0009998911991715431,
+            "p99": 0.0009769177995622158
+          },
+          "other_elapsed": {
+            "count": 24,
+            "mean": 0.16454996269506714,
+            "p50": 0.15084980987012386,
+            "p95": 0.2168750565033405,
+            "max": 0.336300116032362,
+            "p99": 0.3104711067862808
+          },
+          "position_correction": {
+            "count": 24,
+            "mean": 0.07383335226525863,
+            "p50": 0.0724999699741602,
+            "p95": 0.0828050309792161,
+            "max": 0.08740008343011141,
+            "p99": 0.08638807572424412
+          },
+          "projection": {
+            "count": 24,
+            "mean": 0.5574541573878378,
+            "p50": 0.5128499469719827,
+            "p95": 0.7261999766342342,
+            "max": 0.7504000095650554,
+            "p99": 0.7455239992123097
+          },
+          "protection_raster": {
+            "count": 24,
+            "mean": 0.22312917766006043,
+            "p50": 0.2102500293403864,
+            "p95": 0.2913750417064875,
+            "max": 0.37569995038211346,
+            "p99": 0.35759897320531303
+          },
+          "shared_preparation": {
+            "count": 24,
+            "mean": 0.0040875068710496025,
+            "p50": 0.0039000296965241432,
+            "p95": 0.005240022437646984,
+            "max": 0.005500041879713535,
+            "p99": 0.00545404152944684
+          }
+        },
+        "stages_thread_cpu_ms": null
+      }
+    }
+  },
+  "bursts": [
+    {
+      "first_input_seq": 0,
+      "frames": 4,
+      "caller_start_order": [
+        0,
+        2,
+        3,
+        1
+      ],
+      "call_span_ms": 7.987499935552478
+    },
+    {
+      "first_input_seq": 4,
+      "frames": 4,
+      "caller_start_order": [
+        5,
+        7,
+        4,
+        6
+      ],
+      "call_span_ms": 7.695899927057326
+    },
+    {
+      "first_input_seq": 8,
+      "frames": 4,
+      "caller_start_order": [
+        8,
+        10,
+        9,
+        11
+      ],
+      "call_span_ms": 7.420500041916966
+    },
+    {
+      "first_input_seq": 12,
+      "frames": 4,
+      "caller_start_order": [
+        15,
+        14,
+        12,
+        13
+      ],
+      "call_span_ms": 8.061000029556453
+    },
+    {
+      "first_input_seq": 16,
+      "frames": 4,
+      "caller_start_order": [
+        18,
+        19,
+        16,
+        17
+      ],
+      "call_span_ms": 7.61400000192225
+    },
+    {
+      "first_input_seq": 20,
+      "frames": 4,
+      "caller_start_order": [
+        20,
+        22,
+        23,
+        21
+      ],
+      "call_span_ms": 7.857399992644787
+    }
+  ],
+  "ingress_snapshot": {
+    "expected_input_seq": null,
+    "processing_mode": "independent",
+    "next_missing_input_seq": null,
+    "last_successful_input_seq": null,
+    "last_shot_seq": null,
+    "registered_sequences": [],
+    "admitted_sequences": [],
+    "active_input_seq": null,
+    "independent_active_count": 0,
+    "admitted_count": 0,
+    "waiting_count": 0,
+    "stopped": false,
+    "closing": false,
+    "closed": false,
+    "stop_reason": null,
+    "last_failure": null,
+    "counters": {
+      "received": 24,
+      "admitted": 24,
+      "started": 24,
+      "processed": 24,
+      "failed": 0,
+      "rejected": 0,
+      "max_admitted": 4,
+      "max_registered": 0,
+      "max_independent_active": 4
+    },
+    "first_input_seq": null,
+    "max_reorder": 3,
+    "max_in_flight": 5
+  },
+  "retained_full_frame_records": 0,
+  "max_cached_input_packets": 4,
+  "frames_file": "frames.jsonl",
+  "frames_sha256": "2856f716a6a02b2af0f2b7b82594aa66d86e8edfd2c5104826e521bdf6bd685e"
+}

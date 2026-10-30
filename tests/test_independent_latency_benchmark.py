@@ -13,7 +13,8 @@ import numpy as np
 
 from scripts.benchmark_independent_latency import (ReferenceRecords, SummaryAccumulator, core_options,
     elapsed_breakdown, independent_arguments, input_batches, resolve_factory,
-    measured_record, review_selected, run_dataset, start_core_observers, summarize)
+    measured_record, review_selected, run_dataset, slow_frame_statistics, start_core_observers,
+    statistics as latency_statistics, summarize)
 from scripts.benchmark_realtime import ARRAYS, GEOMETRIES, IDS, canonical, statistics
 from scripts.benchmark_synchronous_ordering import Packet
 
@@ -111,6 +112,15 @@ def legacy_summary(rows):
     return output
 
 
+def without_tail_metrics(value):
+    """Compare the unchanged legacy fields while new tail fields are tested directly."""
+    added = {"p99", "call_wall_at_or_above_10ms_frames",
+             "call_wall_at_or_above_10ms_ratio", "slow_frames_10ms"}
+    if isinstance(value, dict):
+        return {key: without_tail_metrics(item) for key, item in value.items() if key not in added}
+    return value
+
+
 class IndependentLatencyBenchmarkTests(unittest.TestCase):
     def test_bounded_bursts_include_every_packet_and_keep_motion_as_input(self):
         self.assertEqual([list(batch) for batch in input_batches(range(10))],
@@ -193,7 +203,9 @@ class IndependentLatencyBenchmarkTests(unittest.TestCase):
             return core
 
         args = SimpleNamespace(observer_workers=3, observer_execution="process",
-            backend="python", core_options={"future_backend": "fixture"},
+            backend="python", core_options={"future_backend": "fixture",
+                "observer_granularity": "tile_group", "tile_group_size": 4,
+                "diagnostics_level": "minimal"},
             callers=4, wait_timeout_s=3.)
         with TemporaryDirectory() as folder:
             output = Path(folder)/"fixture"
@@ -203,13 +215,16 @@ class IndependentLatencyBenchmarkTests(unittest.TestCase):
         self.assertEqual(report["summary"]["frames"], 5)
         self.assertEqual(report["summary"]["serial_burst_bitwise_exact_frames"], 5)
         self.assertEqual(report["summary"]["historical_compared_frames"], 0)
-        self.assertEqual(report["summary"], legacy_summary(rows))
+        self.assertEqual(without_tail_metrics(report["summary"]), legacy_summary(rows))
         self.assertEqual(report["retained_full_frame_records"], 0)
         self.assertEqual([value["frames"] for value in report["bursts"]], [4, 1])
         self.assertEqual([row["input_seq"] for row in rows], list(range(5)))
         for core in cores:
             self.assertTrue(core.closed)
             self.assertEqual(core.options["future_backend"], "fixture")
+            self.assertEqual(core.options["observer_granularity"], "tile_group")
+            self.assertEqual(core.options["tile_group_size"], 4)
+            self.assertEqual(core.options["diagnostics_level"], "minimal")
             self.assertEqual(core.options["width_profile"], {"frozen": True})
             self.assertEqual(len(core.calls), 5)
             self.assertEqual({call[0] for call in core.calls}, {f"tiny-{i}" for i in range(5)})
@@ -248,9 +263,9 @@ class IndependentLatencyBenchmarkTests(unittest.TestCase):
         accumulator = SummaryAccumulator()
         for row in rows:
             accumulator.add(row)
-        self.assertEqual(accumulator.finish(), legacy_summary(rows))
-        self.assertEqual(summarize(iter(rows)), legacy_summary(rows))
-        self.assertEqual(summarize([]), legacy_summary([]))
+        self.assertEqual(without_tail_metrics(accumulator.finish()), legacy_summary(rows))
+        self.assertEqual(without_tail_metrics(summarize(iter(rows))), legacy_summary(rows))
+        self.assertEqual(without_tail_metrics(summarize([])), legacy_summary([]))
         payload = np.zeros((3, 3), np.float32)
         weak = weakref.ref(payload)
         scratch = deepcopy(first)
@@ -287,7 +302,30 @@ class IndependentLatencyBenchmarkTests(unittest.TestCase):
         self.assertEqual([counts for _, counts in reviews], [[4, 4]]*4+[[5, 5]])
         self.assertEqual([row["review_image"] for row in rows],
                          [f"review/{i:06d}.jpg" for i in range(5)])
-        self.assertEqual(report["summary"], legacy_summary(rows))
+        self.assertEqual(without_tail_metrics(report["summary"]), legacy_summary(rows))
+
+    def test_tail_percentile_is_local_and_slow_runs_use_source_order(self):
+        self.assertNotIn("p99", statistics([1., 10., 20.]))
+        current = latency_statistics([1., 10., 20.])
+        self.assertEqual(current["p99"], float(np.percentile([1., 10., 20.], 99)))
+        self.assertIsNone(latency_statistics([])["p99"])
+        # Completion order would form a different longest run; source sequence
+        # is the only ordering accepted for the published consecutive metric.
+        sequence = [6, 0, 3, 1, 5, 4, 2]
+        by_source = [12., 11., 9., 10., 8., 11., 12.]
+        result = slow_frame_statistics(sequence, [by_source[i] for i in sequence])
+        self.assertEqual(result["slow_frames"], 5)
+        self.assertEqual(result["slow_ratio"], 5/7)
+        self.assertEqual(result["longest_run_frames"], 2)
+        self.assertEqual(result["run_length_distribution"], {"1": 1, "2": 2})
+        self.assertEqual(result["longest_run_start_input_seq"], 0)
+        self.assertEqual(result["longest_run_end_input_seq"], 1)
+        for invalid in ([0, 0], [0, 2]):
+            with self.assertRaises(ValueError):
+                slow_frame_statistics(invalid, [8., 11.])
+        empty = slow_frame_statistics([], [])
+        self.assertEqual(empty["longest_run_frames"], 0)
+        self.assertIsNone(empty["slow_ratio"])
 
     def test_frame_transport_and_worker_pipeline_are_nested_without_double_counting(self):
         core = FixtureCore()

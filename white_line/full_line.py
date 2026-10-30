@@ -86,6 +86,30 @@ def _rigid_correction(prior, stable, reference):
     return matrix
 
 
+def _scalar_diagnostics(values):
+    """Own a small scalar summary, excluding image/point/detail collections."""
+    return {key: value.item() if isinstance(value, np.generic) else value
+        for key, value in values.items()
+        if value is None or isinstance(value, (str, bool, int, float, np.generic))}
+
+
+def _minimal_observation_diagnostics(values):
+    result = _scalar_diagnostics(values)
+    for key in ('timings_ms', 'uncertainty'):
+        if key in values:
+            result[key] = values[key]
+    return result
+
+
+def _minimal_process_diagnostics(values):
+    if values is None:
+        return None
+    result = _scalar_diagnostics(values)
+    if 'workers' in values:
+        result['workers'] = [_scalar_diagnostics(worker) for worker in values['workers']]
+    return result
+
+
 class FullLineSegmenter:
     """Ordered tracking or independent single-frame observations, with fixed widths.
 
@@ -103,7 +127,8 @@ class FullLineSegmenter:
                  observation_hold_ms=250., observer_mode='lsd', tracking_mode='ema',
                  adaptive_process_std_px=.02, warmup_lsd_options=None, observer_workers=1,
                  observer_execution='thread', processing_mode='ordered', independent_workers=0,
-                 raster_backend='python'):
+                 raster_backend='python', observer_granularity='parent', tile_group_size=4,
+                 diagnostics_level='full'):
         values = (geometry_tau_ms, max_gap_ms, max_offset_px, min_calibration_quality,
                   margin_px, feather_px, end_margin_px, bootstrap_width, observation_hold_ms)
         if not all(math.isfinite(v) and v >= 0 for v in values) or min(
@@ -133,6 +158,18 @@ class FullLineSegmenter:
             raise ValueError('independent_workers must be an integer in [0,4]')
         if raster_backend not in ('python', 'auto', 'native'):
             raise ValueError('raster_backend must be python, auto or native')
+        if observer_granularity not in ('parent', 'tile_group', 'auto'):
+            raise ValueError('observer_granularity must be parent, tile_group or auto')
+        if observer_granularity in ('tile_group', 'auto') and (
+                observer_mode != 'lsd' or observer_execution != 'process'):
+            raise ValueError('tile_group and auto observation require lsd mode and process execution')
+        if (isinstance(tile_group_size, (bool, np.bool_)) or
+                not isinstance(tile_group_size, (int, np.integer)) or tile_group_size < 1):
+            raise ValueError('tile_group_size must be a positive integer')
+        if diagnostics_level not in ('full', 'minimal'):
+            raise ValueError('diagnostics_level must be full or minimal')
+        self.observer_granularity = observer_granularity
+        self.tile_group_size, self.diagnostics_level = int(tile_group_size), diagnostics_level
         self.processing_mode = processing_mode
         self.independent_workers, self.raster_backend = int(independent_workers), raster_backend
         self._independent_pool = None
@@ -146,7 +183,9 @@ class FullLineSegmenter:
             observation_hold_ms=observation_hold_ms, observer_mode=observer_mode, tracking_mode=tracking_mode,
             adaptive_process_std_px=adaptive_process_std_px, warmup_lsd_options=copy.deepcopy(warmup_lsd_options),
             observer_workers=observer_workers, observer_execution=observer_execution,
-            processing_mode='independent', independent_workers=0, raster_backend=raster_backend)
+            processing_mode='independent', independent_workers=0, raster_backend=raster_backend,
+            observer_granularity=observer_granularity, tile_group_size=int(tile_group_size),
+            diagnostics_level=diagnostics_level)
         self.observer_workers = int(observer_workers)
         self.observer_execution = observer_execution
         self._observer_executor = None
@@ -586,7 +625,10 @@ class FullLineSegmenter:
             # Live geometry always uses frozen projected widths. Width evidence
             # remains enabled by default on the public/warmup observer path.
             options.setdefault('collect_width_samples', False)
-        if self.observer_workers > 1 and len(jobs) > 1:
+            options['diagnostics_level'] = self.diagnostics_level
+        grouped = (self.observer_granularity == 'tile_group' or
+            (self.observer_granularity == 'auto' and len(jobs) == 1))
+        if self.observer_workers > 1 and (len(jobs) > 1 or (grouped and jobs)):
             waiting = perf_counter()
             with self._observer_resource_lock:
                 resource_wait_ms = (perf_counter() - waiting)*1000.
@@ -597,14 +639,20 @@ class FullLineSegmenter:
                             backend=options.get('backend', 'auto'), compact_results=True)
                     from .parallel_observation import current_borrowed_inputs
                     borrowed = current_borrowed_inputs(frame, occlusion)
-                    if borrowed is None:
+                    if grouped:
+                        observations = self._process_pool.observe_tile_groups(frame, priors, occlusion,
+                            options, group_size=self.tile_group_size, descriptors=borrowed)
+                    elif borrowed is None:
                         observations = self._process_pool.observe(frame, priors, occlusion, options)
                     else:
                         observations = self._process_pool.observe_borrowed(frame, priors, occlusion,
                             options, descriptors=borrowed)
                     # The next concurrent call may replace the pool diagnostics.
                     # Own this small metadata before releasing the resource lock.
-                    process_info = copy.deepcopy(self._process_pool.diagnostics)
+                    process_info = (copy.deepcopy(self._process_pool.diagnostics)
+                        if self.diagnostics_level == 'full' else
+                        _minimal_process_diagnostics(self._process_pool.diagnostics))
+                    process_info['effective_granularity'] = 'tile_group' if grouped else 'parent'
                 else:
                     if self._observer_executor is None:
                         self._observer_executor = ThreadPoolExecutor(max_workers=self.observer_workers,
@@ -685,12 +733,18 @@ class FullLineSegmenter:
                         covariances[parent.region_id] = np.asarray(detail['anchor_covariance_px2'], float).copy()
                         covariance_normals[parent.region_id] = np.asarray(detail['covariance_normal'], float).copy()
                 tracking_ms += (perf_counter() - mark) * 1000.
-            parent_diagnostics[parent.region_id] = {**detail,
-                'observation': None if observation is None else observation.diagnostics,
+            summary_detail = detail if self.diagnostics_level == 'full' else _scalar_diagnostics(detail)
+            observation_detail = (None if observation is None else observation.diagnostics
+                if self.diagnostics_level == 'full' else
+                _minimal_observation_diagnostics(observation.diagnostics))
+            parent_diagnostics[parent.region_id] = {**summary_detail,
+                'observation': observation_detail,
                 'confidence': 0. if observation is None else float(observation.confidence),
                 'support': 0. if observation is None else float(observation.support),
-                'observation_scope': 'child_only' if self.child_only else 'full_parent',
-                'observed_geometry': None if observation is None or observation.geometry is None else observation.geometry.to_dict()}
+                'observation_scope': 'child_only' if self.child_only else 'full_parent'}
+            if self.diagnostics_level == 'full':
+                parent_diagnostics[parent.region_id]['observed_geometry'] = (
+                    None if observation is None or observation.geometry is None else observation.geometry.to_dict())
             base = dict(region_id=child.region_id, bbox=child.bbox, status=child.status,
                 projected_endpoints=None if child.endpoints is None else child.endpoints.copy(),
                 geometry=None, geometry_band=None, visible_mask=None, visible_confidence=None,
@@ -741,7 +795,8 @@ class FullLineSegmenter:
             raster_ms += (perf_counter() - mark) * 1000.
             status = 'protected' if quality >= self.min_calibration_quality else 'calibration_untrusted'
             base.update(status=status, geometry=geometry,
-                diagnostics={'protection': {**detail, 'status': status, 'parent_id': parent.region_id,
+                diagnostics={'protection': {**(detail if self.diagnostics_level == 'full'
+                    else _scalar_diagnostics(detail)), 'status': status, 'parent_id': parent.region_id,
                     'projected_widths_px': child.widths.tolist(),
                     'output_widths_px': [geometry.width0, geometry.width1],
                     'width_source': 'diagnostic_pixel_prior' if profile is None else 'frozen_world_width_projection',
@@ -763,21 +818,28 @@ class FullLineSegmenter:
             self._previous_H = None if H is None else H.copy()
             self._template = None if template is None else template.copy()
             self._motion_model._previous_small, self._motion_model._previous_allowed = small, allowed
+        frame_diagnostics = dict(reset_reason=reset, parents=parent_diagnostics, protection_motion=motion_info,
+            match_id=self.match_id, processing_mode=processing_mode,
+            history_used=any(parent['history_used'] for parent in parent_diagnostics.values()),
+            width_feedback_from_live_pixels=False, child_only=self.child_only,
+            observer_mode=self.observer_mode, tracking_mode=self.tracking_mode,
+            observer_workers=self.observer_workers, observer_execution=self.observer_execution,
+            independent_workers=self.independent_workers, raster_backend=self.raster_backend,
+            observer_granularity=self.observer_granularity, tile_group_size=self.tile_group_size,
+            diagnostics_level=self.diagnostics_level, process_observers=process_info,
+            observation_stage_is_wall_time=True, alpha_semantics='one_preserves_current_original_pixels')
+        if self.diagnostics_level == 'full':
+            frame_diagnostics['width_profile'] = profile
+        else:
+            frame_diagnostics['protection_motion'] = _scalar_diagnostics(motion_info)
+            frame_diagnostics['protection_motion']['estimate'] = _scalar_diagnostics(motion_info.get('estimate', {}))
+            frame_diagnostics['width_profile_summary'] = (None if profile is None else
+                dict(match_id=profile['match_id'], coordinate_units=profile['coordinate_units'],
+                     frozen=True, widths_world=dict(profile['widths_world'])))
         return ProtectedFrameResult(int(frame_id), float(timestamp), scene, tuple(frame.shape), regions,
             dict(total=(perf_counter()-started)*1000., block_observation=observation_ms,
                  input_validation=validation_ms, projection=projection_ms,
                  position_tracking=tracking_ms, protection_raster=raster_ms,
                  protection_motion=motion_info['elapsed_ms'], shared_preparation=prepared.preparation_ms,
                  observer_resource_wait=resource_wait_ms),
-            dict(reset_reason=reset, parents=parent_diagnostics, protection_motion=motion_info,
-                 match_id=self.match_id, width_profile=profile,
-                 processing_mode=processing_mode,
-                 history_used=any(parent['history_used'] for parent in parent_diagnostics.values()),
-                 width_feedback_from_live_pixels=False, child_only=self.child_only,
-                 observer_mode=self.observer_mode, tracking_mode=self.tracking_mode,
-                 observer_workers=self.observer_workers,
-                 observer_execution=self.observer_execution,
-                 independent_workers=self.independent_workers, raster_backend=self.raster_backend,
-                 process_observers=process_info,
-                 observation_stage_is_wall_time=True,
-                 alpha_semantics='one_preserves_current_original_pixels'))
+            frame_diagnostics)

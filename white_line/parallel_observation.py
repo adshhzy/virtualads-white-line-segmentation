@@ -15,6 +15,7 @@ from copy import deepcopy
 from dataclasses import dataclass
 import multiprocessing as mp
 from multiprocessing import shared_memory
+from multiprocessing.reduction import ForkingPickler
 import math
 import os
 from threading import Lock
@@ -31,6 +32,7 @@ _WORKER_INFO = None
 _SHARED_CACHE = {}
 _MAPPING_OPENS = 0
 _BORROWED_INPUTS = ContextVar('white_line_borrowed_inputs', default=None)
+_COALESCE_SHORT_PARENT = False
 
 
 @contextmanager
@@ -284,6 +286,145 @@ def _observe_shared(frame_descriptor, mask_descriptor, prior_values, options,
         prepared = frame = mask = None
 
 
+def _complete_parent_plans(jobs):
+    plans, selected = {}, {}
+    for index, plan, tile_ids in jobs:
+        plans[index] = plan
+        selected.setdefault(index, []).extend(tile_ids)
+    return {index: plan for index, plan in plans.items()
+            if len(selected[index]) == len(plan.along_values)
+            and set(selected[index]) == set(range(len(plan.along_values)))}
+
+
+def _assign_tile_tasks(tasks, workers, *, initial_bundles=None, initial_loads=None):
+    bundles = ([[] for _ in range(workers)] if initial_bundles is None
+               else [list(jobs) for jobs in initial_bundles])
+    loads = [0]*workers if initial_loads is None else list(initial_loads)
+    for pixels, index, plan, tile_ids in sorted(tasks, key=lambda task: (-task[0], task[1], task[3][0])):
+        slot = min(range(workers), key=lambda item: (loads[item], item))
+        bundles[slot].append((index, plan, tile_ids))
+        loads[slot] += pixels
+    return bundles, loads
+
+
+def _schedule_tile_groups(tasks, plans, workers):
+    """Keep ordinary balancing unless bounded short-parent affinity fits its budget."""
+    baseline, loads = _assign_tile_tasks(tasks, workers)
+    baseline_max = max(loads, default=0)
+    info = dict(coalesced_parent_index=None, coalesce_split_groups=False,
+        baseline_pixel_makespan=baseline_max, reserved_pixel_makespan=baseline_max,
+        local_fit_budget_pixels=0, coalesce_allowed_increase_pixels=0)
+    active = sorted({index for _, index, _, _ in tasks})
+    if not _COALESCE_SHORT_PARENT or workers < 2 or len(active) != 2:
+        return baseline, info
+    totals = {index: sum(pixels for pixels, parent, _, _ in tasks if parent == index) for index in active}
+    short = min(active, key=lambda index: (totals[index], index))
+    if any(short in _complete_parent_plans(jobs) for jobs in baseline):
+        return baseline, info
+    short_plan = plans[short]
+    budget = max(int(short_plan.normal_components.shape[0])*values.size for values in short_plan.along_values)
+    allowance = max(1, min(budget//4, baseline_max//40))
+    info.update(local_fit_budget_pixels=budget, coalesce_allowed_increase_pixels=allowance)
+    remaining = []
+    for index in active:
+        if index != short:
+            plan = plans[index]
+            # group_size remains an upper bound; finer long-line tasks can
+            # recover balance while reserving a whole tile's pixel budget for fit.
+            for tile_id, values in enumerate(plan.along_values):
+                remaining.append((int(plan.normal_components.shape[0])*values.size,
+                                  index, plan, (tile_id,)))
+    best = None
+    for owner in range(workers):
+        initial = [[] for _ in range(workers)]
+        initial[owner] = [(index, plan, tile_ids) for _, index, plan, tile_ids in tasks if index == short]
+        reserved = [0]*workers
+        reserved[owner] = totals[short]+budget
+        candidate, candidate_loads = _assign_tile_tasks(remaining, workers,
+            initial_bundles=initial, initial_loads=reserved)
+        for slot, jobs in enumerate(candidate):
+            for index, plan in _complete_parent_plans(jobs).items():
+                if index != short:
+                    candidate_loads[slot] += max(int(plan.normal_components.shape[0])*values.size
+                                                 for values in plan.along_values)
+        critical = max(candidate_loads)
+        rank = (critical, sum(load*load for load in candidate_loads), owner)
+        if critical <= baseline_max+allowance and (best is None or rank < best[0]):
+            best = rank, candidate
+    if best is None:
+        return baseline, info
+    info.update(coalesced_parent_index=short, coalesce_split_groups=True,
+                reserved_pixel_makespan=best[0][0])
+    return best[1], info
+
+
+def _compact_parent_observation(observation):
+    from .block_lsd import BlockLineObservation
+    return BlockLineObservation(observation.geometry, observation.confidence,
+        observation.support, observation.residual_px, np.empty((0, 2), np.float64),
+        np.empty(0, np.float64), [], observation.diagnostics)
+
+
+def _observe_tile_bundle(frame_descriptor, mask_descriptor, jobs, compact_results, dispatched_counter):
+    """One worker message runs several contiguous groups over one shared input."""
+    import cv2
+    from .block_lsd import run_tile_group, merge_full_line
+    started = perf_counter()
+    frame = mask = prepared = None
+    try:
+        opens_before = _MAPPING_OPENS
+        frame = _cached_input('frame', frame_descriptor)
+        mask = _cached_input('mask', mask_descriptor)
+        attached = perf_counter()
+        prepared = object.__new__(LocalObservationFrame)
+        for key, value in dict(source_frame=frame, occlusion_mask=mask,
+                frame_shape=tuple(frame.shape), preparation_ms=0.).items():
+            object.__setattr__(prepared, key, value)
+        detector_started = perf_counter()
+        detector = cv2.createLineSegmentDetector(cv2.LSD_REFINE_STD)
+        detector_creation_ms = (perf_counter()-detector_started)*1000.
+        results = [(index, run_tile_group(plan, prepared, tile_ids, detector=detector))
+                   for index, plan, tile_ids in jobs]
+        complete = _complete_parent_plans(jobs)
+        tiles_done = perf_counter()
+        fitted = []
+        for index, plan in sorted(complete.items()):
+            observation = merge_full_line(plan, [result for parent, result in results if parent == index])
+            if compact_results:
+                observation = _compact_parent_observation(observation)
+            fitted.append((index, observation))
+        observed = perf_counter()
+        counts = {name: sum(result.diagnostics[name] for _, result in results)
+                  for name in ('block_count', 'pixel_count', 'lsd_calls')}
+        candidate_count, candidate_array_bytes = 0, 0
+        for _, result in results:
+            for _, records in result.records:
+                candidate_count += len(records)
+                if isinstance(records, np.ndarray):
+                    candidate_array_bytes += records.nbytes
+                else:
+                    candidate_array_bytes += sum(record['point'].nbytes
+                        + (record['normal'].nbytes if 'normal' in record else 0) for record in records)
+        returned = [(index, result) for index, result in results if index not in complete]
+        returned_candidate_bytes = sum(records.nbytes if isinstance(records, np.ndarray)
+            else sum(record['point'].nbytes + (record['normal'].nbytes if 'normal' in record else 0)
+                     for record in records)
+            for _, result in returned for _, records in result.records)
+        ready = perf_counter()
+        return returned, fitted, dict(pid=os.getpid(), group_count=len(jobs), **counts,
+            candidate_count=candidate_count, candidate_array_bytes=candidate_array_bytes,
+            returned_candidate_array_bytes=returned_candidate_bytes,
+            complete_parent_count=len(fitted), worker_local_fit_ms=(observed-tiles_done)*1000. if fitted else 0.,
+            worker_tile_group_ms=(tiles_done-attached)*1000.,
+            detector_creation_ms=detector_creation_ms,
+            queue_delay_ms=(started-dispatched_counter)*1000., attach_ms=(attached-started)*1000.,
+            observation_ms=(observed-attached)*1000., wall_ms=(ready-started)*1000.,
+            result_ready_counter=ready, cached_mappings=len(_SHARED_CACHE),
+            mapping_opens=_MAPPING_OPENS, mapping_reused=_MAPPING_OPENS == opens_before)
+    finally:
+        prepared = frame = mask = None
+
+
 def _error_record(error):
     return dict(type=type(error).__name__, module=type(error).__module__,
                 message=str(error), traceback=traceback.format_exc())
@@ -311,6 +452,7 @@ def _worker_loop(connection, flags, backend, slot):
             connection.send(('startup_error', 0, _error_record(error)))
             return
         while True:
+            result = payload = None
             try:
                 command, sequence, payload = connection.recv()
             except EOFError:
@@ -322,6 +464,8 @@ def _worker_loop(connection, flags, backend, slot):
             try:
                 if command == 'observe':
                     result = _observe_shared(*payload)
+                elif command == 'tile_groups':
+                    result = _observe_tile_bundle(*payload)
                 elif command == 'prepare':
                     result = _prepare_shared_inputs(*payload)
                 elif command == 'flush':
@@ -333,6 +477,10 @@ def _worker_loop(connection, flags, backend, slot):
                 connection.send(('error', sequence, _error_record(error)))
             else:
                 connection.send(('ok', sequence, result))
+            finally:
+                # Group matrices can be much larger than a fitted parent.
+                # Keep no completed bundle or plan after sending its reply.
+                result = payload = None
     finally:
         try:
             _release_worker_mappings()
@@ -406,6 +554,7 @@ class ParentProcessPool:
         self.diagnostics = {}
         self.preparation_info = {}
         self._borrowed_descriptors = None
+        self._last_receive_bytes = 0
 
     def _enter_call(self):
         if not self._lock.acquire(blocking=False):
@@ -469,12 +618,18 @@ class ParentProcessPool:
             raise BrokenProcessPool(f'Observer worker {slot} channel failed') from error
         return sequence
 
-    def _receive(self, slot, sequence, *, timeout=30.):
+    def _receive(self, slot, sequence, *, timeout=30., measure_bytes=False):
         connection = self._connections[slot]
         try:
             if not connection.poll(timeout):
                 raise TimeoutError(f'Observer worker {slot} did not respond in {timeout:g} seconds')
-            kind, received_sequence, payload = connection.recv()
+            if measure_bytes:
+                encoded = connection.recv_bytes()
+                self._last_receive_bytes = len(encoded)
+                kind, received_sequence, payload = ForkingPickler.loads(encoded)
+            else:
+                self._last_receive_bytes = 0
+                kind, received_sequence, payload = connection.recv()
         except (EOFError, OSError, TimeoutError) as error:
             self._broken = True
             raise BrokenProcessPool(f'Observer worker {slot} channel failed: {error}') from error
@@ -731,6 +886,175 @@ class ParentProcessPool:
                 and np.dtype(normalized[1][2]) != occlusion_mask.dtype):
             raise ValueError('Borrowed mask descriptor must match supplied mask')
         return self._observe(frame, priors, occlusion_mask, observer_options, normalized)
+
+    def observe_tile_groups(self, frame, priors, occlusion_mask=None, observer_options=None,
+                            *, group_size=4, descriptors=None):
+        """Balance contiguous groups across all parents, with one bundle per worker.
+
+        ``group_size`` is an upper bound. A short frame is split further when
+        possible so a single visible line can use every available worker. Every
+        tile is returned, reordered by parent/tile identity, and fitted once.
+        """
+        from .block_lsd import prepare_full_line, merge_full_line, BlockLineObservation
+        if (isinstance(group_size, (bool, np.bool_))
+                or not isinstance(group_size, (int, np.integer)) or group_size < 1):
+            raise ValueError('group_size must be a positive integer')
+        self._enter_call()
+        started = perf_counter()
+        detail = dict(status='preparing', transport='fixed_private_pipes',
+            execution_scope='tile_groups', group_size=int(group_size),
+            startup_this_call_ms=0., validation_ms=0., plan_ms=0., merge_fit_ms=0.,
+            copy_ms=0., flush_ms=0., ipc_wall_ms=0., worker_work_sum_ms=0.,
+            worker_local_fit_ms=0., complete_parent_count=0,
+            submitted_jobs=0, joined_jobs=0, group_count=0, workers=[],
+            input_copy_bytes=0, shared_buffer_bytes=0, owned_input_bytes=0,
+            borrowed_input_bytes=0, result_payload_bytes=0, candidate_array_bytes=0,
+            block_count=0, pixel_count=0, lsd_calls=0, candidate_samples=0,
+            compact_results=self.compact_results)
+        requests, ipc_started = [], None
+        try:
+            mark = perf_counter()
+            shared = prepare_local_observation_frame(frame, occlusion_mask=occlusion_mask)
+            if not isinstance(priors, (tuple, list)) or len(priors) > 3:
+                raise ValueError('priors must contain at most three parent geometries')
+            if observer_options is not None and not isinstance(observer_options, dict):
+                raise ValueError('observer_options must be a dictionary')
+            options = dict(observer_options or {})
+            options.setdefault('backend', self.backend)
+            detail['requested_backend'] = options['backend']
+            detail['diagnostics_level'] = options.get('diagnostics_level', 'full')
+            if any(key in options for key in ('prepared', 'occlusion_mask', 'gray_image')):
+                raise ValueError('Shared image inputs cannot be passed as observer options')
+            borrowed = None
+            if descriptors is not None:
+                if not isinstance(descriptors, (tuple, list)) or len(descriptors) != 2:
+                    raise ValueError('Borrowed frame and mask descriptors are required')
+                _, _, borrowed = _borrowed_layouts(frame.shape, *descriptors)
+                if (occlusion_mask is None) != (borrowed[1] is None) or (occlusion_mask is not None
+                        and np.dtype(borrowed[1][2]) != occlusion_mask.dtype):
+                    raise ValueError('Borrowed mask descriptor must match supplied mask')
+            detail['validation_ms'] = (perf_counter()-mark)*1000.
+            mark = perf_counter()
+            plans = [None if prior is None else prepare_full_line(frame, prior,
+                        prepared=shared, **options)[0] for prior in priors]
+            total_tiles = sum(len(plan.along_values) for plan in plans if plan is not None)
+            effective_size = min(int(group_size), max(1, math.ceil(total_tiles/self.workers)))
+            tasks = []
+            for index, plan in enumerate(plans):
+                if plan is None:
+                    continue
+                for begin in range(0, len(plan.along_values), effective_size):
+                    tile_ids = tuple(range(begin, min(len(plan.along_values), begin+effective_size)))
+                    pixels = int(plan.normal_components.shape[0])*sum(plan.along_values[tile].size for tile in tile_ids)
+                    tasks.append((pixels, index, plan, tile_ids))
+            bundles, schedule_info = _schedule_tile_groups(tasks, plans, self.workers)
+            detail.update(group_count=sum(len(jobs) for jobs in bundles),
+                          effective_group_size=effective_size, **schedule_info)
+            detail['plan_ms'] = (perf_counter()-mark)*1000.
+            grouped = [[] for _ in priors]
+            locally_fitted = {}
+            if tasks:
+                if not self._processes:
+                    self._start_locked()
+                    detail['startup_this_call_ms'] = self.startup_info['startup_ms']
+                elif _opencv_flags() != self._flags:
+                    raise RuntimeError('OpenCV numeric flags changed after process startup; create a new pool')
+                if borrowed is not None:
+                    detail['flush_ms'] = self._select_borrowed(borrowed)
+                    image_descriptor, mask_descriptor = borrowed
+                    detail['borrowed_input_bytes'] = frame.nbytes + (0 if occlusion_mask is None else occlusion_mask.nbytes)
+                else:
+                    mark = perf_counter()
+                    detail['flush_ms'] = self._flush_before_replacement(frame, occlusion_mask)
+                    image_buffer = self._buffer_for('frame', frame)
+                    np.copyto(image_buffer.array, frame)
+                    image_descriptor = image_buffer.descriptor
+                    if occlusion_mask is None:
+                        previous = self._buffers.pop('mask', None)
+                        if previous is not None:
+                            previous.close()
+                        mask_descriptor = None
+                    else:
+                        mask_buffer = self._buffer_for('mask', occlusion_mask)
+                        np.copyto(mask_buffer.array, occlusion_mask)
+                        mask_descriptor = mask_buffer.descriptor
+                    detail['copy_ms'] = (perf_counter()-mark)*1000.
+                    detail['shared_buffer_bytes'] = sum(buffer.array.nbytes for buffer in self._buffers.values())
+                    detail['owned_input_bytes'] = detail['shared_buffer_bytes']
+                    detail['input_copy_bytes'] = frame.nbytes + (0 if occlusion_mask is None else occlusion_mask.nbytes)
+                ipc_started = perf_counter()
+                for slot, jobs in enumerate(bundles):
+                    if jobs:
+                        sequence = self._send(slot, 'tile_groups',
+                            (image_descriptor, mask_descriptor, jobs, self.compact_results, perf_counter()))
+                        requests.append((slot, sequence))
+                        detail['submitted_jobs'] += 1
+                failure = None
+                for slot, sequence in requests:
+                    kind, payload = self._receive(slot, sequence, measure_bytes=True)
+                    detail['joined_jobs'] += 1
+                    detail['result_payload_bytes'] += self._last_receive_bytes
+                    if kind == 'error':
+                        if failure is None:
+                            failure = _remote_error(payload)
+                    elif kind == 'ok':
+                        results, fitted, worker = payload
+                        received = perf_counter()
+                        for index, result in results:
+                            if (type(index) is not int or not 0 <= index < len(plans)
+                                    or plans[index] is None):
+                                raise BrokenProcessPool('Invalid partial tile-group parent identity')
+                            grouped[index].append(result)
+                        expected_complete = _complete_parent_plans(bundles[slot])
+                        for index, observation in fitted:
+                            if (type(index) is not int or not 0 <= index < len(plans)
+                                    or index not in expected_complete or index in locally_fitted
+                                    or not isinstance(observation, BlockLineObservation)):
+                                raise BrokenProcessPool('Invalid worker-local parent fit identity')
+                            locally_fitted[index] = observation
+                        detail['workers'].append(dict(worker_index=slot, **worker,
+                            result_payload_bytes=self._last_receive_bytes,
+                            return_delay_ms=(received-worker['result_ready_counter'])*1000.))
+                        detail['candidate_array_bytes'] += worker['candidate_array_bytes']
+                        detail['worker_work_sum_ms'] += worker['observation_ms']
+                        detail['worker_local_fit_ms'] += worker['worker_local_fit_ms']
+                        detail['complete_parent_count'] += worker['complete_parent_count']
+                    else:
+                        raise BrokenProcessPool('Unexpected stop while observing tile groups')
+                detail['ipc_wall_ms'] = (perf_counter()-ipc_started)*1000.
+                ipc_started = None
+                if failure is not None:
+                    raise failure
+            mark = perf_counter()
+            output = []
+            for index, (plan, groups) in enumerate(zip(plans, grouped)):
+                if index in locally_fitted and groups:
+                    raise BrokenProcessPool('Worker-local fit also returned duplicate tile groups')
+                observation = (locally_fitted[index] if index in locally_fitted else
+                    None if plan is None else merge_full_line(plan, groups))
+                if observation is not None:
+                    for name in ('block_count', 'pixel_count', 'lsd_calls', 'candidate_samples'):
+                        detail[name] += observation.diagnostics[name]
+                    if self.compact_results and index not in locally_fitted:
+                        observation = _compact_parent_observation(observation)
+                output.append(observation)
+            detail['merge_fit_ms'] = (perf_counter()-mark)*1000.
+            detail['status'] = 'ok'
+            return output
+        except BaseException as error:
+            detail.update(status='error', error_type=type(error).__name__)
+            if isinstance(error, BrokenProcessPool) or self._pending_requests:
+                self._broken = True
+            if self._broken and self._processes:
+                self._shutdown_locked(force=True)
+                detail['joined_jobs'] = len(requests)
+            raise
+        finally:
+            if ipc_started is not None:
+                detail['ipc_wall_ms'] = (perf_counter()-ipc_started)*1000.
+            detail['total_ms'] = (perf_counter()-started)*1000.
+            self.diagnostics = detail
+            self._lock.release()
 
     def _observe(self, frame, priors, occlusion_mask, observer_options, borrowed):
         self._enter_call()

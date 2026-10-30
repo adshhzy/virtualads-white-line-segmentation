@@ -1,0 +1,1384 @@
+diff --git a/scripts/audit_independent_latency.py b/scripts/audit_independent_latency.py
+index c4b4c34..6067edf 100644
+--- a/scripts/audit_independent_latency.py
++++ b/scripts/audit_independent_latency.py
+@@ -21,8 +21,8 @@ ROOT = Path(__file__).resolve().parents[1]
+ if str(ROOT) not in sys.path:
+     sys.path.insert(0, str(ROOT))
+ 
+-from scripts.benchmark_independent_latency import SummaryAccumulator
+-from scripts.benchmark_realtime import canonical, file_hash, statistics
++from scripts.benchmark_independent_latency import SummaryAccumulator, statistics
++from scripts.benchmark_realtime import canonical, file_hash
+ 
+ 
+ HELPERS = ("scripts/benchmark_independent_latency.py", "scripts/benchmark_realtime.py",
+@@ -30,6 +30,10 @@ HELPERS = ("scripts/benchmark_independent_latency.py", "scripts/benchmark_realti
+ COUNTERS = ("frames", "processed", "failed_frames", "dropped_frames",
+     "serial_burst_numeric_exact_frames", "serial_burst_bitwise_exact_frames",
+     "historical_compared_frames", "historical_exact_frames")
++WORKLOAD_COUNTERS = ("tiles", "block_count", "lsd_calls", "sampled_pixels", "pixel_count",
++    "lsd_segments", "retained_edges", "candidate_samples", "deduplicated_samples",
++    "native_tiles", "native_fallback_tiles", "paired_samples", "single_edge_samples",
++    "duplicate_samples_removed")
+ 
+ 
+ def require(condition, message):
+@@ -127,6 +131,60 @@ def validate_frame(row, sequence):
+             "A synchronous API result left its originating caller")
+ 
+ 
++def compare_frame_workloads(before, after, context):
++    """Verify measured work across both implementations and both call routes.
++
++    Historical unknowns remain unknown. A currently measured counter cannot be
++    discarded by minimal diagnostics when the baseline's full path measured it.
++    Timing intervals and lsd_call_source are intentionally outside this check.
++    """
++    workloads = {label+"."+route: row[route].get("workload")
++        for label, row in (("baseline", before), ("optimized", after))
++        for route in ("serial", "burst")}
++    parent_sets = {label: set(workload["parents"]) for label, workload in workloads.items()
++        if isinstance(workload, dict) and isinstance(workload.get("parents"), dict)}
++    if parent_sets:
++        first_label, first_parents = next(iter(parent_sets.items()))
++        for label, parents in parent_sets.items():
++            require(parents == first_parents,
++                f"Workload observed parents differ: {context} {first_label} versus {label}")
++    parents = sorted(set().union(*parent_sets.values())) if parent_sets else []
++    scopes = ["totals"]+["parents."+parent for parent in parents]
++    unavailable, checked, equalities, required_current = {}, 0, 0, 0
++    for scope in scopes:
++        for counter in WORKLOAD_COUNTERS:
++            location = scope+"."+counter
++            values = {}
++            for label, workload in workloads.items():
++                source = None
++                if isinstance(workload, dict):
++                    source = workload.get("totals") if scope == "totals" else (
++                        workload.get("parents", {}).get(scope[len("parents."):])
++                        if isinstance(workload.get("parents"), dict) else None)
++                value = source.get(counter) if isinstance(source, dict) else None
++                require(value is None or (type(value) is int and value >= 0),
++                    f"Workload counter must be a nonnegative integer or unavailable: {context} {label}.{location}")
++                values[label] = value
++                if value is None:
++                    unavailable[label+"."+location] = 1
++            if any(values[label] is not None for label in ("baseline.serial", "baseline.burst")):
++                for label in ("optimized.serial", "optimized.burst"):
++                    require(values[label] is not None,
++                        f"Current workload lost a baseline-measured counter: {context} {label}.{location}")
++                    required_current += 1
++            known = [(label, value) for label, value in values.items() if value is not None]
++            if len(known) > 1:
++                checked += 1
++                anchor_label, anchor_value = known[0]
++                for label, value in known[1:]:
++                    require(value == anchor_value,
++                        f"Workload counter differs: {context} {location}: "
++                        f"{anchor_label}={anchor_value}, {label}={value}")
++                    equalities += 1
++    return dict(counter_locations_compared=checked, matching_counter_equalities=equalities,
++        required_current_counter_values=required_current, unavailable_counter_values=unavailable)
++
++
+ def append_ms(series, values):
+     if not isinstance(values, dict):
+         return
+@@ -151,8 +209,12 @@ def route_metrics(summary, nested):
+     return dict(call_wall_ms=wall, caller_thread_cpu_ms=summary["caller_thread_cpu_ms"],
+         core_total_ms=summary["core_total_ms"],
+         deadline_10ms=dict(frames=wall["count"], below_10ms_frames=summary["call_wall_below_10ms_frames"],
++            at_or_above_10ms_frames=summary["call_wall_at_or_above_10ms_frames"],
++            at_or_above_10ms_ratio=summary["call_wall_at_or_above_10ms_ratio"],
+             p95_below_10ms=wall["p95"] is not None and wall["p95"] < 10.,
++            p99_below_10ms=wall["p99"] is not None and wall["p99"] < 10.,
+             all_frames_below_10ms=wall["count"] > 0 and summary["call_wall_below_10ms_frames"] == wall["count"]),
++        slow_frames_10ms=summary["slow_frames_10ms"],
+         capacity_wait_ms=process.get("lane_capacity_wait_ms", statistics([])),
+         lane_lock_wait_ms=process.get("lane_lock_wait_ms", statistics([])),
+         input_copy_ms=process.get("copy_ms", statistics([])),
+@@ -195,6 +257,10 @@ def audit_dataset(name, baseline, optimized, output):
+     accumulators = {label: SummaryAccumulator() for label in ("baseline", "optimized")}
+     nested = {label: {route: dict(parent_pool_elapsed_ms={}, parent_task_elapsed_ms={})
+         for route in ("serial", "burst")} for label in accumulators}
++    workload_audit = dict(frames_checked=0, counter_fields=list(WORKLOAD_COUNTERS),
++        counter_locations_compared=0, matching_counter_equalities=0,
++        required_current_counter_values=0, unavailable_counter_values={},
++        policy="known counters must match across baseline/current serial/burst; baseline-measured counters are required on current routes; historical unavailable values remain None, never substituted by zero; timings and lsd_call_source may differ")
+     reviews, count = [], 0
+     for sequence, (before, after) in enumerate(zip_longest(frame_records(old_frames), frame_records(new_frames))):
+         require(before is not None and after is not None, "Before/after frame counts differ: "+name)
+@@ -206,6 +272,13 @@ def audit_dataset(name, baseline, optimized, output):
+                 f"Before/after inputs differ: {name} input {sequence}")
+         require(canonical(before["burst_outputs"]) == canonical(after["burst_outputs"]),
+                 f"Before/after complete outputs differ: {name} input {sequence}")
++        workload = compare_frame_workloads(before, after, f"{name} input {sequence}")
++        workload_audit["frames_checked"] += 1
++        for key in ("counter_locations_compared", "matching_counter_equalities", "required_current_counter_values"):
++            workload_audit[key] += workload[key]
++        for key, value in workload["unavailable_counter_values"].items():
++            workload_audit["unavailable_counter_values"][key] = (
++                workload_audit["unavailable_counter_values"].get(key, 0)+value)
+         old_review, new_review = before.get("review_image"), after.get("review_image")
+         require((old_review is None) == (new_review is None), "Before/after review selections differ")
+         if old_review is not None:
+@@ -220,6 +293,7 @@ def audit_dataset(name, baseline, optimized, output):
+     summaries = {label: verify_dataset_summary(report, accumulators[label], name+"/"+label)
+         for label, report in (("baseline", old_report), ("optimized", new_report))}
+     return dict(frames=count, canonical_inputs_exact=True, complete_output_records_exact=True,
++        workload_audit=workload_audit,
+         reference_composite_jpgs_exact=True, review_images=len(reviews), reviews=reviews,
+         baseline_evidence=old_evidence, optimized_evidence=new_evidence,
+         baseline_summary=summaries["baseline"], optimized_summary=summaries["optimized"],
+@@ -236,11 +310,11 @@ def stage_table(title, baseline, optimized):
+     for key in sorted(set(baseline) | set(optimized)):
+         cells = []
+         for values in (baseline.get(key, {}), optimized.get(key, {})):
+-            cells.extend(number(values.get(item)) for item in ("mean", "p95", "max"))
++            cells.extend(number(values.get(item)) for item in ("mean", "p95", "p99", "max"))
+         rows.append("<tr><td>"+html.escape(key)+"</td>"+"".join(f"<td>{cell}</td>" for cell in cells)+"</tr>")
+     return (f"<h4>{html.escape(title)}</h4><table><thead><tr><th>项目 / ms</th>"
+-        "<th>基线均值</th><th>基线 P95</th><th>基线最大</th>"
+-        "<th>优化均值</th><th>优化 P95</th><th>优化最大</th></tr></thead><tbody>"+
++        "<th>基线均值</th><th>基线 P95</th><th>基线 P99</th><th>基线最大</th>"
++        "<th>优化均值</th><th>优化 P95</th><th>优化 P99</th><th>优化最大</th></tr></thead><tbody>"+
+         "".join(rows)+"</tbody></table>")
+ 
+ 
+@@ -248,25 +322,38 @@ def render_html(report):
+     parts = ["<!doctype html><html lang='zh-CN'><meta charset='utf-8'>",
+         "<title>独立白线分割：延迟与输出审核</title><style>body{font:15px system-ui;background:#151b23;color:#e8edf3;margin:28px}table{border-collapse:collapse;width:100%;margin:14px 0}th,td{border:1px solid #394453;padding:7px;text-align:right}th:first-child,td:first-child{text-align:left}details{margin:18px 0}h4{margin-bottom:6px}.pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}.pair img{width:100%;display:block}a{color:#9ed0ff}figure{margin:18px 0}small{color:#acbbcc}</style>",
+         "<h1>独立白线分割：延迟与输出审核</h1>",
+-        "<p>所有输入、完整输出记录与所选 JPG 均已核对。P95 &lt; 10ms 与每帧均 &lt; 10ms 分别列示；首帧、切镜和异常慢帧均保留。</p>",
++        "<p>所有输入、完整输出记录与所选 JPG 均已核对。P95/P99 &lt; 10ms 与每帧均 &lt; 10ms 分别列示；首帧、切镜和异常慢帧均保留。连续慢帧以数据集 source input_seq 顺序定义，阈值为 ≥10ms，与线程完成顺序无关。</p>",
+         "<p>预览为参考广告覆盖全图的合成实验，并非生产广告布局。七张原图为裁剪 ROI；其派生序列及 synthetic 场景不是真实连续直播验证。每幅预览包含原图、参考广告合成与保护 alpha，点击可查看原图文件。</p>",
+         "<p>阶段均为 elapsed wall time。worker 流程包含在 caller roundtrip 内；LSD/SVD 和父线任务计时属于嵌套任务，不能相加成总耗时。— 表示未记录；线程 CPU 计数不能用于推断 GIL 等待。</p>"]
+     for name, dataset in report["datasets"].items():
+         parts.append(f"<h2>{html.escape(name)} · {dataset['frames']} 帧</h2>")
+-        parts.append("<table><tr><th>调用</th><th>均值 ms</th><th>P95 ms</th><th>最大 ms</th><th>&lt;10ms 帧</th><th>P95&lt;10ms</th><th>全部帧&lt;10ms</th></tr>")
++        work = dataset["workload_audit"]
++        parts.append(f"<p>检测工作量逐帧核对：{work['frames_checked']} 帧，"
++            f"{work['matching_counter_equalities']} 次实测计数相等。历史未知字段保持不可用；"
++            "当前侧必须保留基线已测得的计数，timers 与 lsd_call_source 不参与相等比较。</p>")
++        parts.append("<table><tr><th>调用</th><th>均值 ms</th><th>P95 ms</th><th>P99 ms</th><th>最大 ms</th><th>&lt;10ms 帧</th><th>≥10ms 比例</th><th>最长连续慢帧</th><th>P95&lt;10ms</th><th>P99&lt;10ms</th><th>全部帧&lt;10ms</th></tr>")
+         for label, display in (("baseline", "基线"), ("optimized", "优化")):
+             for route, route_display in (("serial", "单帧独立"), ("burst", "4 caller 突发")):
+                 metric = dataset["measurements"][label][route]
+                 wall, deadline = metric["call_wall_ms"], metric["deadline_10ms"]
+                 parts.append(f"<tr><td>{display} / {route_display}</td><td>{number(wall['mean'])}</td>"
+-                    f"<td>{number(wall['p95'])}</td><td>{number(wall['max'])}</td>"
++                    f"<td>{number(wall['p95'])}</td><td>{number(wall['p99'])}</td><td>{number(wall['max'])}</td>"
+                     f"<td>{deadline['below_10ms_frames']}/{deadline['frames']}</td>"
++                    f"<td>{100*deadline['at_or_above_10ms_ratio']:.2f}%</td>"
++                    f"<td>{metric['slow_frames_10ms']['longest_run_frames']}</td>"
+                     f"<td>{'是' if deadline['p95_below_10ms'] else '否'}</td>"
++                    f"<td>{'是' if deadline['p99_below_10ms'] else '否'}</td>"
+                     f"<td>{'是' if deadline['all_frames_below_10ms'] else '否'}</td></tr>")
+         parts.append("</table><details><summary>阶段 wall time 与嵌套任务明细</summary>")
+         for route, display in (("serial", "单帧独立"), ("burst", "4 caller 突发")):
+             before, after = (dataset["measurements"][label][route] for label in ("baseline", "optimized"))
+             parts.append(f"<h3>{display}</h3>")
++            for label, metric in (("基线", before), ("优化", after)):
++                runs = metric["slow_frames_10ms"]
++                parts.append(f"<p>{label} 慢帧 run 长度分布（长度: 次数）："
++                    f"{html.escape(json.dumps(runs['run_length_distribution'], ensure_ascii=False))}；"
++                    f"首个最长 run 的 input_seq：{runs['longest_run_start_input_seq']}–"
++                    f"{runs['longest_run_end_input_seq']}。</p>")
+             for key, title in (("caller_or_local_stages_elapsed_ms", "调用端 / 本地阶段"),
+                     ("independent_process_ms", "独立进程传输诊断（部分项目相互包含）"),
+                     ("observer_task_elapsed_ms", "父线 LSD / sampling / SVD 任务时长"),
+@@ -304,7 +391,9 @@ def audit(baseline_root, optimized_root, output):
+         baseline=baseline["evidence"], optimized=optimized["evidence"], datasets={},
+         semantics=dict(source="each run start/end sources must match; algorithm libraries may differ between baseline and optimized",
+             output="full recorded geometry/status/bbox and array SHA/dtype/shape equality, plus existing JPG bytes; no pixels are rerendered",
++            workload="actual totals and per-parent block/pixel/LSD/sample/native counters must match across baseline/current and serial/burst when recorded; historical unknowns remain unavailable; current diagnostics cannot omit baseline-measured counts",
+             timing="all frames retained; isolated serial and four-caller wall latency reported separately",
++            tails="P95/P99 and >=10ms ratios are recomputed from all records; consecutive slow-frame runs and their distributions use source input_seq, not thread completion order",
+             nested="caller roundtrip includes worker computation; worker/parent task timers overlap and must not be added",
+             missing="unrecorded copy/wait subtimers remain unavailable, not zero",
+             preview="reference full-coverage ad, not production placement; synthetic/cropped/derived samples are not real continuous-broadcast validation"))
+diff --git a/scripts/benchmark_independent_latency.py b/scripts/benchmark_independent_latency.py
+index 4cf3b2b..94bfcfb 100644
+--- a/scripts/benchmark_independent_latency.py
++++ b/scripts/benchmark_independent_latency.py
+@@ -16,12 +16,14 @@ import importlib
+ import inspect
+ from itertools import islice
+ import json
++from numbers import Integral
+ from pathlib import Path
+ import sys
+ from threading import Barrier, Lock, Thread, get_ident
+ from time import perf_counter, thread_time
+ 
+ import cv2
++import numpy as np
+ 
+ ROOT = Path(__file__).resolve().parents[1]
+ if str(ROOT) not in sys.path:
+@@ -29,11 +31,43 @@ if str(ROOT) not in sys.path:
+ 
+ from scripts.benchmark_realtime import (canonical, compare_results, execution_sources,
+     file_hash, input_record, jsonable, native_backend_record, observation_workload,
+-    output_record, statistics, verify_native_backend)
++    output_record, statistics as basic_statistics, verify_native_backend)
+ from scripts.benchmark_synchronous_ordering import (core_call_arguments,
+     packet_from_sample, save_review, synthetic_packets)
+ 
+ 
++def statistics(values):
++    """Extend this benchmark only; historical runners keep their old schema."""
++    values = np.asarray(values, np.float64)
++    result = basic_statistics(values)
++    result["p99"] = float(np.percentile(values, 99)) if values.size else None
++    return result
++
++
++def slow_frame_statistics(sequences, values):
++    """Runs of >=10ms frames in contiguous source input_seq order, not arrival."""
++    sequences, values = np.asarray(sequences, np.int64), np.asarray(values, np.float64)
++    if len(sequences) != len(values):
++        raise ValueError("Source sequences and latency measurements differ in length")
++    order = np.argsort(sequences, kind="stable")
++    ordered = sequences[order]
++    if len(ordered) > 1 and np.any(np.diff(ordered) != 1):
++        raise ValueError("Summary source input_seq values must be unique and contiguous")
++    slow = values[order] >= 10.
++    changes = np.diff(np.r_[False, slow, False].astype(np.int8))
++    starts, ends = np.flatnonzero(changes == 1), np.flatnonzero(changes == -1)
++    lengths = ends-starts
++    sizes, counts = np.unique(lengths, return_counts=True)
++    longest = int(np.argmax(lengths)) if lengths.size else None
++    return dict(threshold_ms=10., comparison=">=", order="source_input_seq",
++        frames=len(values), slow_frames=int(np.count_nonzero(slow)),
++        slow_ratio=float(np.count_nonzero(slow)/len(values)) if len(values) else None,
++        run_count=len(lengths), longest_run_frames=int(lengths.max()) if lengths.size else 0,
++        run_length_distribution={str(int(size)): int(count) for size, count in zip(sizes, counts)},
++        longest_run_start_input_seq=None if longest is None else int(ordered[starts[longest]]),
++        longest_run_end_input_seq=None if longest is None else int(ordered[ends[longest]-1]))
++
++
+ def input_batches(packets, size=4):
+     if not 1 <= size <= 4:
+         raise ValueError("A burst must contain between one and four callers")
+@@ -185,6 +219,8 @@ class SummaryAccumulator:
+         self.counters = dict(frames=0, processed=0, failed_frames=0, dropped_frames=0,
+             serial_burst_numeric_exact_frames=0, serial_burst_bitwise_exact_frames=0,
+             historical_compared_frames=0, historical_exact_frames=0)
++        self.source_sequences = array("q")
++        self.explicit_sequences = 0
+         self.routes = {route: dict(scalars={key: array("d") for key in self.scalar_keys},
+             stages_elapsed_ms={}, observer_task_elapsed_ms={}, independent_process_ms={},
+             worker_stages={}, worker_total=array("d"), worker_frames=0, below_10=0)
+@@ -199,6 +235,11 @@ class SummaryAccumulator:
+                 target[key].append(float(value))
+ 
+     def add(self, row):
++        sequence = row.get("input_seq", self.counters["frames"])
++        if isinstance(sequence, bool) or not isinstance(sequence, Integral) or sequence < 0:
++            raise ValueError("Summary input_seq must be a nonnegative integer")
++        self.source_sequences.append(int(sequence))
++        self.explicit_sequences += int("input_seq" in row)
+         self.counters["frames"] += 1
+         self.counters["processed"] += 1
+         self.counters["serial_burst_numeric_exact_frames"] += int(row["comparison"]["numeric_exact"])
+@@ -229,6 +270,8 @@ class SummaryAccumulator:
+                 self.append_mapping(saved["worker_stages"], worker["stages_elapsed_ms"])
+ 
+     def finish(self):
++        if self.explicit_sequences not in (0, self.counters["frames"]):
++            raise ValueError("Summary cannot mix explicit source sequences with implicit row order")
+         output = dict(self.counters)
+         for route, saved in self.routes.items():
+             output[route] = {key: statistics(saved["scalars"][key]) for key in self.scalar_keys}
+@@ -236,6 +279,10 @@ class SummaryAccumulator:
+                 output[route][category] = {key: statistics(values)
+                     for key, values in sorted(saved[category].items())}
+             output[route]["call_wall_below_10ms_frames"] = saved["below_10"]
++            slow = slow_frame_statistics(self.source_sequences, saved["scalars"]["call_wall_ms"])
++            output[route]["call_wall_at_or_above_10ms_frames"] = slow["slow_frames"]
++            output[route]["call_wall_at_or_above_10ms_ratio"] = slow["slow_ratio"]
++            output[route]["slow_frames_10ms"] = slow
+             output[route]["stages_thread_cpu_ms"] = None
+             output[route]["worker_pipeline"] = dict(frames=saved["worker_frames"],
+                 core_total_ms=statistics(saved["worker_total"]),
+@@ -512,6 +559,7 @@ def run_benchmark(args, *, core_factory=None):
+             excluded="generation/decoding, frozen physical-width warmup, observer startup, scoring and I/O",
+             startup_preparation="--prepare-inputs passes only first-frame shape/mask dtype to explicit startup for allocation, page touch and attachment; returned startup info preserves actual allocated bytes/no-images metadata; no user pixels, LSD, projection, raster or submitted frame are hidden in this option",
+             first_frame="first live calls are included; no timed-frame priming or discarded outliers",
++            tail_metrics="P99 uses NumPy percentile with the same interpolation as P95; >=10ms ratio and consecutive slow-frame runs use dataset source input_seq order, not thread completion order",
+             elapsed_partition="in-process core stages, or caller lane_wait/validation/copy/send/roundtrip/other when a frame-process pool is used; roundtrip contains worker execution and is never added to worker timers",
+             observation_after_wait="elapsed observation minus explicit resource wait; includes scheduling, locks, IPC and worker execution, not pure CPU",
+             observer_subtimers="LSD/sampling/SVD are summed parent-task wall intervals, nested in observation; they overlap under parallelism and cannot be added to the core partition",
+diff --git a/scripts/benchmark_realtime.py b/scripts/benchmark_realtime.py
+index 9fd8a4b..afe5f80 100644
+--- a/scripts/benchmark_realtime.py
++++ b/scripts/benchmark_realtime.py
+@@ -520,6 +520,8 @@ def observation_workload(result):
+     pixel counts remain unavailable rather than pretending a nominal tile size
+     is the actual work. Named observer timers are sums across parents, not an
+     exhaustive partition or elapsed wall time when parent tasks run in parallel.
++    Minimal diagnostics supply actual aggregate counters without a tile list;
++    missing data remains unavailable rather than becoming a fabricated zero.
+     """
+     parents, stages = {}, {}
+     for name, parent in result.diagnostics.get("parents", {}).items():
+@@ -528,25 +530,38 @@ def observation_workload(result):
+             continue
+         for key, value in observation.get("timings_ms", {}).items():
+             stages[key] = stages.get(key, 0.) + float(value)
+-        tiles = observation.get("tiles", [])
++        tiles = observation.get("tiles")
+         is_lsd = observation.get("method") == "block_lsd_weighted_svd"
+-        calls = sum(bool(tile.get("lsd_called", tile.get("reason") not in
+-            ("insufficient_observed_pixels", "insufficient_local_contrast"))) for tile in tiles) if is_lsd else None
+-        shapes_known = all("tile_shape" in tile for tile in tiles)
+-        pixels = sum(int(np.prod(tile["tile_shape"])) for tile in tiles) if shapes_known and is_lsd else None
+-        parents[name] = dict(tiles=len(tiles), lsd_calls=calls, sampled_pixels=pixels,
+-            lsd_call_source=("explicit" if all("lsd_called" in tile for tile in tiles)
+-                             else "early_return_reason") if is_lsd else None,
++        blocks = observation.get("block_count")
++        if blocks is None and tiles is not None:
++            blocks = len(tiles)
++        calls, call_source = observation.get("lsd_calls"), None
++        if calls is not None:
++            call_source = "aggregate"
++        elif is_lsd and tiles is not None:
++            calls = sum(bool(tile.get("lsd_called", tile.get("reason") not in
++                ("insufficient_observed_pixels", "insufficient_local_contrast"))) for tile in tiles)
++            call_source = ("explicit" if all("lsd_called" in tile for tile in tiles)
++                           else "early_return_reason")
++        pixels = observation.get("pixel_count")
++        if pixels is None and is_lsd and tiles is not None and all("tile_shape" in tile for tile in tiles):
++            pixels = sum(int(np.prod(tile["tile_shape"])) for tile in tiles)
++        parents[name] = dict(tiles=blocks, block_count=blocks, lsd_calls=calls,
++            sampled_pixels=pixels, pixel_count=pixels, lsd_call_source=call_source,
+             lsd_segments=observation.get("lsd_segments"),
+             retained_edges=observation.get("retained_edges"),
+             candidate_samples=observation.get("candidate_samples"),
+             deduplicated_samples=observation.get("deduplicated_samples"),
++            paired_samples=observation.get("paired_samples"),
++            single_edge_samples=observation.get("single_edge_samples"),
++            duplicate_samples_removed=observation.get("duplicate_samples_removed"),
+             evidence_backend=observation.get("evidence_backend"),
+             native_tiles=observation.get("native_tiles"),
+             native_fallback_tiles=observation.get("native_fallback_tiles"))
+     totals = {}
+-    for key in ("tiles", "lsd_calls", "sampled_pixels", "lsd_segments", "retained_edges",
+-                "candidate_samples", "deduplicated_samples", "native_tiles", "native_fallback_tiles"):
++    for key in ("tiles", "block_count", "lsd_calls", "sampled_pixels", "pixel_count", "lsd_segments", "retained_edges",
++                "candidate_samples", "deduplicated_samples", "paired_samples", "single_edge_samples",
++                "duplicate_samples_removed", "native_tiles", "native_fallback_tiles"):
+         values = [parent[key] for parent in parents.values()]
+         totals[key] = sum(values) if values and all(value is not None for value in values) else None
+     return dict(totals=totals, parents=parents, stages_ms=stages)
+diff --git a/white_line/block_lsd.py b/white_line/block_lsd.py
+index d4f1c54..f5987e5 100644
+--- a/white_line/block_lsd.py
++++ b/white_line/block_lsd.py
+@@ -344,38 +344,49 @@ def _robust_weighted_svd(samples, base_weights, tile_ids, robust_inlier_px):
+     return center, direction, weights, inliers, int(np.count_nonzero(seed_inliers))
+ 
+ 
+-def observe_full_line(frame_bgr, prior, *, occlusion_mask=None, tile_length_px=160,
++@dataclass
++class FullLinePlan:
++    """Picklable geometry/options only; input images remain caller-owned."""
++    prior: LineGeometry
++    frame_shape: tuple
++    options: dict
++    diagnostics: dict
++    started: float
++    radius: int
++    prior_length: float
++    prior_direction: np.ndarray
++    prior_normal: np.ndarray
++    basis: tuple
++    visible: np.ndarray | None
++    lower: object = None
++    upper: object = None
++    length: object = None
++    tile_span: float = 0.
++    starts: np.ndarray | None = None
++    normal_components: np.ndarray | None = None
++    along_values: tuple = ()
++    early_reason: str | None = None
++
++
++@dataclass
++class TileGroupResult:
++    tile_ids: tuple
++    records: list
++    diagnostics: dict
++
++
++def prepare_full_line(frame_bgr, prior, *, occlusion_mask=None, tile_length_px=160,
+                       overlap_px=24, search_radius_px=16., max_angle_deg=8.,
+                       sample_spacing_px=8., min_segment_length_px=18.,
+                       min_pair_overlap_px=24., min_edge_contrast=3., min_contrast=6.,
+                       max_pair_width_px=64., single_edge_max_offset_px=3.,
+                       min_support=.15, min_sample_span_px=32., max_tile_weight=1.,
+                       robust_inlier_px=2., gray_image=None, prepared=None, backend='auto',
+-                      collect_width_samples=True, compute_uncertainty=True):
+-    """Observe a finite full-frame parent line using actual STD-LSD edge evidence.
+-
+-    ``geometry`` keeps the prior's endpoint identity and endpoint widths; only
+-    centre positions change. Width observations are independent image-derived
+-    double-edge separations, suitable for later physical-width warm-up after
+-    upstream calibration/quality checks. Each width sample includes the unit
+-    full-frame ``normal`` used for that perpendicular width measurement.
+-    Single-edge samples have reduced
+-    confidence and a tighter position gate; they never enter ``width_samples``.
+-    ``collect_width_samples=False`` skips width export for live position-only
+-    observation, without changing centre evidence, fitting or confidence.
+-    ``compute_uncertainty=False`` skips only covariance diagnostics; geometry,
+-    samples, weights, confidence, support and width evidence remain unchanged.
+-    ``gray_image`` optionally reuses a shared uint8 full-frame grayscale image.
+-    ``prepared`` shares one validated per-frame gray/occlusion snapshot across
+-    parent lines and is mutually exclusive with raw gray/occlusion arguments.
+-    The output retains the original finite parent span. Parts of that span not
+-    observed directly are inferred by the line fit. Position offsets are gated
+-    at the visible parent anchors; distant off-screen endpoints do not impose
+-    an artificially strict angle limit on the observed part of a long line.
+-    Timings expose sampling and LSD/SVD calls; total also includes their validation
+-    and filtering overhead, so the named timings are not an exhaustive sum.
+-    """
++                      collect_width_samples=True, compute_uncertainty=True, diagnostics_level='full'):
++    """Validate and prepare an immutable-coordinate tile plan, without detection."""
+     started = perf_counter()
++    if diagnostics_level not in ('full', 'minimal'):
++        raise ValueError('diagnostics_level must be full or minimal')
+     if not isinstance(collect_width_samples, (bool, np.bool_)):
+         raise ValueError('collect_width_samples must be boolean')
+     if not isinstance(compute_uncertainty, (bool, np.bool_)):
+@@ -411,7 +422,7 @@ def observe_full_line(frame_bgr, prior, *, occlusion_mask=None, tile_length_px=1
+     if max_angle_deg >= 45 or min_support > 1 or single_edge_max_offset_px > search_radius_px:
+         raise ValueError('Invalid angle, support or single-edge offset gate')
+     shape = frame_bgr.shape[:2]
+-    diagnostics = dict(method='block_lsd_weighted_svd', lsd_refine='STD', tiles=[],
++    diagnostics = dict(method='block_lsd_weighted_svd', lsd_refine='STD',
+         lsd_segments=0, retained_edges=0, candidate_samples=0, deduplicated_samples=0,
+         paired_samples=0, single_edge_samples=0, duplicate_samples_removed=0,
+         image_width_updates_geometry=False, supplied_prior_is_not_evidence=True,
+@@ -423,13 +434,13 @@ def observe_full_line(frame_bgr, prior, *, occlusion_mask=None, tile_length_px=1
+         timings_ms=dict(preparation=(perf_counter() - started) * 1000., sampling=0., lsd=0., svd=0.))
+     if not compute_uncertainty:
+         diagnostics['timings_ms']['uncertainty'] = 0.
+-    samples = np.empty((0, 2), np.float64)
+-    weights = np.empty(0, np.float64)
+-    def finish(reason, geometry=None, confidence=0., support=0., residual=None, widths=None):
+-        diagnostics['reason'] = reason
+-        diagnostics['timings_ms']['total'] = (perf_counter() - started) * 1000.
+-        return BlockLineObservation(geometry, float(confidence), float(support), residual,
+-                                    samples.copy(), weights.copy(), widths or [], diagnostics)
++    diagnostics['diagnostics_level'] = diagnostics_level
++    if diagnostics_level == 'full':
++        diagnostics['tiles'] = []
++    diagnostics.update(block_count=0, pixel_count=0, lsd_calls=0)
++    diagnostics['timings_ms'].setdefault('native_evidence', 0.)
++    diagnostics['timings_ms'].setdefault('uncertainty', 0.)
++    planning_started = perf_counter()
+     radius = int(math.ceil(.5 * max(prior.width0, prior.width1) + search_radius_px + 6.))
+     prior_length = prior.length
+     prior_direction = (prior.p1-prior.p0) / prior_length
+@@ -437,24 +448,86 @@ def observe_full_line(frame_bgr, prior, *, occlusion_mask=None, tile_length_px=1
+     basis = (prior_direction, prior_normal, prior_length)
+     visible = _clip_segment(np.stack((prior.p0, prior.p1)), -search_radius_px, -search_radius_px,
+                             shape[1] - 1 + search_radius_px, shape[0] - 1 + search_radius_px)
++    options = dict(tile_length_px=tile_length_px, overlap_px=overlap_px,
++        search_radius_px=search_radius_px, max_angle_deg=max_angle_deg,
++        sample_spacing_px=sample_spacing_px, min_segment_length_px=min_segment_length_px,
++        min_pair_overlap_px=min_pair_overlap_px, min_edge_contrast=min_edge_contrast,
++        min_contrast=min_contrast, max_pair_width_px=max_pair_width_px,
++        single_edge_max_offset_px=single_edge_max_offset_px, min_support=min_support,
++        min_sample_span_px=min_sample_span_px, max_tile_weight=max_tile_weight,
++        robust_inlier_px=robust_inlier_px, backend=backend,
++        collect_width_samples=collect_width_samples, compute_uncertainty=compute_uncertainty,
++        diagnostics_level=diagnostics_level)
++    plan = FullLinePlan(prior, tuple(frame_bgr.shape), options, diagnostics, started,
++        radius, prior_length, prior_direction, prior_normal, basis, visible)
+     if visible is None:
+-        return finish('parent_out_of_frame')
++        plan.early_reason = 'parent_out_of_frame'
++        diagnostics['timings_ms']['planning'] = (perf_counter()-planning_started)*1000.
++        return plan, shared
+     lower, upper = (visible - prior.p0) @ prior_direction
++    plan.lower, plan.upper = lower, upper
+     if upper - lower < min_sample_span_px:
+-        return finish('insufficient_visible_parent_length')
++        plan.early_reason = 'insufficient_visible_parent_length'
++        diagnostics['timings_ms']['planning'] = (perf_counter()-planning_started)*1000.
++        return plan, shared
+     length = upper - lower
+     tile_span = min(float(tile_length_px), float(length))
+     starts = list(np.arange(lower, upper - tile_span + 1e-6, tile_length_px - overlap_px))
+     last = upper - tile_span
+     if not starts or last - starts[-1] > 1.:
+         starts.append(last)
+-    detector = cv2.createLineSegmentDetector(cv2.LSD_REFINE_STD)
+-    all_records = []
+     normal_values = np.arange(-radius, radius + 1, dtype=np.float32)
+-    normal_components = normal_values[:, None] * prior_normal
+-    for tile_id, begin in enumerate(starts):
++    plan.length, plan.tile_span = length, tile_span
++    # Retain NumPy float64 scalars after indexing/pickling; Python weak scalar
++    # conversion changes NumPy 2.x fallback arithmetic on float32 evidence.
++    plan.starts = np.asarray(starts, dtype=np.float64)
++    plan.normal_components = normal_values[:, None] * prior_normal
++    plan.along_values = tuple(np.arange(begin, min(upper, begin + tile_span) + .001,
++                                       dtype=np.float32) for begin in plan.starts)
++    diagnostics['timings_ms']['planning'] = (perf_counter()-planning_started)*1000.
++    return plan, shared
++
++
++def run_tile_group(plan, shared, tile_ids, *, detector=None):
++    """Execute every requested tile in order; no cross-tile fitting occurs here."""
++    started = perf_counter()
++    if tuple(shared.frame_shape) != plan.frame_shape:
++        raise ValueError('Tile context must have the prepared frame shape')
++    tile_ids = tuple(tile_ids)
++    if (plan.early_reason is not None or any(isinstance(index, (bool, np.bool_))
++            or not isinstance(index, (int, np.integer)) or not 0 <= index < len(plan.starts)
++            for index in tile_ids) or len(set(tile_ids)) != len(tile_ids)):
++        raise ValueError('Tile IDs must be a unique valid subset of the prepared plan')
++    search_radius_px = plan.options['search_radius_px']
++    max_angle_deg = plan.options['max_angle_deg']
++    sample_spacing_px = plan.options['sample_spacing_px']
++    min_segment_length_px = plan.options['min_segment_length_px']
++    min_pair_overlap_px = plan.options['min_pair_overlap_px']
++    min_edge_contrast = plan.options['min_edge_contrast']
++    min_contrast = plan.options['min_contrast']
++    max_pair_width_px = plan.options['max_pair_width_px']
++    single_edge_max_offset_px = plan.options['single_edge_max_offset_px']
++    collect_width_samples = plan.options['collect_width_samples']
++    diagnostics_level = plan.options['diagnostics_level']
++    prior, lower = plan.prior, plan.lower
++    radius, starts = plan.radius, plan.starts
++    prior_direction, normal_components, basis = plan.prior_direction, plan.normal_components, plan.basis
++    native = None
++    if plan.diagnostics['evidence_backend'] == 'native':
++        from . import _native_lsd as native
++    if detector is None:
++        detector = cv2.createLineSegmentDetector(cv2.LSD_REFINE_STD)
++    full = diagnostics_level == 'full'
++    diagnostics = dict(block_count=0, pixel_count=0, lsd_calls=0, lsd_segments=0,
++        retained_edges=0, native_tiles=0, native_fallback_tiles=0,
++        timings_ms=dict(sampling=0., lsd=0., native_evidence=0.))
++    if full:
++        diagnostics['tiles'] = []
++    all_records = []
++    for tile_id in tile_ids:
++        begin = starts[tile_id]
+         mark = perf_counter()
+-        along_values = np.arange(begin, min(upper, begin + tile_span) + .001, dtype=np.float32)
++        along_values = plan.along_values[tile_id]
+         mx, my = _tile_maps(prior.p0, prior_direction, normal_components, along_values)
+         tile, valid = sample_observation_tile(shared, mx, my)
+         diagnostics['timings_ms']['sampling'] += (perf_counter() - mark) * 1000.
+@@ -517,15 +590,73 @@ def observe_full_line(frame_bgr, prior, *, occlusion_mask=None, tile_length_px=1
+                 covered_bins=paired_bins, bin_origin=lower)
+             records.extend(singles)
+         diagnostics['timings_ms']['sampling'] += (perf_counter() - mark) * 1000.
+-        diagnostics['tiles'].append(dict(tile_id=tile_id, along_start_px=float(begin),
+-            along_end_px=float(along_values[-1]), lsd_segments=count, retained_edges=retained_edges,
+-            evidence_backend='native' if native_result is not None else 'python',
+-            tile_shape=list(tile.shape),
+-            lsd_called=reason not in ('insufficient_observed_pixels', 'insufficient_local_contrast'),
+-            candidate_samples=len(records), paired_samples=(int(np.count_nonzero(records[:, 8]))
+-                if isinstance(records, np.ndarray) else sum(r['paired'] for r in records)),
+-            local_contrast=contrast, reason=reason))
++        diagnostics['block_count'] += 1
++        diagnostics['pixel_count'] += int(tile.size)
++        diagnostics['lsd_calls'] += int(reason not in ('insufficient_observed_pixels', 'insufficient_local_contrast'))
++        if full:
++            diagnostics['tiles'].append(dict(tile_id=tile_id, along_start_px=float(begin),
++                along_end_px=float(along_values[-1]), lsd_segments=count, retained_edges=retained_edges,
++                evidence_backend='native' if native_result is not None else 'python',
++                tile_shape=list(tile.shape),
++                lsd_called=reason not in ('insufficient_observed_pixels', 'insufficient_local_contrast'),
++                candidate_samples=len(records), paired_samples=(int(np.count_nonzero(records[:, 8]))
++                    if isinstance(records, np.ndarray) else sum(r['paired'] for r in records)),
++                local_contrast=contrast, reason=reason))
+         all_records.append((tile_id, records))
++    diagnostics['timings_ms']['total'] = (perf_counter()-started)*1000.
++    return TileGroupResult(tuple(map(int, tile_ids)), all_records, diagnostics)
++
++
++def merge_full_line(plan, groups):
++    """Restore original tile order, then apply unchanged de-duplication and SVD."""
++    merge_started = perf_counter()
++    groups = tuple(groups)
++    search_radius_px = plan.options['search_radius_px']
++    max_angle_deg = plan.options['max_angle_deg']
++    sample_spacing_px = plan.options['sample_spacing_px']
++    min_support = plan.options['min_support']
++    min_sample_span_px = plan.options['min_sample_span_px']
++    max_tile_weight = plan.options['max_tile_weight']
++    robust_inlier_px = plan.options['robust_inlier_px']
++    collect_width_samples = plan.options['collect_width_samples']
++    compute_uncertainty = plan.options['compute_uncertainty']
++    diagnostics_level = plan.options['diagnostics_level']
++    started, prior, visible = plan.started, plan.prior, plan.visible
++    lower, length = plan.lower, plan.length
++    prior_direction, prior_normal = plan.prior_direction, plan.prior_normal
++    diagnostics = {**plan.diagnostics, 'timings_ms': dict(plan.diagnostics['timings_ms'])}
++    if diagnostics_level == 'full':
++        diagnostics['tiles'] = []
++    ordered = {}
++    for group in groups:
++        for tile_id, records in group.records:
++            if tile_id in ordered:
++                raise ValueError('Tile groups must partition the prepared tiles exactly once')
++            ordered[tile_id] = records
++        for name in ('block_count', 'pixel_count', 'lsd_calls', 'lsd_segments', 'retained_edges',
++                     'native_tiles', 'native_fallback_tiles'):
++            diagnostics[name] += group.diagnostics[name]
++        for name in ('sampling', 'lsd', 'native_evidence'):
++            diagnostics['timings_ms'][name] += group.diagnostics['timings_ms'][name]
++        if diagnostics_level == 'full':
++            diagnostics['tiles'].extend(group.diagnostics['tiles'])
++    expected = set() if plan.early_reason is not None else set(range(len(plan.starts)))
++    if set(ordered) != expected:
++        raise ValueError('Tile groups must partition the prepared tiles exactly once')
++    if diagnostics_level == 'full':
++        diagnostics['tiles'].sort(key=lambda item: item['tile_id'])
++    diagnostics['timings_ms']['tile_processing'] = sum(group.diagnostics['timings_ms']['total'] for group in groups)
++    all_records = [(tile_id, ordered[tile_id]) for tile_id in sorted(ordered)]
++    samples = np.empty((0, 2), np.float64)
++    weights = np.empty(0, np.float64)
++    def finish(reason, geometry=None, confidence=0., support=0., residual=None, widths=None):
++        diagnostics['reason'] = reason
++        diagnostics['timings_ms']['merge_fit'] = (perf_counter() - merge_started) * 1000.
++        diagnostics['timings_ms']['total'] = (perf_counter() - started) * 1000.
++        return BlockLineObservation(geometry, float(confidence), float(support), residual,
++                                    samples.copy(), weights.copy(), widths or [], diagnostics)
++    if plan.early_reason is not None:
++        return finish(plan.early_reason)
+     candidate_count = sum(len(records) for _, records in all_records)
+     diagnostics['candidate_samples'] = candidate_count
+     # One observation per along-line bin. Overlapping tiles, both detections of
+@@ -642,3 +773,32 @@ def observe_full_line(frame_bgr, prior, *, occlusion_mask=None, tile_length_px=1
+             prior, geometry, samples, weights, tile_ids, visible)
+         diagnostics['timings_ms']['uncertainty'] = (perf_counter() - mark) * 1000.
+     return finish('block_lsd_svd', geometry, confidence, support, rms, width_samples)
++
++def observe_full_line(frame_bgr, prior, *, occlusion_mask=None, tile_length_px=160,
++                      overlap_px=24, search_radius_px=16., max_angle_deg=8.,
++                      sample_spacing_px=8., min_segment_length_px=18.,
++                      min_pair_overlap_px=24., min_edge_contrast=3., min_contrast=6.,
++                      max_pair_width_px=64., single_edge_max_offset_px=3.,
++                      min_support=.15, min_sample_span_px=32., max_tile_weight=1.,
++                      robust_inlier_px=2., gray_image=None, prepared=None, backend='auto',
++                      collect_width_samples=True, compute_uncertainty=True, diagnostics_level='full'):
++    """Observe all tiles serially through the same plan/group/merge pipeline.
++
++    Full diagnostics retain ordered per-tile records; minimal diagnostics omit
++    those dictionaries and retain complete aggregate workload/fit diagnostics.
++    ``pixel_count`` includes overlap and every sampled tile pixel. Tile timers
++    report summed work; total reports this synchronous call's wall time.
++    """
++    plan, shared = prepare_full_line(frame_bgr, prior, occlusion_mask=occlusion_mask,
++        tile_length_px=tile_length_px, overlap_px=overlap_px, search_radius_px=search_radius_px,
++        max_angle_deg=max_angle_deg, sample_spacing_px=sample_spacing_px,
++        min_segment_length_px=min_segment_length_px, min_pair_overlap_px=min_pair_overlap_px,
++        min_edge_contrast=min_edge_contrast, min_contrast=min_contrast,
++        max_pair_width_px=max_pair_width_px, single_edge_max_offset_px=single_edge_max_offset_px,
++        min_support=min_support, min_sample_span_px=min_sample_span_px,
++        max_tile_weight=max_tile_weight, robust_inlier_px=robust_inlier_px,
++        gray_image=gray_image, prepared=prepared, backend=backend,
++        collect_width_samples=collect_width_samples, compute_uncertainty=compute_uncertainty,
++        diagnostics_level=diagnostics_level)
++    groups = [] if plan.early_reason is not None else [run_tile_group(plan, shared, range(len(plan.starts)))]
++    return merge_full_line(plan, groups)
+diff --git a/white_line/full_line.py b/white_line/full_line.py
+index 01dc1e0..a70bc53 100644
+--- a/white_line/full_line.py
++++ b/white_line/full_line.py
+@@ -86,6 +86,30 @@ def _rigid_correction(prior, stable, reference):
+     return matrix
+ 
+ 
++def _scalar_diagnostics(values):
++    """Own a small scalar summary, excluding image/point/detail collections."""
++    return {key: value.item() if isinstance(value, np.generic) else value
++        for key, value in values.items()
++        if value is None or isinstance(value, (str, bool, int, float, np.generic))}
++
++
++def _minimal_observation_diagnostics(values):
++    result = _scalar_diagnostics(values)
++    for key in ('timings_ms', 'uncertainty'):
++        if key in values:
++            result[key] = values[key]
++    return result
++
++
++def _minimal_process_diagnostics(values):
++    if values is None:
++        return None
++    result = _scalar_diagnostics(values)
++    if 'workers' in values:
++        result['workers'] = [_scalar_diagnostics(worker) for worker in values['workers']]
++    return result
++
++
+ class FullLineSegmenter:
+     """Ordered tracking or independent single-frame observations, with fixed widths.
+ 
+@@ -103,7 +127,8 @@ class FullLineSegmenter:
+                  observation_hold_ms=250., observer_mode='lsd', tracking_mode='ema',
+                  adaptive_process_std_px=.02, warmup_lsd_options=None, observer_workers=1,
+                  observer_execution='thread', processing_mode='ordered', independent_workers=0,
+-                 raster_backend='python'):
++                 raster_backend='python', observer_granularity='parent', tile_group_size=4,
++                 diagnostics_level='full'):
+         values = (geometry_tau_ms, max_gap_ms, max_offset_px, min_calibration_quality,
+                   margin_px, feather_px, end_margin_px, bootstrap_width, observation_hold_ms)
+         if not all(math.isfinite(v) and v >= 0 for v in values) or min(
+@@ -133,6 +158,17 @@ class FullLineSegmenter:
+             raise ValueError('independent_workers must be an integer in [0,4]')
+         if raster_backend not in ('python', 'auto', 'native'):
+             raise ValueError('raster_backend must be python, auto or native')
++        if observer_granularity not in ('parent', 'tile_group'):
++            raise ValueError('observer_granularity must be parent or tile_group')
++        if observer_granularity == 'tile_group' and (observer_mode != 'lsd' or observer_execution != 'process'):
++            raise ValueError('tile_group observation requires lsd mode and process execution')
++        if (isinstance(tile_group_size, (bool, np.bool_)) or
++                not isinstance(tile_group_size, (int, np.integer)) or tile_group_size < 1):
++            raise ValueError('tile_group_size must be a positive integer')
++        if diagnostics_level not in ('full', 'minimal'):
++            raise ValueError('diagnostics_level must be full or minimal')
++        self.observer_granularity = observer_granularity
++        self.tile_group_size, self.diagnostics_level = int(tile_group_size), diagnostics_level
+         self.processing_mode = processing_mode
+         self.independent_workers, self.raster_backend = int(independent_workers), raster_backend
+         self._independent_pool = None
+@@ -146,7 +182,9 @@ class FullLineSegmenter:
+             observation_hold_ms=observation_hold_ms, observer_mode=observer_mode, tracking_mode=tracking_mode,
+             adaptive_process_std_px=adaptive_process_std_px, warmup_lsd_options=copy.deepcopy(warmup_lsd_options),
+             observer_workers=observer_workers, observer_execution=observer_execution,
+-            processing_mode='independent', independent_workers=0, raster_backend=raster_backend)
++            processing_mode='independent', independent_workers=0, raster_backend=raster_backend,
++            observer_granularity=observer_granularity, tile_group_size=int(tile_group_size),
++            diagnostics_level=diagnostics_level)
+         self.observer_workers = int(observer_workers)
+         self.observer_execution = observer_execution
+         self._observer_executor = None
+@@ -586,7 +624,9 @@ class FullLineSegmenter:
+             # Live geometry always uses frozen projected widths. Width evidence
+             # remains enabled by default on the public/warmup observer path.
+             options.setdefault('collect_width_samples', False)
+-        if self.observer_workers > 1 and len(jobs) > 1:
++            options['diagnostics_level'] = self.diagnostics_level
++        grouped = self.observer_granularity == 'tile_group'
++        if self.observer_workers > 1 and (len(jobs) > 1 or (grouped and jobs)):
+             waiting = perf_counter()
+             with self._observer_resource_lock:
+                 resource_wait_ms = (perf_counter() - waiting)*1000.
+@@ -597,14 +637,19 @@ class FullLineSegmenter:
+                             backend=options.get('backend', 'auto'), compact_results=True)
+                     from .parallel_observation import current_borrowed_inputs
+                     borrowed = current_borrowed_inputs(frame, occlusion)
+-                    if borrowed is None:
++                    if grouped:
++                        observations = self._process_pool.observe_tile_groups(frame, priors, occlusion,
++                            options, group_size=self.tile_group_size, descriptors=borrowed)
++                    elif borrowed is None:
+                         observations = self._process_pool.observe(frame, priors, occlusion, options)
+                     else:
+                         observations = self._process_pool.observe_borrowed(frame, priors, occlusion,
+                             options, descriptors=borrowed)
+                     # The next concurrent call may replace the pool diagnostics.
+                     # Own this small metadata before releasing the resource lock.
+-                    process_info = copy.deepcopy(self._process_pool.diagnostics)
++                    process_info = (copy.deepcopy(self._process_pool.diagnostics)
++                        if self.diagnostics_level == 'full' else
++                        _minimal_process_diagnostics(self._process_pool.diagnostics))
+                 else:
+                     if self._observer_executor is None:
+                         self._observer_executor = ThreadPoolExecutor(max_workers=self.observer_workers,
+@@ -685,12 +730,18 @@ class FullLineSegmenter:
+                         covariances[parent.region_id] = np.asarray(detail['anchor_covariance_px2'], float).copy()
+                         covariance_normals[parent.region_id] = np.asarray(detail['covariance_normal'], float).copy()
+                 tracking_ms += (perf_counter() - mark) * 1000.
+-            parent_diagnostics[parent.region_id] = {**detail,
+-                'observation': None if observation is None else observation.diagnostics,
++            summary_detail = detail if self.diagnostics_level == 'full' else _scalar_diagnostics(detail)
++            observation_detail = (None if observation is None else observation.diagnostics
++                if self.diagnostics_level == 'full' else
++                _minimal_observation_diagnostics(observation.diagnostics))
++            parent_diagnostics[parent.region_id] = {**summary_detail,
++                'observation': observation_detail,
+                 'confidence': 0. if observation is None else float(observation.confidence),
+                 'support': 0. if observation is None else float(observation.support),
+-                'observation_scope': 'child_only' if self.child_only else 'full_parent',
+-                'observed_geometry': None if observation is None or observation.geometry is None else observation.geometry.to_dict()}
++                'observation_scope': 'child_only' if self.child_only else 'full_parent'}
++            if self.diagnostics_level == 'full':
++                parent_diagnostics[parent.region_id]['observed_geometry'] = (
++                    None if observation is None or observation.geometry is None else observation.geometry.to_dict())
+             base = dict(region_id=child.region_id, bbox=child.bbox, status=child.status,
+                 projected_endpoints=None if child.endpoints is None else child.endpoints.copy(),
+                 geometry=None, geometry_band=None, visible_mask=None, visible_confidence=None,
+@@ -741,7 +792,8 @@ class FullLineSegmenter:
+             raster_ms += (perf_counter() - mark) * 1000.
+             status = 'protected' if quality >= self.min_calibration_quality else 'calibration_untrusted'
+             base.update(status=status, geometry=geometry,
+-                diagnostics={'protection': {**detail, 'status': status, 'parent_id': parent.region_id,
++                diagnostics={'protection': {**(detail if self.diagnostics_level == 'full'
++                    else _scalar_diagnostics(detail)), 'status': status, 'parent_id': parent.region_id,
+                     'projected_widths_px': child.widths.tolist(),
+                     'output_widths_px': [geometry.width0, geometry.width1],
+                     'width_source': 'diagnostic_pixel_prior' if profile is None else 'frozen_world_width_projection',
+@@ -763,21 +815,28 @@ class FullLineSegmenter:
+             self._previous_H = None if H is None else H.copy()
+             self._template = None if template is None else template.copy()
+             self._motion_model._previous_small, self._motion_model._previous_allowed = small, allowed
++        frame_diagnostics = dict(reset_reason=reset, parents=parent_diagnostics, protection_motion=motion_info,
++            match_id=self.match_id, processing_mode=processing_mode,
++            history_used=any(parent['history_used'] for parent in parent_diagnostics.values()),
++            width_feedback_from_live_pixels=False, child_only=self.child_only,
++            observer_mode=self.observer_mode, tracking_mode=self.tracking_mode,
++            observer_workers=self.observer_workers, observer_execution=self.observer_execution,
++            independent_workers=self.independent_workers, raster_backend=self.raster_backend,
++            observer_granularity=self.observer_granularity, tile_group_size=self.tile_group_size,
++            diagnostics_level=self.diagnostics_level, process_observers=process_info,
++            observation_stage_is_wall_time=True, alpha_semantics='one_preserves_current_original_pixels')
++        if self.diagnostics_level == 'full':
++            frame_diagnostics['width_profile'] = profile
++        else:
++            frame_diagnostics['protection_motion'] = _scalar_diagnostics(motion_info)
++            frame_diagnostics['protection_motion']['estimate'] = _scalar_diagnostics(motion_info.get('estimate', {}))
++            frame_diagnostics['width_profile_summary'] = (None if profile is None else
++                dict(match_id=profile['match_id'], coordinate_units=profile['coordinate_units'],
++                     frozen=True, widths_world=dict(profile['widths_world'])))
+         return ProtectedFrameResult(int(frame_id), float(timestamp), scene, tuple(frame.shape), regions,
+             dict(total=(perf_counter()-started)*1000., block_observation=observation_ms,
+                  input_validation=validation_ms, projection=projection_ms,
+                  position_tracking=tracking_ms, protection_raster=raster_ms,
+                  protection_motion=motion_info['elapsed_ms'], shared_preparation=prepared.preparation_ms,
+                  observer_resource_wait=resource_wait_ms),
+-            dict(reset_reason=reset, parents=parent_diagnostics, protection_motion=motion_info,
+-                 match_id=self.match_id, width_profile=profile,
+-                 processing_mode=processing_mode,
+-                 history_used=any(parent['history_used'] for parent in parent_diagnostics.values()),
+-                 width_feedback_from_live_pixels=False, child_only=self.child_only,
+-                 observer_mode=self.observer_mode, tracking_mode=self.tracking_mode,
+-                 observer_workers=self.observer_workers,
+-                 observer_execution=self.observer_execution,
+-                 independent_workers=self.independent_workers, raster_backend=self.raster_backend,
+-                 process_observers=process_info,
+-                 observation_stage_is_wall_time=True,
+-                 alpha_semantics='one_preserves_current_original_pixels'))
++            frame_diagnostics)
+diff --git a/white_line/independent_process.py b/white_line/independent_process.py
+index e2aba92..34160bd 100644
+--- a/white_line/independent_process.py
++++ b/white_line/independent_process.py
+@@ -17,6 +17,7 @@ from multiprocessing import shared_memory
+ import os
+ import select
+ import signal
++import struct
+ from threading import Condition, RLock, get_ident
+ from time import perf_counter, sleep
+ 
+@@ -28,6 +29,11 @@ from .parallel_observation import (_error_record, _InputLayout, _input_layouts,
+                                    borrowed_input_scope)
+ 
+ 
++_ALPHA_FIELDS = ('protection_alpha', 'raw_protection_alpha')
++_ALPHA_DESCRIPTION = struct.Struct('<5Q')
++_ALPHA_DESCRIPTION_MAGIC = b'WLA1'
++
++
+ def _initialize_worker(flags, options, index):
+     import cv2
+     from .full_line import FullLineSegmenter
+@@ -104,11 +110,11 @@ def _output_layout(frame_shape):
+     return _InputLayout((capacity,), np.dtype(np.uint8))
+ 
+ 
+-def _pack_output(result, output):
++def _pack_output(result, output, *, compact=False):
+     """Replace only the two alpha fields by lossless shared-array descriptors."""
+     arrays, offset = [], 0
+     for index, region in enumerate(result.regions):
+-        for name in ('protection_alpha', 'raw_protection_alpha'):
++        for name in _ALPHA_FIELDS:
+             array = getattr(region, name)
+             if array is None:
+                 continue
+@@ -119,28 +125,46 @@ def _pack_output(result, output):
+                 raise ValueError('Shared alpha output exceeds the prepared frame capacity')
+             arrays.append((index, name, array, offset))
+             offset += array.nbytes
+-    descriptions = []
++    descriptions = bytearray(_ALPHA_DESCRIPTION_MAGIC) if compact else []
+     for index, name, array, position in arrays:
+         destination = np.ndarray(array.shape, array.dtype, buffer=output, offset=position)
+         np.copyto(destination, array)
+         setattr(result.regions[index], name, None)
+-        descriptions.append(dict(region_index=index, field=name, offset=position,
+-            shape=tuple(array.shape), dtype=array.dtype.str))
+-    return descriptions, offset
++        if compact:
++            descriptions.extend(_ALPHA_DESCRIPTION.pack(index, _ALPHA_FIELDS.index(name), position,
++                                                       *array.shape))
++        else:
++            descriptions.append(dict(region_index=index, field=name, offset=position,
++                shape=tuple(array.shape), dtype=array.dtype.str))
++    return bytes(descriptions) if compact else descriptions, offset
+ 
+ 
+ def _unpack_output(result, output, descriptions):
+     seen, position = set(), 0
+     source = None
+     try:
+-        if not isinstance(descriptions, list):
++        compact = isinstance(descriptions, bytes)
++        if compact:
++            if (not descriptions.startswith(_ALPHA_DESCRIPTION_MAGIC) or
++                    (len(descriptions)-len(_ALPHA_DESCRIPTION_MAGIC)) % _ALPHA_DESCRIPTION.size):
++                raise BrokenProcessPool('Invalid independent compact output descriptors')
++            records = _ALPHA_DESCRIPTION.iter_unpack(descriptions[len(_ALPHA_DESCRIPTION_MAGIC):])
++        elif isinstance(descriptions, list):
++            records = descriptions
++        else:
+             raise BrokenProcessPool('Invalid independent shared output descriptors')
+-        for description in descriptions:
++        for description in records:
+             try:
+-                index, name = description['region_index'], description['field']
+-                offset, shape, dtype = description['offset'], description['shape'], np.dtype(description['dtype'])
++                if compact:
++                    index, field, offset, height, width = description
++                    if field >= len(_ALPHA_FIELDS):
++                        raise ValueError('Invalid compact alpha field')
++                    name, shape, dtype = _ALPHA_FIELDS[field], (height, width), np.dtype(np.float32)
++                else:
++                    index, name = description['region_index'], description['field']
++                    offset, shape, dtype = description['offset'], description['shape'], np.dtype(description['dtype'])
+                 if (type(index) is not int or not 0 <= index < len(result.regions)
+-                        or name not in ('protection_alpha', 'raw_protection_alpha')
++                        or name not in _ALPHA_FIELDS
+                         or (index, name) in seen or type(offset) is not int or offset != position
+                         or not isinstance(shape, (tuple, list)) or len(shape) != 2
+                         or any(type(value) is not int or value < 0 for value in shape)
+@@ -179,13 +203,15 @@ def _run_frame(core, cache, payload):
+         with borrowed_input_scope(image, mask, image_descriptor, mask_descriptor):
+             result = getattr(core, method)(image, frame_id, timestamp, **arguments)
+         computed = perf_counter()
+-        descriptions, output_bytes = _pack_output(result, output)
++        minimal = getattr(core, 'diagnostics_level', 'full') == 'minimal'
++        descriptions, output_bytes = _pack_output(result, output, compact=minimal)
+         ready = perf_counter()
+         return result, dict(pid=os.getpid(), queue_delay_ms=(started-dispatched)*1000.,
+             attach_ms=(attached-started)*1000., worker_core_ms=(computed-attached)*1000.,
+             worker_envelope_ms=(ready-started)*1000., result_ready_counter=ready,
+             worker_output_copy_ms=(ready-computed)*1000., output_bytes=output_bytes,
+             output_buffer_capacity_bytes=output.nbytes,
++            output_descriptor_protocol='compact-v1' if minimal else 'records-v1',
+             cached_mappings=len(cache), mapping_reused=before == len(cache)), descriptions
+     finally:
+         image = mask = output = None
+diff --git a/white_line/parallel_observation.py b/white_line/parallel_observation.py
+index a2b99b4..238af2a 100644
+--- a/white_line/parallel_observation.py
++++ b/white_line/parallel_observation.py
+@@ -15,6 +15,7 @@ from copy import deepcopy
+ from dataclasses import dataclass
+ import multiprocessing as mp
+ from multiprocessing import shared_memory
++from multiprocessing.reduction import ForkingPickler
+ import math
+ import os
+ from threading import Lock
+@@ -31,6 +32,7 @@ _WORKER_INFO = None
+ _SHARED_CACHE = {}
+ _MAPPING_OPENS = 0
+ _BORROWED_INPUTS = ContextVar('white_line_borrowed_inputs', default=None)
++_COALESCE_SHORT_PARENT = False
+ 
+ 
+ @contextmanager
+@@ -284,6 +286,145 @@ def _observe_shared(frame_descriptor, mask_descriptor, prior_values, options,
+         prepared = frame = mask = None
+ 
+ 
++def _complete_parent_plans(jobs):
++    plans, selected = {}, {}
++    for index, plan, tile_ids in jobs:
++        plans[index] = plan
++        selected.setdefault(index, []).extend(tile_ids)
++    return {index: plan for index, plan in plans.items()
++            if len(selected[index]) == len(plan.along_values)
++            and set(selected[index]) == set(range(len(plan.along_values)))}
++
++
++def _assign_tile_tasks(tasks, workers, *, initial_bundles=None, initial_loads=None):
++    bundles = ([[] for _ in range(workers)] if initial_bundles is None
++               else [list(jobs) for jobs in initial_bundles])
++    loads = [0]*workers if initial_loads is None else list(initial_loads)
++    for pixels, index, plan, tile_ids in sorted(tasks, key=lambda task: (-task[0], task[1], task[3][0])):
++        slot = min(range(workers), key=lambda item: (loads[item], item))
++        bundles[slot].append((index, plan, tile_ids))
++        loads[slot] += pixels
++    return bundles, loads
++
++
++def _schedule_tile_groups(tasks, plans, workers):
++    """Keep ordinary balancing unless bounded short-parent affinity fits its budget."""
++    baseline, loads = _assign_tile_tasks(tasks, workers)
++    baseline_max = max(loads, default=0)
++    info = dict(coalesced_parent_index=None, coalesce_split_groups=False,
++        baseline_pixel_makespan=baseline_max, reserved_pixel_makespan=baseline_max,
++        local_fit_budget_pixels=0, coalesce_allowed_increase_pixels=0)
++    active = sorted({index for _, index, _, _ in tasks})
++    if not _COALESCE_SHORT_PARENT or workers < 2 or len(active) != 2:
++        return baseline, info
++    totals = {index: sum(pixels for pixels, parent, _, _ in tasks if parent == index) for index in active}
++    short = min(active, key=lambda index: (totals[index], index))
++    if any(short in _complete_parent_plans(jobs) for jobs in baseline):
++        return baseline, info
++    short_plan = plans[short]
++    budget = max(int(short_plan.normal_components.shape[0])*values.size for values in short_plan.along_values)
++    allowance = max(1, min(budget//4, baseline_max//40))
++    info.update(local_fit_budget_pixels=budget, coalesce_allowed_increase_pixels=allowance)
++    remaining = []
++    for index in active:
++        if index != short:
++            plan = plans[index]
++            # group_size remains an upper bound; finer long-line tasks can
++            # recover balance while reserving a whole tile's pixel budget for fit.
++            for tile_id, values in enumerate(plan.along_values):
++                remaining.append((int(plan.normal_components.shape[0])*values.size,
++                                  index, plan, (tile_id,)))
++    best = None
++    for owner in range(workers):
++        initial = [[] for _ in range(workers)]
++        initial[owner] = [(index, plan, tile_ids) for _, index, plan, tile_ids in tasks if index == short]
++        reserved = [0]*workers
++        reserved[owner] = totals[short]+budget
++        candidate, candidate_loads = _assign_tile_tasks(remaining, workers,
++            initial_bundles=initial, initial_loads=reserved)
++        for slot, jobs in enumerate(candidate):
++            for index, plan in _complete_parent_plans(jobs).items():
++                if index != short:
++                    candidate_loads[slot] += max(int(plan.normal_components.shape[0])*values.size
++                                                 for values in plan.along_values)
++        critical = max(candidate_loads)
++        rank = (critical, sum(load*load for load in candidate_loads), owner)
++        if critical <= baseline_max+allowance and (best is None or rank < best[0]):
++            best = rank, candidate
++    if best is None:
++        return baseline, info
++    info.update(coalesced_parent_index=short, coalesce_split_groups=True,
++                reserved_pixel_makespan=best[0][0])
++    return best[1], info
++
++
++def _compact_parent_observation(observation):
++    from .block_lsd import BlockLineObservation
++    return BlockLineObservation(observation.geometry, observation.confidence,
++        observation.support, observation.residual_px, np.empty((0, 2), np.float64),
++        np.empty(0, np.float64), [], observation.diagnostics)
++
++
++def _observe_tile_bundle(frame_descriptor, mask_descriptor, jobs, compact_results, dispatched_counter):
++    """One worker message runs several contiguous groups over one shared input."""
++    import cv2
++    from .block_lsd import run_tile_group, merge_full_line
++    started = perf_counter()
++    frame = mask = prepared = None
++    try:
++        opens_before = _MAPPING_OPENS
++        frame = _cached_input('frame', frame_descriptor)
++        mask = _cached_input('mask', mask_descriptor)
++        attached = perf_counter()
++        prepared = object.__new__(LocalObservationFrame)
++        for key, value in dict(source_frame=frame, occlusion_mask=mask,
++                frame_shape=tuple(frame.shape), preparation_ms=0.).items():
++            object.__setattr__(prepared, key, value)
++        detector_started = perf_counter()
++        detector = cv2.createLineSegmentDetector(cv2.LSD_REFINE_STD)
++        detector_creation_ms = (perf_counter()-detector_started)*1000.
++        results = [(index, run_tile_group(plan, prepared, tile_ids, detector=detector))
++                   for index, plan, tile_ids in jobs]
++        complete = _complete_parent_plans(jobs)
++        tiles_done = perf_counter()
++        fitted = []
++        for index, plan in sorted(complete.items()):
++            observation = merge_full_line(plan, [result for parent, result in results if parent == index])
++            if compact_results:
++                observation = _compact_parent_observation(observation)
++            fitted.append((index, observation))
++        observed = perf_counter()
++        counts = {name: sum(result.diagnostics[name] for _, result in results)
++                  for name in ('block_count', 'pixel_count', 'lsd_calls')}
++        candidate_count, candidate_array_bytes = 0, 0
++        for _, result in results:
++            for _, records in result.records:
++                candidate_count += len(records)
++                if isinstance(records, np.ndarray):
++                    candidate_array_bytes += records.nbytes
++                else:
++                    candidate_array_bytes += sum(record['point'].nbytes
++                        + (record['normal'].nbytes if 'normal' in record else 0) for record in records)
++        returned = [(index, result) for index, result in results if index not in complete]
++        returned_candidate_bytes = sum(records.nbytes if isinstance(records, np.ndarray)
++            else sum(record['point'].nbytes + (record['normal'].nbytes if 'normal' in record else 0)
++                     for record in records)
++            for _, result in returned for _, records in result.records)
++        ready = perf_counter()
++        return returned, fitted, dict(pid=os.getpid(), group_count=len(jobs), **counts,
++            candidate_count=candidate_count, candidate_array_bytes=candidate_array_bytes,
++            returned_candidate_array_bytes=returned_candidate_bytes,
++            complete_parent_count=len(fitted), worker_local_fit_ms=(observed-tiles_done)*1000. if fitted else 0.,
++            worker_tile_group_ms=(tiles_done-attached)*1000.,
++            detector_creation_ms=detector_creation_ms,
++            queue_delay_ms=(started-dispatched_counter)*1000., attach_ms=(attached-started)*1000.,
++            observation_ms=(observed-attached)*1000., wall_ms=(ready-started)*1000.,
++            result_ready_counter=ready, cached_mappings=len(_SHARED_CACHE),
++            mapping_opens=_MAPPING_OPENS, mapping_reused=_MAPPING_OPENS == opens_before)
++    finally:
++        prepared = frame = mask = None
++
++
+ def _error_record(error):
+     return dict(type=type(error).__name__, module=type(error).__module__,
+                 message=str(error), traceback=traceback.format_exc())
+@@ -311,6 +452,7 @@ def _worker_loop(connection, flags, backend, slot):
+             connection.send(('startup_error', 0, _error_record(error)))
+             return
+         while True:
++            result = payload = None
+             try:
+                 command, sequence, payload = connection.recv()
+             except EOFError:
+@@ -322,6 +464,8 @@ def _worker_loop(connection, flags, backend, slot):
+             try:
+                 if command == 'observe':
+                     result = _observe_shared(*payload)
++                elif command == 'tile_groups':
++                    result = _observe_tile_bundle(*payload)
+                 elif command == 'prepare':
+                     result = _prepare_shared_inputs(*payload)
+                 elif command == 'flush':
+@@ -333,6 +477,10 @@ def _worker_loop(connection, flags, backend, slot):
+                 connection.send(('error', sequence, _error_record(error)))
+             else:
+                 connection.send(('ok', sequence, result))
++            finally:
++                # Group matrices can be much larger than a fitted parent.
++                # Keep no completed bundle or plan after sending its reply.
++                result = payload = None
+     finally:
+         try:
+             _release_worker_mappings()
+@@ -406,6 +554,7 @@ class ParentProcessPool:
+         self.diagnostics = {}
+         self.preparation_info = {}
+         self._borrowed_descriptors = None
++        self._last_receive_bytes = 0
+ 
+     def _enter_call(self):
+         if not self._lock.acquire(blocking=False):
+@@ -469,12 +618,18 @@ class ParentProcessPool:
+             raise BrokenProcessPool(f'Observer worker {slot} channel failed') from error
+         return sequence
+ 
+-    def _receive(self, slot, sequence, *, timeout=30.):
++    def _receive(self, slot, sequence, *, timeout=30., measure_bytes=False):
+         connection = self._connections[slot]
+         try:
+             if not connection.poll(timeout):
+                 raise TimeoutError(f'Observer worker {slot} did not respond in {timeout:g} seconds')
+-            kind, received_sequence, payload = connection.recv()
++            if measure_bytes:
++                encoded = connection.recv_bytes()
++                self._last_receive_bytes = len(encoded)
++                kind, received_sequence, payload = ForkingPickler.loads(encoded)
++            else:
++                self._last_receive_bytes = 0
++                kind, received_sequence, payload = connection.recv()
+         except (EOFError, OSError, TimeoutError) as error:
+             self._broken = True
+             raise BrokenProcessPool(f'Observer worker {slot} channel failed: {error}') from error
+@@ -732,6 +887,175 @@ class ParentProcessPool:
+             raise ValueError('Borrowed mask descriptor must match supplied mask')
+         return self._observe(frame, priors, occlusion_mask, observer_options, normalized)
+ 
++    def observe_tile_groups(self, frame, priors, occlusion_mask=None, observer_options=None,
++                            *, group_size=4, descriptors=None):
++        """Balance contiguous groups across all parents, with one bundle per worker.
++
++        ``group_size`` is an upper bound. A short frame is split further when
++        possible so a single visible line can use every available worker. Every
++        tile is returned, reordered by parent/tile identity, and fitted once.
++        """
++        from .block_lsd import prepare_full_line, merge_full_line, BlockLineObservation
++        if (isinstance(group_size, (bool, np.bool_))
++                or not isinstance(group_size, (int, np.integer)) or group_size < 1):
++            raise ValueError('group_size must be a positive integer')
++        self._enter_call()
++        started = perf_counter()
++        detail = dict(status='preparing', transport='fixed_private_pipes',
++            execution_scope='tile_groups', group_size=int(group_size),
++            startup_this_call_ms=0., validation_ms=0., plan_ms=0., merge_fit_ms=0.,
++            copy_ms=0., flush_ms=0., ipc_wall_ms=0., worker_work_sum_ms=0.,
++            worker_local_fit_ms=0., complete_parent_count=0,
++            submitted_jobs=0, joined_jobs=0, group_count=0, workers=[],
++            input_copy_bytes=0, shared_buffer_bytes=0, owned_input_bytes=0,
++            borrowed_input_bytes=0, result_payload_bytes=0, candidate_array_bytes=0,
++            block_count=0, pixel_count=0, lsd_calls=0, candidate_samples=0,
++            compact_results=self.compact_results)
++        requests, ipc_started = [], None
++        try:
++            mark = perf_counter()
++            shared = prepare_local_observation_frame(frame, occlusion_mask=occlusion_mask)
++            if not isinstance(priors, (tuple, list)) or len(priors) > 3:
++                raise ValueError('priors must contain at most three parent geometries')
++            if observer_options is not None and not isinstance(observer_options, dict):
++                raise ValueError('observer_options must be a dictionary')
++            options = dict(observer_options or {})
++            options.setdefault('backend', self.backend)
++            detail['requested_backend'] = options['backend']
++            detail['diagnostics_level'] = options.get('diagnostics_level', 'full')
++            if any(key in options for key in ('prepared', 'occlusion_mask', 'gray_image')):
++                raise ValueError('Shared image inputs cannot be passed as observer options')
++            borrowed = None
++            if descriptors is not None:
++                if not isinstance(descriptors, (tuple, list)) or len(descriptors) != 2:
++                    raise ValueError('Borrowed frame and mask descriptors are required')
++                _, _, borrowed = _borrowed_layouts(frame.shape, *descriptors)
++                if (occlusion_mask is None) != (borrowed[1] is None) or (occlusion_mask is not None
++                        and np.dtype(borrowed[1][2]) != occlusion_mask.dtype):
++                    raise ValueError('Borrowed mask descriptor must match supplied mask')
++            detail['validation_ms'] = (perf_counter()-mark)*1000.
++            mark = perf_counter()
++            plans = [None if prior is None else prepare_full_line(frame, prior,
++                        prepared=shared, **options)[0] for prior in priors]
++            total_tiles = sum(len(plan.along_values) for plan in plans if plan is not None)
++            effective_size = min(int(group_size), max(1, math.ceil(total_tiles/self.workers)))
++            tasks = []
++            for index, plan in enumerate(plans):
++                if plan is None:
++                    continue
++                for begin in range(0, len(plan.along_values), effective_size):
++                    tile_ids = tuple(range(begin, min(len(plan.along_values), begin+effective_size)))
++                    pixels = int(plan.normal_components.shape[0])*sum(plan.along_values[tile].size for tile in tile_ids)
++                    tasks.append((pixels, index, plan, tile_ids))
++            bundles, schedule_info = _schedule_tile_groups(tasks, plans, self.workers)
++            detail.update(group_count=sum(len(jobs) for jobs in bundles),
++                          effective_group_size=effective_size, **schedule_info)
++            detail['plan_ms'] = (perf_counter()-mark)*1000.
++            grouped = [[] for _ in priors]
++            locally_fitted = {}
++            if tasks:
++                if not self._processes:
++                    self._start_locked()
++                    detail['startup_this_call_ms'] = self.startup_info['startup_ms']
++                elif _opencv_flags() != self._flags:
++                    raise RuntimeError('OpenCV numeric flags changed after process startup; create a new pool')
++                if borrowed is not None:
++                    detail['flush_ms'] = self._select_borrowed(borrowed)
++                    image_descriptor, mask_descriptor = borrowed
++                    detail['borrowed_input_bytes'] = frame.nbytes + (0 if occlusion_mask is None else occlusion_mask.nbytes)
++                else:
++                    mark = perf_counter()
++                    detail['flush_ms'] = self._flush_before_replacement(frame, occlusion_mask)
++                    image_buffer = self._buffer_for('frame', frame)
++                    np.copyto(image_buffer.array, frame)
++                    image_descriptor = image_buffer.descriptor
++                    if occlusion_mask is None:
++                        previous = self._buffers.pop('mask', None)
++                        if previous is not None:
++                            previous.close()
++                        mask_descriptor = None
++                    else:
++                        mask_buffer = self._buffer_for('mask', occlusion_mask)
++                        np.copyto(mask_buffer.array, occlusion_mask)
++                        mask_descriptor = mask_buffer.descriptor
++                    detail['copy_ms'] = (perf_counter()-mark)*1000.
++                    detail['shared_buffer_bytes'] = sum(buffer.array.nbytes for buffer in self._buffers.values())
++                    detail['owned_input_bytes'] = detail['shared_buffer_bytes']
++                    detail['input_copy_bytes'] = frame.nbytes + (0 if occlusion_mask is None else occlusion_mask.nbytes)
++                ipc_started = perf_counter()
++                for slot, jobs in enumerate(bundles):
++                    if jobs:
++                        sequence = self._send(slot, 'tile_groups',
++                            (image_descriptor, mask_descriptor, jobs, self.compact_results, perf_counter()))
++                        requests.append((slot, sequence))
++                        detail['submitted_jobs'] += 1
++                failure = None
++                for slot, sequence in requests:
++                    kind, payload = self._receive(slot, sequence, measure_bytes=True)
++                    detail['joined_jobs'] += 1
++                    detail['result_payload_bytes'] += self._last_receive_bytes
++                    if kind == 'error':
++                        if failure is None:
++                            failure = _remote_error(payload)
++                    elif kind == 'ok':
++                        results, fitted, worker = payload
++                        received = perf_counter()
++                        for index, result in results:
++                            if (type(index) is not int or not 0 <= index < len(plans)
++                                    or plans[index] is None):
++                                raise BrokenProcessPool('Invalid partial tile-group parent identity')
++                            grouped[index].append(result)
++                        expected_complete = _complete_parent_plans(bundles[slot])
++                        for index, observation in fitted:
++                            if (type(index) is not int or not 0 <= index < len(plans)
++                                    or index not in expected_complete or index in locally_fitted
++                                    or not isinstance(observation, BlockLineObservation)):
++                                raise BrokenProcessPool('Invalid worker-local parent fit identity')
++                            locally_fitted[index] = observation
++                        detail['workers'].append(dict(worker_index=slot, **worker,
++                            result_payload_bytes=self._last_receive_bytes,
++                            return_delay_ms=(received-worker['result_ready_counter'])*1000.))
++                        detail['candidate_array_bytes'] += worker['candidate_array_bytes']
++                        detail['worker_work_sum_ms'] += worker['observation_ms']
++                        detail['worker_local_fit_ms'] += worker['worker_local_fit_ms']
++                        detail['complete_parent_count'] += worker['complete_parent_count']
++                    else:
++                        raise BrokenProcessPool('Unexpected stop while observing tile groups')
++                detail['ipc_wall_ms'] = (perf_counter()-ipc_started)*1000.
++                ipc_started = None
++                if failure is not None:
++                    raise failure
++            mark = perf_counter()
++            output = []
++            for index, (plan, groups) in enumerate(zip(plans, grouped)):
++                if index in locally_fitted and groups:
++                    raise BrokenProcessPool('Worker-local fit also returned duplicate tile groups')
++                observation = (locally_fitted[index] if index in locally_fitted else
++                    None if plan is None else merge_full_line(plan, groups))
++                if observation is not None:
++                    for name in ('block_count', 'pixel_count', 'lsd_calls', 'candidate_samples'):
++                        detail[name] += observation.diagnostics[name]
++                    if self.compact_results and index not in locally_fitted:
++                        observation = _compact_parent_observation(observation)
++                output.append(observation)
++            detail['merge_fit_ms'] = (perf_counter()-mark)*1000.
++            detail['status'] = 'ok'
++            return output
++        except BaseException as error:
++            detail.update(status='error', error_type=type(error).__name__)
++            if isinstance(error, BrokenProcessPool) or self._pending_requests:
++                self._broken = True
++            if self._broken and self._processes:
++                self._shutdown_locked(force=True)
++                detail['joined_jobs'] = len(requests)
++            raise
++        finally:
++            if ipc_started is not None:
++                detail['ipc_wall_ms'] = (perf_counter()-ipc_started)*1000.
++            detail['total_ms'] = (perf_counter()-started)*1000.
++            self.diagnostics = detail
++            self._lock.release()
++
+     def _observe(self, frame, priors, occlusion_mask, observer_options, borrowed):
+         self._enter_call()
+         started = perf_counter()
