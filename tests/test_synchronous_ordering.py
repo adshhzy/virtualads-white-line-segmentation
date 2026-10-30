@@ -286,5 +286,182 @@ class SynchronousOrderingTests(unittest.TestCase):
                 SynchronousOrderedSegmenter(Core(), **options)
 
 
+class IndependentIngressTests(unittest.TestCase):
+    def test_independent_frames_run_on_own_threads_without_sequence_or_reference_wait(self):
+        core, results, errors = Core(), {}, {}
+        core.block_frame = 90
+        with SynchronousOrderedSegmenter(core, processing_mode='independent',
+                max_reorder=0, max_in_flight=1, wait_timeout_s=.001) as wrapper:
+            active = launch(wrapper, 90, results, errors, shot=8)
+            self.assertTrue(core.entered.wait(3.))
+            try:
+                later = launch(wrapper, 3, results, errors, shot=1,
+                    motion_h='provided motion', motion_from_input_seq=999)
+                join_all(self, [later])
+                self.assertEqual(errors, {})
+                self.assertIn(3, results)
+                self.assertTrue(active.is_alive())
+                self.assertEqual(wrapper.snapshot()['independent_active_count'], 1)
+                self.assertEqual(wrapper.snapshot()['registered_sequences'], [])
+                self.assertEqual(core.max_active, 2)
+            finally:
+                core.release.set()
+            join_all(self, [active])
+            for frame_id, result in results.items():
+                self.assertIs(result, core.outputs[frame_id])
+                call = next(call for call in core.calls if call[0] == frame_id)
+                self.assertEqual(call[1], result.diagnostics['ordering']['execution_thread_id'])
+                self.assertEqual(call[2]['processing_mode'], 'independent')
+                self.assertNotIn('force_cut', call[2])
+                ordering = result.diagnostics['ordering']
+                self.assertEqual(ordering['admission_wait_ms'], 0.)
+                self.assertEqual(ordering['ordering_wait_ms'], 0.)
+                self.assertGreaterEqual(ordering['entry_overhead_ms'], 0.)
+                self.assertGreaterEqual(ordering['total_ms'], ordering['compute_ms'])
+            self.assertEqual(core.calls[1][2]['motion_h'], 'provided motion')
+            self.assertIsNone(wrapper.snapshot()['last_successful_input_seq'])
+            self.assertIsNone(wrapper.snapshot()['expected_input_seq'])
+            self.assertEqual(wrapper.snapshot()['counters']['max_independent_active'], 2)
+
+    def test_optional_metadata_and_projected_entry_do_not_require_a_sequence(self):
+        core = Core()
+        with SynchronousOrderedSegmenter(core, processing_mode='independent') as wrapper:
+            for frame_id in (10, 2, 10):
+                result = wrapper.process_projected(object(), frame_id, float(frame_id),
+                    priors={'center_midline': 'own projection'})
+                self.assertIsNone(result.diagnostics['ordering']['input_seq'])
+                self.assertIsNone(result.diagnostics['ordering']['shot_seq'])
+                self.assertEqual(result.frame_id, frame_id)
+            for metadata in ({'input_seq': True}, {'input_seq': -1},
+                             {'shot_seq': '2'}, {'motion_from_input_seq': -1}):
+                with self.subTest(metadata=metadata), self.assertRaises(ValueError):
+                    wrapper.process(object(), 1, 1., **metadata)
+            self.assertEqual(len(core.calls), 3)
+            self.assertEqual(wrapper.snapshot()['independent_active_count'], 0)
+            json.dumps(wrapper.snapshot(), allow_nan=False)
+
+    def test_mode_changes_require_idle_and_explicit_ordered_start_and_preserve_counts(self):
+        core, results, errors = Core(), {}, {}
+        with SynchronousOrderedSegmenter(core, first_input_seq=4) as wrapper:
+            request(wrapper, 4, shot=2)
+            pending = launch(wrapper, 6, results, errors, shot=2)
+            wait_received(self, wrapper, 2)
+            with self.assertRaisesRegex(RuntimeError, 'registered or active'):
+                wrapper.set_processing_mode('independent')
+            request(wrapper, 5, shot=2)
+            join_all(self, [pending])
+            wrapper.set_processing_mode('independent')
+            self.assertEqual(wrapper.processing_mode, 'independent')
+            self.assertIsNone(wrapper.snapshot()['expected_input_seq'])
+            self.assertIsNone(wrapper.snapshot()['last_shot_seq'])
+            with self.assertRaises(ValueError):
+                wrapper.set_processing_mode('ordered')
+            wrapper.process(object(), 100, 3.)
+            self.assertEqual(wrapper.snapshot()['counters']['processed'], 4)
+            wrapper.set_processing_mode('ordered', first_input_seq=30)
+            result = request(wrapper, 30, shot=1, motion_h='stale', motion_from_input_seq=0)
+            self.assertTrue(result.diagnostics['ordering']['reset_for_shot'])
+            self.assertTrue(core.calls[-1][2]['force_cut'])
+            self.assertIsNone(core.calls[-1][2]['motion_h'])
+            self.assertNotIn('processing_mode', core.calls[-1][2])
+            self.assertEqual(wrapper.snapshot()['expected_input_seq'], 31)
+            self.assertEqual(wrapper.snapshot()['counters']['processed'], 5)
+            with self.assertRaises(AttributeError):
+                wrapper.processing_mode = 'independent'
+            with self.assertRaisesRegex(ValueError, 'set_processing_mode'):
+                request(wrapper, 31, processing_mode='independent')
+            self.assertEqual(wrapper.snapshot()['registered_sequences'], [])
+            self.assertEqual(errors, {})
+
+    def test_active_independent_call_prevents_switch_and_close_waits_for_all_readers(self):
+        class MultiBlockingCore(Core):
+            def __init__(self):
+                super().__init__()
+                self.ready = {1: Event(), 2: Event()}
+                self.release_frames = {1: Event(), 2: Event()}
+
+            def process(self, image, frame_id, timestamp_ms, **kwargs):
+                with self.lock:
+                    self.active += 1
+                try:
+                    self.ready[frame_id].set()
+                    if not self.release_frames[frame_id].wait(5.):
+                        raise AssertionError('Test reader not released')
+                    return SimpleNamespace(frame_id=frame_id, diagnostics={})
+                finally:
+                    with self.lock:
+                        self.active -= 1
+
+        core, results, errors = MultiBlockingCore(), {}, {}
+        wrapper = SynchronousOrderedSegmenter(core, processing_mode='independent')
+        readers = [launch(wrapper, seq, results, errors) for seq in (1, 2)]
+        self.assertTrue(all(ready.wait(3.) for ready in core.ready.values()))
+        try:
+            with self.assertRaisesRegex(RuntimeError, 'registered or active'):
+                wrapper.set_processing_mode('ordered', first_input_seq=0)
+            closer = Thread(target=wrapper.close)
+            closer.start()
+            with wrapper._condition:
+                self.assertTrue(wrapper._condition.wait_for(lambda: wrapper.snapshot()['closing'], 3.))
+            with self.assertRaises(OrderingClosedError):
+                wrapper.process(object(), 3, 3.)
+            core.release_frames[1].set()
+            join_all(self, [readers[0]])
+            self.assertFalse(core.closed)
+            self.assertTrue(closer.is_alive())
+        finally:
+            for release in core.release_frames.values():
+                release.set()
+        join_all(self, readers + [closer])
+        self.assertEqual(errors, {})
+        self.assertTrue(core.closed)
+        self.assertEqual(wrapper.snapshot()['independent_active_count'], 0)
+        self.assertTrue(all(item.diagnostics['ordering']['stopped_after_start'] for item in results.values()))
+        with self.assertRaises(OrderingClosedError):
+            wrapper.set_processing_mode('independent')
+
+    def test_independent_failures_belong_to_their_call_and_do_not_retain_images(self):
+        class BorrowedFrame:
+            pass
+        core = Core()
+        wrapper = SynchronousOrderedSegmenter(core, processing_mode='independent', close_core=False)
+        core.fail_once.add(7)
+        image = BorrowedFrame()
+        reference = weakref.ref(image)
+        with self.assertRaisesRegex(ValueError, 'controlled core failure'):
+            wrapper.process(image, 7, 7.)
+        del image
+        gc.collect()
+        self.assertIsNone(reference())
+        self.assertEqual(wrapper.snapshot()['independent_active_count'], 0)
+        self.assertEqual(wrapper.snapshot()['counters']['failed'], 1)
+        result = wrapper.process(object(), 2, 2.)
+        self.assertEqual(result.frame_id, 2)
+        self.assertEqual(wrapper.snapshot()['counters']['processed'], 1)
+        self.assertFalse(any(isinstance(value, BaseException) for value in vars(wrapper).values()))
+        wrapper.abort('explicit stop')
+        with self.assertRaises(OrderingAbortedError):
+            wrapper.process(object(), 3, 3.)
+        with self.assertRaises(OrderingAbortedError):
+            wrapper.set_processing_mode('ordered', first_input_seq=0)
+        wrapper.close()
+        self.assertFalse(core.closed)
+
+    def test_invalid_modes_and_independent_core_cannot_silently_disable_ordered_wrapper(self):
+        for mode in ('none', None, True):
+            with self.subTest(mode=mode), self.assertRaises(ValueError):
+                SynchronousOrderedSegmenter(Core(), processing_mode=mode)
+        with self.assertRaises(ValueError):
+            SynchronousOrderedSegmenter(Core())
+        core = Core()
+        core.processing_mode = 'independent'
+        with self.assertRaisesRegex(ValueError, 'core whose default'):
+            SynchronousOrderedSegmenter(core, first_input_seq=0)
+        with SynchronousOrderedSegmenter(core, processing_mode='independent') as wrapper:
+            with self.assertRaisesRegex(ValueError, 'core whose default'):
+                wrapper.set_processing_mode('ordered', first_input_seq=0)
+            self.assertEqual(wrapper.processing_mode, 'independent')
+
+
 if __name__ == '__main__':
     unittest.main()

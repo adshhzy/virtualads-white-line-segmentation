@@ -6,7 +6,10 @@ entry explicitly cannot calibrate world widths or invent uncropped context.
 from __future__ import annotations
 
 import math
+import copy
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
+from threading import Condition, RLock, get_ident
 from time import perf_counter
 import numpy as np
 
@@ -83,11 +86,13 @@ def _rigid_correction(prior, stable, reference):
 
 
 class FullLineSegmenter:
-    """One instance per ordered camera stream; frozen widths survive shot resets.
+    """Ordered tracking or independent single-frame observations, with fixed widths.
 
     Warmup is explicit; ``freeze_widths`` fails on missing evidence unless the
     caller explicitly provides fallback widths. Different matches require a
     new instance/profile. Same-match camera streams can share the saved profile.
+    Independent calls never consume or update temporal history and may arrive
+    concurrently. Shared observer resources are serialized only while in use.
     """
     def __init__(self, *, match_id=None, coordinate_units='metres', width_profile=None,
                  child_only=False, estimate_motion=True, geometry_tau_ms=100.,
@@ -96,7 +101,7 @@ class FullLineSegmenter:
                  bootstrap_width=.12, min_warmup_frames=3, observer_options=None,
                  observation_hold_ms=250., observer_mode='lsd', tracking_mode='ema',
                  adaptive_process_std_px=.02, warmup_lsd_options=None, observer_workers=1,
-                 observer_execution='thread'):
+                 observer_execution='thread', processing_mode='ordered'):
         values = (geometry_tau_ms, max_gap_ms, max_offset_px, min_calibration_quality,
                   margin_px, feather_px, end_margin_px, bootstrap_width, observation_hold_ms)
         if not all(math.isfinite(v) and v >= 0 for v in values) or min(
@@ -115,11 +120,20 @@ class FullLineSegmenter:
             raise ValueError('observer_execution must be thread or process')
         if observer_execution == 'process' and observer_mode != 'lsd':
             raise ValueError('Process observers currently support LSD only')
+        if processing_mode not in ('ordered', 'independent'):
+            raise ValueError('processing_mode must be ordered or independent')
+        self.processing_mode = processing_mode
         self.observer_workers = int(observer_workers)
         self.observer_execution = observer_execution
         self._observer_executor = None
         self._process_pool = None
         self._closed = False
+        self._closing = False
+        self._lifecycle = Condition(RLock())
+        self._active_calls = 0
+        self._active_threads = {}
+        self._ordered_active = False
+        self._observer_resource_lock = RLock()
         self.observer_mode, self.tracking_mode = observer_mode, tracking_mode
         self.adaptive_process_std_px = adaptive_process_std_px
         self.width_calibrator = (MatchWidthCalibrator(match_id or 'default',
@@ -157,21 +171,65 @@ class FullLineSegmenter:
         return self.width_calibrator.profile
 
     def freeze_widths(self, fallback_widths=None):
-        return self.width_calibrator.freeze(fallback_widths)
+        with self._lifecycle:
+            if self._active_calls:
+                raise RuntimeError('Cannot freeze widths during an active processing call')
+            return self.width_calibrator.freeze(fallback_widths)
+
+    def _resolve_processing_mode(self, value):
+        selected = self.processing_mode if value is None else value
+        if selected not in ('ordered', 'independent'):
+            raise ValueError('processing_mode must be ordered or independent')
+        return selected
+
+    @contextmanager
+    def _active_call(self, processing_mode=None):
+        """Protect lifetime, without ordering or waiting for another frame ID."""
+        thread = get_ident()
+        ordered = processing_mode == 'ordered'
+        with self._lifecycle:
+            if self._closed or self._closing:
+                raise RuntimeError('FullLineSegmenter is closed or closing')
+            if ordered and self._ordered_active:
+                raise RuntimeError('Ordered processing calls must be serialized by the caller')
+            self._active_calls += 1
+            self._active_threads[thread] = self._active_threads.get(thread, 0) + 1
+            if ordered:
+                self._ordered_active = True
+        try:
+            yield
+        finally:
+            with self._lifecycle:
+                self._active_calls -= 1
+                remaining = self._active_threads[thread] - 1
+                if remaining:
+                    self._active_threads[thread] = remaining
+                else:
+                    del self._active_threads[thread]
+                if ordered:
+                    self._ordered_active = False
+                self._lifecycle.notify_all()
 
     def close(self):
         """Release the optional persistent observer workers after the last frame.
 
-        Calls on one instance are ordered and synchronous. Closing must not race
-        an active process call; a process call always joins its own observations.
+        Closing rejects new calls and waits for active readers. The active
+        caller itself cannot close its core while still processing a frame.
         """
-        self._closed = True
-        if self._observer_executor is not None:
-            self._observer_executor.shutdown(wait=True, cancel_futures=True)
-            self._observer_executor = None
-        if self._process_pool is not None:
-            self._process_pool.close()
-            self._process_pool = None
+        with self._lifecycle:
+            if self._active_threads.get(get_ident(), 0):
+                raise RuntimeError('Cannot close FullLineSegmenter from an active processing call')
+            self._closing = True
+            while self._active_calls:
+                self._lifecycle.wait()
+            self._closed = True
+        with self._observer_resource_lock:
+            if self._observer_executor is not None:
+                self._observer_executor.shutdown(wait=True, cancel_futures=True)
+                self._observer_executor = None
+            if self._process_pool is not None:
+                self._process_pool.close()
+                self._process_pool = None
 
     def start_observers(self):
         """Optionally start process workers during match preparation, without frames.
@@ -179,16 +237,16 @@ class FullLineSegmenter:
         Otherwise their one-time startup is included in the first live call.
         Normal live calls always include shared input copies and IPC.
         """
-        if self._closed:
-            raise RuntimeError('FullLineSegmenter is closed')
-        if self.observer_execution == 'process' and self.observer_workers > 1:
-            if self._process_pool is None:
-                from .parallel_observation import ParentProcessPool
-                self._process_pool = ParentProcessPool(self.observer_workers,
-                    backend=self.observer_options.get('backend', 'auto'), compact_results=True)
-            return self._process_pool.start()
-        return dict(execution=self.observer_execution, workers=self.observer_workers,
-                    startup_ms=0., frame_processing=False)
+        with self._active_call():
+            with self._observer_resource_lock:
+                if self.observer_execution == 'process' and self.observer_workers > 1:
+                    if self._process_pool is None:
+                        from .parallel_observation import ParentProcessPool
+                        self._process_pool = ParentProcessPool(self.observer_workers,
+                            backend=self.observer_options.get('backend', 'auto'), compact_results=True)
+                    return self._process_pool.start()
+                return dict(execution=self.observer_execution, workers=self.observer_workers,
+                            startup_ms=0., frame_processing=False)
 
     def __enter__(self):
         if self._closed:
@@ -199,15 +257,19 @@ class FullLineSegmenter:
         self.close()
 
     def reset_tracking(self):
-        self._history = {}
-        self._covariances = {}
-        self._covariance_normals = {}
-        self._last_observed = {}
-        self._frame_id = self._timestamp = self._scene = self._shape = self._mode = None
-        self._previous_H = self._template = None
-        self._motion_model.reset()
+        with self._lifecycle:
+            if self._active_calls:
+                raise RuntimeError('Cannot reset tracking during an active processing call')
+            self._history = {}
+            self._covariances = {}
+            self._covariance_normals = {}
+            self._last_observed = {}
+            self._frame_id = self._timestamp = self._scene = self._shape = self._mode = None
+            self._previous_H = self._template = None
+            self._motion_model.reset()
 
-    def _validate(self, frame, frame_id, timestamp, scene_id, occlusion, quality, mode, force_cut):
+    def _validate(self, frame, frame_id, timestamp, scene_id, occlusion, quality, mode, force_cut,
+                  processing_mode='ordered'):
         if self._closed:
             raise RuntimeError('FullLineSegmenter is closed')
         if (not isinstance(frame, np.ndarray) or frame.dtype != np.uint8 or frame.ndim != 3
@@ -222,6 +284,8 @@ class FullLineSegmenter:
         if occlusion is not None and (not isinstance(occlusion, np.ndarray) or
                 occlusion.shape != frame.shape[:2]):
             raise ValueError('Occlusion must be a finite full-frame mask')
+        if processing_mode == 'independent':
+            return 'independent_frame', 0.
         reset = ('first_frame' if self._frame_id is None else 'forced_cut' if force_cut else
                  'scene_changed' if scene_id != self._scene else
                  'shape_changed' if frame.shape != self._shape else
@@ -295,29 +359,54 @@ class FullLineSegmenter:
 
     def process(self, frame_bgr, frame_id, timestamp_ms, *, world_to_image=None, K=None, w2c=None,
                 parent_segments_world=None, segments_world=None, scene_id='default',
-                occlusion_mask=None, calibration_confidence=1., force_cut=False, motion_h=None):
+                occlusion_mask=None, calibration_confidence=1., force_cut=False, motion_h=None,
+                processing_mode=None):
         started = perf_counter()
+        selected = self._resolve_processing_mode(processing_mode)
+        with self._active_call(selected):
+            return self._process_world(frame_bgr, frame_id, timestamp_ms,
+                world_to_image=world_to_image, K=K, w2c=w2c,
+                parent_segments_world=parent_segments_world, segments_world=segments_world,
+                scene_id=scene_id, occlusion_mask=occlusion_mask,
+                calibration_confidence=calibration_confidence, force_cut=force_cut,
+                motion_h=motion_h, processing_mode=selected, started=started)
+
+    def _process_world(self, frame_bgr, frame_id, timestamp_ms, *, world_to_image, K, w2c,
+                       parent_segments_world, segments_world, scene_id, occlusion_mask,
+                       calibration_confidence, force_cut, motion_h, processing_mode, started):
         if not self.width_calibrator.frozen:
             raise RuntimeError('Observe warmup and explicitly freeze widths before live processing')
         reset, dt = self._validate(frame_bgr, frame_id, timestamp_ms, scene_id, occlusion_mask,
-                                   calibration_confidence, 'world', force_cut)
+                                   calibration_confidence, 'world', force_cut, processing_mode)
         profile = self.width_profile
         H, pw, cw, parents, children = self._world_inputs(frame_bgr, world_to_image, K, w2c,
             parent_segments_world, segments_world, profile['widths_world'])
         template = np.r_[pw.ravel(), cw.ravel()]
-        if self._template is not None and not np.array_equal(template, self._template):
-            reset = 'template_changed'
-        fallback = None if reset or self._previous_H is None else H @ np.linalg.inv(self._previous_H)
+        fallback = None
+        if processing_mode == 'ordered':
+            if self._template is not None and not np.array_equal(template, self._template):
+                reset = 'template_changed'
+            fallback = None if reset or self._previous_H is None else H @ np.linalg.inv(self._previous_H)
         return self._process(frame_bgr, frame_id, timestamp_ms, scene_id, parents, children,
             occlusion_mask, calibration_confidence, force_cut, motion_h, fallback, H,
-            reset, dt, 'world', template, started, profile)
+            reset, dt, 'world', template, started, profile, processing_mode)
 
     def process_projected(self, frame_bgr, frame_id, timestamp_ms, *, priors, parent_priors=None,
                           scene_id='default', occlusion_mask=None, calibration_confidence=1.,
-                          force_cut=False, motion_h=None):
+                          force_cut=False, motion_h=None, processing_mode=None):
         started = perf_counter()
+        selected = self._resolve_processing_mode(processing_mode)
+        with self._active_call(selected):
+            return self._process_image(frame_bgr, frame_id, timestamp_ms, priors=priors,
+                parent_priors=parent_priors, scene_id=scene_id, occlusion_mask=occlusion_mask,
+                calibration_confidence=calibration_confidence, force_cut=force_cut,
+                motion_h=motion_h, processing_mode=selected, started=started)
+
+    def _process_image(self, frame_bgr, frame_id, timestamp_ms, *, priors, parent_priors,
+                       scene_id, occlusion_mask, calibration_confidence, force_cut,
+                       motion_h, processing_mode, started):
         reset, dt = self._validate(frame_bgr, frame_id, timestamp_ms, scene_id, occlusion_mask,
-                                   calibration_confidence, 'image_diagnostic', force_cut)
+                                   calibration_confidence, 'image_diagnostic', force_cut, processing_mode)
         padding = math.ceil(self.max_offset_px + self.margin_px + self.feather_px + self.end_margin_px + 2)
         children = regions_from_priors(frame_bgr.shape, priors, padding=(padding, padding))
         parents = regions_from_priors(frame_bgr.shape, priors if parent_priors is None else parent_priors,
@@ -328,7 +417,7 @@ class FullLineSegmenter:
                 raise ValueError('Image child must lie on its explicitly supplied parent')
         result = self._process(frame_bgr, frame_id, timestamp_ms, scene_id, parents, children,
             occlusion_mask, calibration_confidence, force_cut, motion_h, None, None,
-            reset, dt, 'image_diagnostic', None, started, None)
+            reset, dt, 'image_diagnostic', None, started, None, processing_mode)
         result.diagnostics['context_limit'] = ('cropped_no_external_parent_support' if parent_priors is None
                                                else 'supplied_image_parent_no_world_width_calibration')
         return result
@@ -377,15 +466,71 @@ class FullLineSegmenter:
         detail['anchor_normal_offsets_px'] = current.tolist()
         return stable, detail
 
+    def _observe_parents(self, frame, priors, prepared, occlusion, observer):
+        """Collect one frame's observations; only reusable pools need a lock."""
+        mark = perf_counter()
+        observations = [None] * len(priors)
+        jobs = [(index, prior) for index, prior in enumerate(priors) if prior is not None]
+        process_info = None
+        resource_wait_ms = 0.
+        options = dict(self.observer_options)
+        if self.observer_workers > 1 and len(jobs) > 1:
+            waiting = perf_counter()
+            with self._observer_resource_lock:
+                resource_wait_ms = (perf_counter() - waiting)*1000.
+                if self.observer_execution == 'process':
+                    if self._process_pool is None:
+                        from .parallel_observation import ParentProcessPool
+                        self._process_pool = ParentProcessPool(self.observer_workers,
+                            backend=options.get('backend', 'auto'), compact_results=True)
+                    observations = self._process_pool.observe(frame, priors, occlusion, options)
+                    # The next concurrent call may replace the pool diagnostics.
+                    # Own this small metadata before releasing the resource lock.
+                    process_info = copy.deepcopy(self._process_pool.diagnostics)
+                else:
+                    if self._observer_executor is None:
+                        self._observer_executor = ThreadPoolExecutor(max_workers=self.observer_workers,
+                            thread_name_prefix='white-line-observer')
+                    futures = []
+                    try:
+                        for index, prior in jobs:
+                            futures.append((index, self._observer_executor.submit(
+                                observer, frame, prior, prepared=prepared, **options)))
+                        for index, future in futures:
+                            observations[index] = future.result()
+                    except BaseException:
+                        # Drain all readers before returning the frame to the
+                        # caller. No temporal state has been committed yet.
+                        for _, future in futures:
+                            future.cancel()
+                        for _, future in futures:
+                            try:
+                                future.result()
+                            except BaseException:
+                                pass
+                        raise
+        else:
+            for index, prior in jobs:
+                observations[index] = observer(frame, prior, prepared=prepared, **options)
+        return observations, (perf_counter()-mark)*1000., process_info, resource_wait_ms
+
     def _process(self, frame, frame_id, timestamp, scene, parents, children, occlusion, quality,
-                 force_cut, motion_h, fallback, H, reset, dt, mode, template, started, profile):
+                 force_cut, motion_h, fallback, H, reset, dt, mode, template, started, profile,
+                 processing_mode='ordered'):
+        independent = processing_mode == 'independent'
         supplied = None if motion_h is None else _homography(motion_h, 'motion_h')
         # Finite-mask validation and normalized storage are shared across all
         # parent observers and completed before any motion estimation.
         prepare = prepare_local_observation_frame if self.observer_mode == 'lsd' else prepare_observation_frame
         prepared = prepare(frame, occlusion_mask=occlusion)
-        motion, small, allowed, motion_info = self._motion_model._motion(
-            frame, occlusion, reset, supplied, fallback)
+        if independent:
+            motion = small = allowed = None
+            motion_info = dict(source='independent_frame', quality=0., estimate={}, elapsed_ms=0.,
+                calibration_jitter_independently_observed=False,
+                supplied_motion_ignored=supplied is not None)
+        else:
+            motion, small, allowed, motion_info = self._motion_model._motion(
+                frame, occlusion, reset, supplied, fallback)
         history, covariances, covariance_normals, last_observed, regions, parent_diagnostics = {}, {}, {}, {}, [], {}
         tracking_ms, raster_ms = 0., 0.
         observer = {'lsd': observe_full_line, 'profile': observe_profile_line,
@@ -395,65 +540,32 @@ class FullLineSegmenter:
             observation_region = child if self.child_only else parent
             priors.append(LineGeometry(*observation_region.endpoints, *observation_region.widths)
                 if observation_region.bbox is not None and quality >= self.min_calibration_quality else None)
-        mark = perf_counter()
-        observations = [None] * len(priors)
-        jobs = [(index, prior) for index, prior in enumerate(priors) if prior is not None]
-        process_info = None
-        if self.observer_execution == 'process' and self.observer_workers > 1 and len(jobs) > 1:
-            if self._process_pool is None:
-                from .parallel_observation import ParentProcessPool
-                self._process_pool = ParentProcessPool(self.observer_workers,
-                    backend=self.observer_options.get('backend', 'auto'), compact_results=True)
-            observations = self._process_pool.observe(frame, priors, occlusion, self.observer_options)
-            process_info = self._process_pool.diagnostics
-        elif self.observer_workers > 1 and len(jobs) > 1:
-            if self._observer_executor is None:
-                self._observer_executor = ThreadPoolExecutor(max_workers=self.observer_workers,
-                    thread_name_prefix='white-line-observer')
-            futures = []
-            try:
-                for index, prior in jobs:
-                    futures.append((index, self._observer_executor.submit(
-                        observer, frame, prior, prepared=prepared, **self.observer_options)))
-                for index, future in futures:
-                    observations[index] = future.result()
-            except BaseException:
-                # Drain all readers before returning the frame to the caller.
-                # Tracking and frame-state commits have not started yet.
-                for _, future in futures:
-                    future.cancel()
-                for _, future in futures:
-                    try:
-                        future.result()
-                    except BaseException:
-                        pass
-                raise
-        else:
-            for index, prior in jobs:
-                observations[index] = observer(frame, prior, prepared=prepared, **self.observer_options)
-        observation_ms = (perf_counter() - mark) * 1000.
+        observations, observation_ms, process_info, resource_wait_ms = self._observe_parents(
+            frame, priors, prepared, occlusion, observer)
         for parent, child, prior, observation in zip(parents, children, priors, observations):
             stable = correction = None
             detail = dict(observation_used=False, history_used=False)
             if observation is not None:
                 mark = perf_counter()
-                last_seen = None if reset else self._last_observed.get(parent.region_id)
+                last_seen = None if independent or reset else self._last_observed.get(parent.region_id)
                 stable, detail = self._track(prior, observation,
-                    None if reset else self._history.get(parent.region_id), motion, dt, frame.shape,
+                    None if independent or reset else self._history.get(parent.region_id), motion, dt, frame.shape,
                     None if last_seen is None else timestamp - last_seen,
-                    old_covariance=None if reset else self._covariances.get(parent.region_id),
-                    old_covariance_normal=None if reset else self._covariance_normals.get(parent.region_id),
+                    old_covariance=None if independent or reset else self._covariances.get(parent.region_id),
+                    old_covariance_normal=None if independent or reset else self._covariance_normals.get(parent.region_id),
                     motion_quality=motion_info.get('quality', 1.))
-                if detail['observation_used']:
-                    last_observed[parent.region_id] = float(timestamp)
-                elif last_seen is not None and detail['history_used']:
-                    last_observed[parent.region_id] = last_seen
+                if not independent:
+                    if detail['observation_used']:
+                        last_observed[parent.region_id] = float(timestamp)
+                    elif last_seen is not None and detail['history_used']:
+                        last_observed[parent.region_id] = last_seen
                 reference = stable.midpoint
                 correction = _rigid_correction(prior, stable, reference)
-                history[parent.region_id] = LineGeometry(stable.p0, stable.p1, stable.width0, stable.width1)
-                if 'anchor_covariance_px2' in detail:
-                    covariances[parent.region_id] = np.asarray(detail['anchor_covariance_px2'], float).copy()
-                    covariance_normals[parent.region_id] = np.asarray(detail['covariance_normal'], float).copy()
+                if not independent:
+                    history[parent.region_id] = LineGeometry(stable.p0, stable.p1, stable.width0, stable.width1)
+                    if 'anchor_covariance_px2' in detail:
+                        covariances[parent.region_id] = np.asarray(detail['anchor_covariance_px2'], float).copy()
+                        covariance_normals[parent.region_id] = np.asarray(detail['covariance_normal'], float).copy()
                 tracking_ms += (perf_counter() - mark) * 1000.
             parent_diagnostics[parent.region_id] = {**detail,
                 'observation': None if observation is None else observation.diagnostics,
@@ -467,6 +579,8 @@ class FullLineSegmenter:
                 search_band=None, target_extent=None, timings_ms={}, diagnostics={})
             if child.bbox is None:
                 base['diagnostics']['protection'] = dict(status=child.status, parent_updated=stable is not None)
+                if independent:
+                    base['diagnostics']['protection']['history_used'] = False
                 regions.append(ProtectedRegionResult(**base)); continue
             raw_geometry = LineGeometry(*child.endpoints, *child.widths)
             endpoints = np.stack((raw_geometry.p0, raw_geometry.p1))
@@ -516,22 +630,28 @@ class FullLineSegmenter:
                     'pixel_threshold_holes': False, 'parent_extent_protected': False}})
             regions.append(ProtectedRegionResult(**base, protection_alpha=alpha, raw_protection_alpha=raw_alpha,
                 protection_geometry=geometry, raw_protection_geometry=raw_geometry))
-        # Commit only after the complete frame succeeds; no output aliases state.
-        self._history = history
-        self._covariances = covariances
-        self._covariance_normals = covariance_normals
-        self._last_observed = last_observed
-        self._frame_id, self._timestamp, self._scene = int(frame_id), float(timestamp), scene
-        self._shape, self._mode = frame.shape, mode
-        self._previous_H = None if H is None else H.copy()
-        self._template = None if template is None else template.copy()
-        self._motion_model._previous_small, self._motion_model._previous_allowed = small, allowed
+        # Independent processing neither reads nor commits temporal state. Its
+        # resources may be reused, but its geometry depends on this frame only.
+        if not independent:
+            # Commit only after the complete frame succeeds; no output aliases state.
+            self._history = history
+            self._covariances = covariances
+            self._covariance_normals = covariance_normals
+            self._last_observed = last_observed
+            self._frame_id, self._timestamp, self._scene = int(frame_id), float(timestamp), scene
+            self._shape, self._mode = frame.shape, mode
+            self._previous_H = None if H is None else H.copy()
+            self._template = None if template is None else template.copy()
+            self._motion_model._previous_small, self._motion_model._previous_allowed = small, allowed
         return ProtectedFrameResult(int(frame_id), float(timestamp), scene, tuple(frame.shape), regions,
             dict(total=(perf_counter()-started)*1000., block_observation=observation_ms,
                  position_tracking=tracking_ms, protection_raster=raster_ms,
-                 protection_motion=motion_info['elapsed_ms'], shared_preparation=prepared.preparation_ms),
+                 protection_motion=motion_info['elapsed_ms'], shared_preparation=prepared.preparation_ms,
+                 observer_resource_wait=resource_wait_ms),
             dict(reset_reason=reset, parents=parent_diagnostics, protection_motion=motion_info,
                  match_id=self.match_id, width_profile=profile,
+                 processing_mode=processing_mode,
+                 history_used=any(parent['history_used'] for parent in parent_diagnostics.values()),
                  width_feedback_from_live_pixels=False, child_only=self.child_only,
                  observer_mode=self.observer_mode, tracking_mode=self.tracking_mode,
                  observer_workers=self.observer_workers,

@@ -1,15 +1,17 @@
 """Compare ordered core calls with synchronous, out-of-order caller threads.
 
-Every input has exactly one caller and one returned result. The candidate core
-is never called concurrently: the ingress adapter restores source order before
-updating tracking. Arrival, admission/ordering wait, core computation and total
+Every input has exactly one caller and one returned result. Ordered mode restores
+source order before updating tracking; independent mode permits overlapping
+stateless calls and compares them against a fresh-state oracle. Arrival, admission/ordering wait, core computation and total
 blocking call latency are reported separately. No camera estimation, renderer,
 GPU work, input generation or hash/scoring work is inside the core intervals.
 """
 from __future__ import annotations
 
 import argparse
+import html
 from copy import deepcopy
+from collections import Counter
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from itertools import islice
@@ -228,6 +230,8 @@ def summarize(rows):
         failed_frames=0, dropped_frames=0,
         serial_core_wall_ms=statistics([r["serial_wall_ms"] for r in rows]),
         synchronous_call_wall_ms=statistics([r["call_wall_ms"] for r in rows]),
+        pipeline_ms={key: statistics([r["pipeline_ms"].get(key, 0.) for r in rows])
+            for key in sorted({key for row in rows for key in row["pipeline_ms"]})},
         ordering={key: statistics([r["ordering"][key] for r in rows]) for key in keys},
         non_wait_non_compute_ms_derived=statistics([r["ordering"]["total_ms"]-
             r["ordering"]["admission_wait_ms"]-r["ordering"]["ordering_wait_ms"]-
@@ -238,6 +242,32 @@ def summarize(rows):
             for region in value["regions"] for c in region["geometry"].values()), default=0.),
         observed_parents={str(count): sum(r["observed_parents"] == count for r in rows)
             for count in sorted({r["observed_parents"] for r in rows})})
+
+
+def save_review(packet, result, destination):
+    """Reference overlay and alpha only; entirely outside inference timing."""
+    from white_line.protection_compositing import (composite_ad, compose_protection_alpha,
+        protection_mask_items)
+    shape = packet.image.shape[:2]
+    alpha = compose_protection_alpha(shape, protection_mask_items(result.regions))
+    ad = np.full_like(packet.image, (180, 45, 150))
+    ad_alpha = np.full(shape, .8, np.float32)
+    foreground = None if packet.occlusion_mask is None else (packet.occlusion_mask != 0).astype(np.float32)
+    composite, _ = composite_ad(packet.image, ad, ad_alpha, alpha, foreground)
+    heat = np.zeros_like(packet.image)
+    heat[:, :, 1] = np.rint(alpha*255).astype(np.uint8)
+    panels = []
+    for title, source in (("Original", packet.image), ("Reference ad composite", composite),
+                          ("Protection alpha (green)", heat)):
+        height = 400
+        width = max(160, round(source.shape[1]*height/source.shape[0]))
+        panel = cv2.resize(source, (width, height), interpolation=cv2.INTER_AREA)
+        panel = cv2.copyMakeBorder(panel, 30, 0, 0, 0, cv2.BORDER_CONSTANT, value=(24, 24, 24))
+        cv2.putText(panel, title, (6, 21), cv2.FONT_HERSHEY_SIMPLEX, .42, (240, 240, 240), 1, cv2.LINE_AA)
+        panels.append(panel)
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    if not cv2.imwrite(str(destination), np.concatenate(panels, axis=1)):
+        raise OSError("Cannot write review image")
 
 
 def run_dataset(name, packets, profile_holder, output, args):
@@ -256,7 +286,9 @@ def run_dataset(name, packets, profile_holder, output, args):
         options["width_profile"] = profile
     reference = RecordingCore(FullLineSegmenter(**deepcopy(options)))
     candidate = RecordingCore(FullLineSegmenter(**deepcopy(options)))
+    processing_mode = getattr(args, "processing_mode", "ordered")
     controller = SynchronousOrderedSegmenter(candidate, first_input_seq=0,
+        processing_mode=processing_mode,
         max_reorder=3, max_in_flight=5, wait_timeout_s=30., close_core=True)
     startup = {}
     rows, expected_calls, arrivals = [], [], []
@@ -287,8 +319,14 @@ def run_dataset(name, packets, profile_holder, output, args):
                     expected_calls.append((packet.scene_id, packet.frame_id, packet.timestamp_ms))
                     batch.append((packet, sequence, shot, method, kwargs))
                     started = perf_counter()
+                    # An ordinary ordered core forced to start afresh on every
+                    # frame is an independent numerical oracle. Its configuration
+                    # and observation/raster functions remain identical.
+                    oracle_options = dict(kwargs)
+                    if processing_mode == "independent":
+                        oracle_options.update(force_cut=True, motion_h=None)
                     serial.append(getattr(reference, method)(packet.image, packet.frame_id,
-                        packet.timestamp_ms, **kwargs))
+                        packet.timestamp_ms, **oracle_options))
                     serial_times.append((perf_counter()-started)*1000.)
                     if input_record(packet) != inputs[-1]:
                         raise ValueError("Ordered reference modified its input")
@@ -317,8 +355,15 @@ def run_dataset(name, packets, profile_holder, output, args):
                         call_wall_ms=call_times[index], ordering=jsonable(ordering),
                         comparison=compare_results(before, after), observed_parents=observed,
                         pipeline_ms=jsonable(after.timings_ms),
+                        evaluation_motion_h=jsonable(packet.motion_h),
                         workload=observation_workload(after),
                         reference_outputs=output_record(before), synchronous_outputs=output_record(after))
+                    local_index = seq % args.live_frames if name == "seven_derived" else seq
+                    if getattr(args, "review", False) and (name == "seven_static" or
+                            local_index in (0, args.live_frames//2, args.live_frames-1)):
+                        relative = f"review/{seq:06d}.jpg"
+                        save_review(packet, after, output/relative)
+                        row["review_image"] = relative
                     rows.append(row)
                     stream.write(canonical(row)+"\n")
                 stream.flush()
@@ -331,20 +376,34 @@ def run_dataset(name, packets, profile_holder, output, args):
                 inputs.clear()
                 packet = before = after = kwargs = _ = None
         snapshot = controller.snapshot()
-        if reference.calls != expected_calls or candidate.calls != expected_calls:
-            raise ValueError("The core was not called exactly once per source frame, in source order")
-        if reference.max_active != 1 or candidate.max_active != 1:
+        if reference.calls != expected_calls or Counter(candidate.calls) != Counter(expected_calls):
+            raise ValueError("The core was not called exactly once per source frame")
+        if processing_mode == "ordered" and candidate.calls != expected_calls:
+            raise ValueError("The ordered core was not called in source order")
+        if reference.max_active != 1 or (processing_mode == "ordered" and candidate.max_active != 1):
             raise ValueError("A stateful core was called concurrently")
         if snapshot["counters"]["processed"] != len(rows):
             raise ValueError("Ingress processed count disagrees with returned frames")
+        identities = {identity: index for index, identity in enumerate(expected_calls)}
         report = dict(schema="synchronous-ordering-dataset-v1", dataset=name,
+            processing_mode=processing_mode,
             summary=summarize(rows), profile=profile, startup=startup,
-            arrival_order=arrivals, core_processing_order=list(range(len(rows))),
+            arrival_order=arrivals, core_processing_order=[identities[identity] for identity in candidate.calls],
             source_calls=expected_calls, ingress_snapshot=snapshot,
             max_core_calls_in_parallel=candidate.max_active, max_cached_input_packets=4,
             frames_file="frames.jsonl", frames_sha256=file_hash(output/"frames.jsonl"))
         (output/"report.json").write_text(json.dumps(jsonable(report), indent=2, allow_nan=False)+"\n",
                                          encoding="utf-8", newline="\n")
+        if getattr(args, "review", False):
+            cards = "\n".join(f'<figure><figcaption>input_seq={r["input_seq"]}, '
+                f'{html.escape(r["scene_id"])}</figcaption><img src="{r["review_image"]}"></figure>'
+                for r in rows if "review_image" in r)
+            (output/"index.html").write_text('<!doctype html><meta charset="utf-8">'
+                '<style>body{background:#171c24;color:#eee;font:16px sans-serif}img{max-width:100%}'
+                'figure{margin:20px 0}figcaption{margin:10px 0}</style>'
+                f'<h1>{html.escape(name)} / {processing_mode}</h1>'
+                '<p>Reference full-coverage colour overlay; not production ad placement. '
+                'External foreground mask is unioned with protection.</p>'+cards, encoding="utf-8")
         return report
     finally:
         try:
@@ -383,6 +442,8 @@ def main(argv=None):
     parser.add_argument("--fps", type=float, default=30.)
     parser.add_argument("--seed", type=int, default=20261030)
     parser.add_argument("--backend", choices=("auto", "python", "native"), default="auto")
+    parser.add_argument("--processing-mode", choices=("ordered", "independent"), default="ordered")
+    parser.add_argument("--review", action="store_true", help="Save sparse composites outside inference timing")
     parser.add_argument("--observer-workers", type=int, choices=(1, 2, 3), default=3)
     parser.add_argument("--observer-execution", choices=("thread", "process"), default="process")
     parser.add_argument("--opencv-threads", type=int, default=1)
@@ -403,7 +464,10 @@ def main(argv=None):
         settings=jsonable(vars(args)), runtime=runtime_metadata(), native_backend=native,
         source_sha256_at_start=sources,
         semantics=dict(each_call="synchronous; its originating caller returns only its own result",
-            order="source input_seq, assigned before modeled upstream completion disorder",
+            order=("source input_seq, assigned before modeled upstream completion disorder" if args.processing_mode == "ordered"
+                   else "no source-order waiting; each frame independent; shared observer resource waits included"),
+            oracle=("ordinary source-ordered stateful core" if args.processing_mode == "ordered"
+                    else "ordinary ordered core with force_cut=True and no motion on every frame"),
             arrival="first two inputs then batches of up to four, permutation [last,1,0,2]",
             frames="every submitted input processed exactly once; none dropped or skipped",
             identity="source frame_id/PTS and shot epoch retained; cuts applied after reordering",

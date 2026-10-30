@@ -1,4 +1,4 @@
-"""Synchronous, lossless ordering around one stateful white-line segmenter.
+"""Synchronous ingress with ordered tracking or independent frame processing.
 
 Several caller threads may enter concurrently, in a boundedly disordered source
 sequence. Each thread waits for its own turn and executes only its own frame on
@@ -11,8 +11,12 @@ thread pool must still allow a missing earlier request to enter: reserving an
 admission slot cannot unblock a request that upstream has never scheduled.
 
 Inputs are borrowed and must remain unchanged until the synchronous call
-returns, including while waiting. ``max_in_flight`` bounds admitted requests;
-additional blocked callers still own their input buffers upstream.
+returns, including while waiting. In ordered mode ``max_in_flight`` bounds
+admitted requests; additional blocked callers still own their buffers upstream.
+
+``processing_mode='independent'`` bypasses sequence ordering and temporal
+tracking. It still executes on each original caller thread and lets the core
+coordinate its own observer resources. Mode changes require an idle wrapper.
 """
 from __future__ import annotations
 
@@ -60,8 +64,14 @@ def _nonnegative_integer(value, name):
     return int(value)
 
 
+def _processing_mode(value):
+    if value not in ('ordered', 'independent'):
+        raise ValueError('processing_mode must be ordered or independent')
+    return value
+
+
 class SynchronousOrderedSegmenter:
-    """One wrapper per ordered output stream, backed by an existing core.
+    """One synchronous stream wrapper, backed by an existing core.
 
     Warm up/freeze the core and optionally start its observer processes before
     constructing or using this wrapper. All live calls on that core must then
@@ -81,10 +91,22 @@ class SynchronousOrderedSegmenter:
     Only core execution and state commits are ordered. Operating-system thread
     scheduling can reorder when callers observe their returns; downstream must
     continue matching each returned result to its original frame identity.
+
+    Independent mode needs a core supporting ``processing_mode='independent'``.
+    It requires neither sequence metadata nor motion-reference continuity and
+    has no wrapper admission/window/sequence wait. Its ``compute_ms`` includes
+    any resource wait inside the core; ``entry_overhead_ms`` reports validation
+    and entry-lock time. ``total_ms`` measures through diagnostic construction;
+    caller wall time additionally includes final cleanup. Ordered mode calls
+    the core without a new mode keyword, preserving existing ordered-only cores.
     """
-    def __init__(self, core, *, first_input_seq, max_reorder=3,
-                 max_in_flight=5, wait_timeout_s=None, close_core=True):
-        self.first_input_seq = _nonnegative_integer(first_input_seq, 'first_input_seq')
+    def __init__(self, core, *, first_input_seq=None, max_reorder=3,
+                 max_in_flight=5, wait_timeout_s=None, close_core=True,
+                 processing_mode='ordered'):
+        processing_mode = _processing_mode(processing_mode)
+        if processing_mode == 'ordered' or first_input_seq is not None:
+            first_input_seq = _nonnegative_integer(first_input_seq, 'first_input_seq')
+        self.first_input_seq = first_input_seq
         self.max_reorder = _nonnegative_integer(max_reorder, 'max_reorder')
         self.max_in_flight = _nonnegative_integer(max_in_flight, 'max_in_flight')
         if not self.max_in_flight:
@@ -99,7 +121,9 @@ class SynchronousOrderedSegmenter:
             raise ValueError('close_core must be boolean')
         if not callable(getattr(core, 'process', None)):
             raise TypeError('core must provide a synchronous process method')
+        self._check_ordered_core(core, processing_mode)
         self._core = core
+        self._processing_mode = processing_mode
         self.wait_timeout_s = wait_timeout_s
         self.close_core = close_core
         self._condition = Condition()
@@ -110,6 +134,7 @@ class SynchronousOrderedSegmenter:
         self._received_ahead = set()
         self._active = None
         self._active_thread = None
+        self._independent_threads = set()
         self._last_successful = None
         self._last_shot = None
         self._last_scene = None
@@ -122,7 +147,42 @@ class SynchronousOrderedSegmenter:
         self._closed = False
         self._close_running = False
         self._counters = dict(received=0, admitted=0, started=0, processed=0,
-            failed=0, rejected=0, max_admitted=0, max_registered=0)
+            failed=0, rejected=0, max_admitted=0, max_registered=0,
+            max_independent_active=0)
+
+    @staticmethod
+    def _check_ordered_core(core, processing_mode):
+        if processing_mode == 'ordered' and getattr(core, 'processing_mode', 'ordered') != 'ordered':
+            raise ValueError('Ordered wrapper requires a core whose default processing_mode is ordered')
+
+    @property
+    def processing_mode(self):
+        """The selected mode; change it explicitly while all calls are idle."""
+        with self._condition:
+            return self._processing_mode
+
+    def set_processing_mode(self, processing_mode, *, first_input_seq=None):
+        """Switch only when no request is registered or executing.
+
+        Entering ordered mode always needs an explicit new continuous sequence
+        start. Its first frame is treated as a cut; accumulated counters survive.
+        An aborted or closed wrapper cannot be restarted by changing modes.
+        """
+        processing_mode = _processing_mode(processing_mode)
+        if processing_mode == 'ordered' or first_input_seq is not None:
+            first_input_seq = _nonnegative_integer(first_input_seq, 'first_input_seq')
+        with self._condition:
+            self._raise_if_stopped()
+            if self._registered or self._active is not None or self._independent_threads:
+                raise RuntimeError('Cannot change processing_mode while calls are registered or active')
+            self._check_ordered_core(self._core, processing_mode)
+            self._processing_mode = processing_mode
+            self.first_input_seq = first_input_seq
+            self._next = self._next_missing = first_input_seq
+            self._received_ahead.clear()
+            self._last_successful = self._last_shot = self._last_scene = None
+            self._last_failure = None
+            self._condition.notify_all()
 
     def _raise_if_stopped(self):
         if self._stop_type is not None:
@@ -138,6 +198,7 @@ class SynchronousOrderedSegmenter:
         """Return independent JSON-safe scheduling metadata, never frame data."""
         with self._condition:
             return dict(expected_input_seq=self._next,
+                processing_mode=self._processing_mode,
                 next_missing_input_seq=self._next_missing,
                 last_successful_input_seq=self._last_successful,
                 last_shot_seq=self._last_shot,
@@ -145,7 +206,8 @@ class SynchronousOrderedSegmenter:
                 admitted_sequences=sorted(seq for seq, item in self._registered.items()
                                            if item.admitted_at is not None),
                 active_input_seq=self._active,
-                admitted_count=self._admitted,
+                independent_active_count=len(self._independent_threads),
+                admitted_count=self._admitted + len(self._independent_threads),
                 waiting_count=len(self._registered) - int(self._active is not None),
                 stopped=self._stop_type is not None, closing=self._closing,
                 closed=self._closed,
@@ -209,14 +271,14 @@ class SynchronousOrderedSegmenter:
                     f'{self._last_successful}, received {motion_from_input_seq!r}')
         return options, reset_for_shot, reset
 
-    def process(self, frame_bgr, frame_id, timestamp_ms, *, input_seq, shot_seq,
+    def process(self, frame_bgr, frame_id, timestamp_ms, *, input_seq=None, shot_seq=None,
                 motion_from_input_seq=None, **kwargs):
         return self._call('process', frame_bgr, frame_id, timestamp_ms,
             input_seq=input_seq, shot_seq=shot_seq,
             motion_from_input_seq=motion_from_input_seq, kwargs=kwargs)
 
-    def process_projected(self, frame_bgr, frame_id, timestamp_ms, *, input_seq,
-                          shot_seq, motion_from_input_seq=None, **kwargs):
+    def process_projected(self, frame_bgr, frame_id, timestamp_ms, *, input_seq=None,
+                          shot_seq=None, motion_from_input_seq=None, **kwargs):
         return self._call('process_projected', frame_bgr, frame_id, timestamp_ms,
             input_seq=input_seq, shot_seq=shot_seq,
             motion_from_input_seq=motion_from_input_seq, kwargs=kwargs)
@@ -224,19 +286,79 @@ class SynchronousOrderedSegmenter:
     def _call(self, method, frame_bgr, frame_id, timestamp_ms, *, input_seq,
               shot_seq, motion_from_input_seq, kwargs):
         received_at = perf_counter()
-        sequence = _nonnegative_integer(input_seq, 'input_seq')
-        shot_seq = _nonnegative_integer(shot_seq, 'shot_seq')
+        if 'processing_mode' in kwargs:
+            raise ValueError('Use set_processing_mode to change the wrapper mode while idle')
         if motion_from_input_seq is not None:
             motion_from_input_seq = _nonnegative_integer(motion_from_input_seq, 'motion_from_input_seq')
         processor = getattr(self._core, method, None)
         if not callable(processor):
             raise TypeError('core must provide a synchronous ' + method + ' method')
+        with self._condition:
+            self._raise_if_stopped()
+            mode = self._processing_mode
+            sequence = (_nonnegative_integer(input_seq, 'input_seq')
+                        if mode == 'ordered' or input_seq is not None else None)
+            shot_seq = (_nonnegative_integer(shot_seq, 'shot_seq')
+                        if mode == 'ordered' or shot_seq is not None else None)
+            if mode == 'independent':
+                thread_id = get_ident()
+                if thread_id in self._independent_threads:
+                    raise RuntimeError('Reentrant calls on the same independent core are not supported')
+                self._independent_threads.add(thread_id)
+                for counter in ('received', 'admitted', 'started'):
+                    self._counters[counter] += 1
+                active = len(self._independent_threads)
+                self._counters['max_admitted'] = max(self._counters['max_admitted'], active)
+                self._counters['max_independent_active'] = max(
+                    self._counters['max_independent_active'], active)
+                self._condition.notify_all()
+                item = None
+            else:
+                item = self._register_locked(sequence, received_at)
+        if mode == 'independent':
+            return self._call_independent(processor, frame_bgr, frame_id, timestamp_ms,
+                sequence, shot_seq, motion_from_input_seq, kwargs, received_at)
+        return self._call_ordered(processor, frame_bgr, frame_id, timestamp_ms,
+            sequence, shot_seq, motion_from_input_seq, kwargs, received_at, item)
+
+    def _call_independent(self, processor, frame_bgr, frame_id, timestamp_ms,
+                          sequence, shot_seq, motion_from_input_seq, kwargs, received_at):
+        try:
+            compute_started = perf_counter()
+            result = processor(frame_bgr, frame_id, timestamp_ms,
+                               processing_mode='independent', **kwargs)
+            compute_ended = perf_counter()
+            with self._condition:
+                self._counters['processed'] += 1
+                stopped_after_start = self._stop_type is not None
+            result.diagnostics['ordering'] = dict(processing_mode='independent',
+                input_seq=sequence, shot_seq=shot_seq,
+                motion_from_input_seq=motion_from_input_seq,
+                admission_wait_ms=0., ordering_wait_ms=0.,
+                entry_overhead_ms=(compute_started - received_at)*1000.,
+                compute_ms=(compute_ended - compute_started)*1000.,
+                total_ms=(perf_counter() - received_at)*1000.,
+                reset_for_shot=False, reset_requested=False,
+                stopped_after_start=stopped_after_start,
+                execution_thread_id=get_ident())
+            return result
+        except BaseException as error:
+            with self._condition:
+                self._counters['failed'] += 1
+                self._last_failure = dict(input_seq=sequence, type=type(error).__name__,
+                                          message=str(error)[:512])
+            raise
+        finally:
+            with self._condition:
+                self._independent_threads.remove(get_ident())
+                self._condition.notify_all()
+
+    def _call_ordered(self, processor, frame_bgr, frame_id, timestamp_ms,
+                      sequence, shot_seq, motion_from_input_seq, kwargs, received_at, item):
         deadline = None if self.wait_timeout_s is None else received_at + self.wait_timeout_s
-        item = None
         committed = False
         try:
             with self._condition:
-                item = self._register_locked(sequence, received_at)
                 while True:
                     self._raise_if_stopped()
                     remaining = None if deadline is None else deadline - perf_counter()
@@ -273,7 +395,8 @@ class SynchronousOrderedSegmenter:
                 committed = True
                 stopped_after_start = self._stop_type is not None
                 self._condition.notify_all()
-            result.diagnostics['ordering'] = dict(input_seq=sequence, shot_seq=shot_seq,
+            result.diagnostics['ordering'] = dict(processing_mode='ordered',
+                input_seq=sequence, shot_seq=shot_seq,
                 motion_from_input_seq=motion_from_input_seq,
                 admission_wait_ms=(item.admitted_at - received_at)*1000.,
                 ordering_wait_ms=(compute_started - item.admitted_at)*1000.,
@@ -310,8 +433,8 @@ class SynchronousOrderedSegmenter:
     def close(self):
         """Stop admission, wake waiters, then close the core after its last reader."""
         with self._condition:
-            if self._active_thread == get_ident():
-                raise RuntimeError('Cannot close the ordered core from its own active call')
+            if self._active_thread == get_ident() or get_ident() in self._independent_threads:
+                raise RuntimeError('Cannot close the core from its own active call')
             while self._close_running:
                 self._condition.wait()
             if self._closed:
@@ -322,7 +445,7 @@ class SynchronousOrderedSegmenter:
         succeeded = False
         try:
             with self._condition:
-                while self._active is not None:
+                while self._active is not None or self._independent_threads:
                     self._condition.wait()
             if self.close_core:
                 closer = getattr(self._core, 'close', None)

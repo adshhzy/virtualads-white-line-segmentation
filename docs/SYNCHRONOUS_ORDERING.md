@@ -1,5 +1,7 @@
 # 多线程同步调用与三帧内无丢帧重排
 
+本页说明 `processing_mode="ordered"` 的排序契约及 `synchronous-ordering-v1` 历史测量。当前版本新增不等待源顺序的 `processing_mode="independent"`，默认行为保持有序；统一参数、空闲切换和新对照见[双模式说明](PROCESSING_MODES.md)。
+
 业务允许多个前置线程同时调用，每个线程阻塞等待本帧结果；每张提交的主镜头帧都必须处理。新增 `SynchronousOrderedSegmenter` 在现有 `FullLineSegmenter` 外恢复源顺序，不修改白线观察、拟合、线宽或平滑算法。现有同步核心及 `module-10ms-v1` 标签保留。
 
 封装没有后台调度线程、Future 或回调。每个调用线程登记自己的任务，等待轮到该任务后，在自己的线程中执行核心并返回自己的结果；同一核心最多有一个帧调用在执行。核心内部原有的父线观察进程仍可使用。
