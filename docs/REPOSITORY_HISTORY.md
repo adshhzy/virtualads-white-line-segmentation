@@ -26,6 +26,8 @@
 | `synchronous-ordering-baseline-09b0e51` | 同步乱序接入前的完整 09b0e51，与 module-10ms-v1 为同一提交 | 原白线核心和旧基准保持原始版本 |
 | `synchronous-ordering-v1` | 多线程同步调用、三帧内无丢帧重排、源顺序切镜/运动参考校验，以及每调用返回自身结果 | `white_line/synchronous_ordering.py`、`docs/SYNCHRONOUS_ORDERING.md` |
 | `independent-frames-v1` | 统一模式参数下的有序平滑与独立逐帧、共享单帧实现、并发资源隔离与空闲模式切换；有序原版本保留为 synchronous-ordering-v1 | `white_line/full_line.py`、`white_line/synchronous_ordering.py`、`docs/PROCESSING_MODES.md` |
+| `independent-10ms-baseline-bffc10c` | 独立模式并发延迟优化前的完整 bffc10c，与 independent-frames-v1 同一提交；保留原 TCC 测速构建与同输入记录 | 源码由 Git 快照重建，原二进制仅本地缓存；发布 SHA 构建记录和完整逐帧对照 |
+| `independent-latency-v2` | 同步常驻帧进程、共享输入借用和独立输出、严格原生 alpha、等值 SVD/候选/几何优化；单/双线隔离与四调用并发分项计时 | `white_line/independent_process.py`、`scripts/benchmark_independent_latency.py`、`scripts/audit_independent_latency.py`、`docs/INDEPENDENT_LATENCY.md` |
 
 前四个标签标记最初整理时导入各阶段内容的提交，不还原不存在的逐步开发提交。`continuity-v4` 及后续提交记录独立仓库建立后的实际改动。早期历史标签保留原始代码和冻结包，不将历史代码重写到主 `white_line/` 实现中；`weak-line-v3` 标签可直接检出当时完整主实现。main 同时保存全部必要基线，做版本对比无需切换标签。包内 `__version__` 不是上述实验阶段标签。
 
@@ -96,4 +98,4 @@ python run_weak_holdout.py --output outputs/weak_holdout_reproduced
 
 ## 持续集成
 
-`.github/workflows/tests.yml` 在 Windows、Python 3.12 环境安装当前包并运行单元测试。它检查源码契约、冻结文件哈希和现有回归用例，不运行大型评估、不上传媒体、不发布软件，也不验证真实直播性能。
+`.github/workflows/tests.yml` 在 Windows、Python 3.12 环境验证纯 Python/缺失可选原生内核的回退，在 Linux 构建并要求原生证据及 alpha 内核加载后运行测试。它检查源码契约、冻结文件哈希和现有回归用例，不运行大型评估、不上传媒体、不发布软件，也不验证真实直播性能。

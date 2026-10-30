@@ -73,7 +73,8 @@ def _normal_offsets(line, points, normal):
 
 def _rigid_correction(prior, stable, reference):
     stable = stable.aligned_to(prior)
-    prior_direction, stable_direction, stable_normal = prior.direction, stable.direction, stable.normal
+    prior_direction, stable_direction = prior.direction, stable.direction
+    stable_normal = np.array([-stable_direction[1], stable_direction[0]])
     reference = prior.p0 + float((reference - prior.p0) @ prior_direction) * prior_direction
     cosine = float(prior_direction @ stable_direction)
     sine = float(prior_direction[0] * stable_direction[1] - prior_direction[1] * stable_direction[0])
@@ -101,7 +102,8 @@ class FullLineSegmenter:
                  bootstrap_width=.12, min_warmup_frames=3, observer_options=None,
                  observation_hold_ms=250., observer_mode='lsd', tracking_mode='ema',
                  adaptive_process_std_px=.02, warmup_lsd_options=None, observer_workers=1,
-                 observer_execution='thread', processing_mode='ordered'):
+                 observer_execution='thread', processing_mode='ordered', independent_workers=0,
+                 raster_backend='python'):
         values = (geometry_tau_ms, max_gap_ms, max_offset_px, min_calibration_quality,
                   margin_px, feather_px, end_margin_px, bootstrap_width, observation_hold_ms)
         if not all(math.isfinite(v) and v >= 0 for v in values) or min(
@@ -111,6 +113,10 @@ class FullLineSegmenter:
             raise ValueError('Calibration quality must be in [0,1]')
         if observer_mode not in ('lsd', 'profile', 'hybrid') or tracking_mode not in ('ema', 'adaptive'):
             raise ValueError('Unknown observer/tracking mode')
+        uncertainty_option = dict(observer_options or {}).get('compute_uncertainty')
+        if (tracking_mode == 'adaptive' and isinstance(uncertainty_option, (bool, np.bool_))
+                and not uncertainty_option):
+            raise ValueError('Adaptive tracking requires observation uncertainty')
         if not math.isfinite(adaptive_process_std_px) or adaptive_process_std_px <= 0:
             raise ValueError('Adaptive process noise must be finite and positive')
         if (isinstance(observer_workers, bool) or not isinstance(observer_workers, (int, np.integer))
@@ -122,7 +128,25 @@ class FullLineSegmenter:
             raise ValueError('Process observers currently support LSD only')
         if processing_mode not in ('ordered', 'independent'):
             raise ValueError('processing_mode must be ordered or independent')
+        if (isinstance(independent_workers, bool) or not isinstance(independent_workers, (int, np.integer))
+                or not 0 <= independent_workers <= 4):
+            raise ValueError('independent_workers must be an integer in [0,4]')
+        if raster_backend not in ('python', 'auto', 'native'):
+            raise ValueError('raster_backend must be python, auto or native')
         self.processing_mode = processing_mode
+        self.independent_workers, self.raster_backend = int(independent_workers), raster_backend
+        self._independent_pool = None
+        self._independent_pool_lock = RLock()
+        self._independent_options = dict(match_id=match_id, coordinate_units=coordinate_units,
+            child_only=child_only, estimate_motion=estimate_motion, geometry_tau_ms=geometry_tau_ms,
+            max_gap_ms=max_gap_ms, max_offset_px=max_offset_px,
+            min_calibration_quality=min_calibration_quality, margin_px=margin_px,
+            feather_px=feather_px, end_margin_px=end_margin_px, bootstrap_width=bootstrap_width,
+            min_warmup_frames=min_warmup_frames, observer_options=copy.deepcopy(observer_options),
+            observation_hold_ms=observation_hold_ms, observer_mode=observer_mode, tracking_mode=tracking_mode,
+            adaptive_process_std_px=adaptive_process_std_px, warmup_lsd_options=copy.deepcopy(warmup_lsd_options),
+            observer_workers=observer_workers, observer_execution=observer_execution,
+            processing_mode='independent', independent_workers=0, raster_backend=raster_backend)
         self.observer_workers = int(observer_workers)
         self.observer_execution = observer_execution
         self._observer_executor = None
@@ -174,7 +198,48 @@ class FullLineSegmenter:
         with self._lifecycle:
             if self._active_calls:
                 raise RuntimeError('Cannot freeze widths during an active processing call')
+            with self._independent_pool_lock:
+                if self._independent_pool is not None:
+                    self._independent_pool.close()
+                    self._independent_pool = None
             return self.width_calibrator.freeze(fallback_widths)
+
+    def _frame_pool(self):
+        with self._independent_pool_lock:
+            if self._independent_pool is None:
+                from .independent_process import IndependentProcessPool
+                options = copy.deepcopy(self._independent_options)
+                if self.width_calibrator.frozen:
+                    options['width_profile'] = self.width_profile
+                self._independent_pool = IndependentProcessPool(self.independent_workers, options)
+            return self._independent_pool
+
+    def _dispatch_independent(self, method, frame, frame_id, timestamp_ms, options, started):
+        result = self._frame_pool().process(method, frame, frame_id, timestamp_ms, options)
+        transport = result.diagnostics['independent_process']
+        transport['worker_pipeline_ms'] = dict(result.timings_ms)
+        # This is already an owned, unpickled per-frame record. Reuse that
+        # record inside this result rather than duplicating its diagnostic tree.
+        transport['worker_process_observers'] = result.diagnostics.get('process_observers')
+        transport['worker_independent_workers'] = result.diagnostics.get('independent_workers', 0)
+        result.diagnostics['independent_workers'] = self.independent_workers
+        # Preserve the worker stage durations, but never present remote compute
+        # as the whole synchronous core call: copying, lane wait and IPC count.
+        result.timings_ms['worker_core'] = result.timings_ms['total']
+        result.timings_ms['frame_lane_wait'] = transport['lane_wait_ms']
+        result.timings_ms['frame_input_copy'] = transport['copy_ms']
+        result.timings_ms['total'] = (perf_counter()-started)*1000.
+        return result
+
+    def _raster(self, shape, geometry, options):
+        if self.raster_backend != 'python':
+            from ._native_lsd import protection_alpha as native_alpha
+            output = native_alpha(shape, geometry, **options)
+            if output is not None:
+                return output
+            if self.raster_backend == 'native':
+                raise RuntimeError('Native protection raster backend is unavailable')
+        return protection_alpha(shape, geometry, **options)
 
     def _resolve_processing_mode(self, value):
         selected = self.processing_mode if value is None else value
@@ -230,21 +295,42 @@ class FullLineSegmenter:
             if self._process_pool is not None:
                 self._process_pool.close()
                 self._process_pool = None
+        with self._independent_pool_lock:
+            if self._independent_pool is not None:
+                self._independent_pool.close()
+                self._independent_pool = None
 
-    def start_observers(self):
+    def start_observers(self, *, processing_mode=None, frame_shape=None, occlusion_dtype=None):
         """Optionally start process workers during match preparation, without frames.
 
         Otherwise their one-time startup is included in the first live call.
         Normal live calls always include shared input copies and IPC.
         """
+        selected = self._resolve_processing_mode(processing_mode)
+        if frame_shape is None and occlusion_dtype is not None:
+            raise ValueError('occlusion_dtype requires frame_shape')
+        if frame_shape is not None:
+            from .parallel_observation import _input_layouts
+            _input_layouts(frame_shape, occlusion_dtype)
         with self._active_call():
+            if selected == 'independent' and self.independent_workers:
+                pool = self._frame_pool()
+                result = pool.start()
+                if frame_shape is not None:
+                    result = dict(result, input_preparation=pool.prepare(frame_shape,
+                        occlusion_dtype=occlusion_dtype))
+                return result
             with self._observer_resource_lock:
                 if self.observer_execution == 'process' and self.observer_workers > 1:
                     if self._process_pool is None:
                         from .parallel_observation import ParentProcessPool
                         self._process_pool = ParentProcessPool(self.observer_workers,
                             backend=self.observer_options.get('backend', 'auto'), compact_results=True)
-                    return self._process_pool.start()
+                    result = self._process_pool.start()
+                    if frame_shape is not None:
+                        result = dict(result, input_preparation=self._process_pool.prepare(frame_shape,
+                            occlusion_dtype=occlusion_dtype))
+                    return result
                 return dict(execution=self.observer_execution, workers=self.observer_workers,
                             startup_ms=0., frame_processing=False)
 
@@ -364,6 +450,12 @@ class FullLineSegmenter:
         started = perf_counter()
         selected = self._resolve_processing_mode(processing_mode)
         with self._active_call(selected):
+            if selected == 'independent' and self.independent_workers:
+                return self._dispatch_independent('process', frame_bgr, frame_id, timestamp_ms,
+                    dict(world_to_image=world_to_image, K=K, w2c=w2c,
+                        parent_segments_world=parent_segments_world, segments_world=segments_world,
+                        scene_id=scene_id, occlusion_mask=occlusion_mask,
+                        calibration_confidence=calibration_confidence, force_cut=force_cut, motion_h=motion_h), started)
             return self._process_world(frame_bgr, frame_id, timestamp_ms,
                 world_to_image=world_to_image, K=K, w2c=w2c,
                 parent_segments_world=parent_segments_world, segments_world=segments_world,
@@ -374,13 +466,17 @@ class FullLineSegmenter:
     def _process_world(self, frame_bgr, frame_id, timestamp_ms, *, world_to_image, K, w2c,
                        parent_segments_world, segments_world, scene_id, occlusion_mask,
                        calibration_confidence, force_cut, motion_h, processing_mode, started):
+        mark = perf_counter()
         if not self.width_calibrator.frozen:
             raise RuntimeError('Observe warmup and explicitly freeze widths before live processing')
         reset, dt = self._validate(frame_bgr, frame_id, timestamp_ms, scene_id, occlusion_mask,
                                    calibration_confidence, 'world', force_cut, processing_mode)
         profile = self.width_profile
+        validation_ms = (perf_counter() - mark)*1000.
+        mark = perf_counter()
         H, pw, cw, parents, children = self._world_inputs(frame_bgr, world_to_image, K, w2c,
             parent_segments_world, segments_world, profile['widths_world'])
+        projection_ms = (perf_counter() - mark)*1000.
         template = np.r_[pw.ravel(), cw.ravel()]
         fallback = None
         if processing_mode == 'ordered':
@@ -389,7 +485,8 @@ class FullLineSegmenter:
             fallback = None if reset or self._previous_H is None else H @ np.linalg.inv(self._previous_H)
         return self._process(frame_bgr, frame_id, timestamp_ms, scene_id, parents, children,
             occlusion_mask, calibration_confidence, force_cut, motion_h, fallback, H,
-            reset, dt, 'world', template, started, profile, processing_mode)
+            reset, dt, 'world', template, started, profile, processing_mode,
+            validation_ms, projection_ms)
 
     def process_projected(self, frame_bgr, frame_id, timestamp_ms, *, priors, parent_priors=None,
                           scene_id='default', occlusion_mask=None, calibration_confidence=1.,
@@ -397,6 +494,11 @@ class FullLineSegmenter:
         started = perf_counter()
         selected = self._resolve_processing_mode(processing_mode)
         with self._active_call(selected):
+            if selected == 'independent' and self.independent_workers:
+                return self._dispatch_independent('process_projected', frame_bgr, frame_id, timestamp_ms,
+                    dict(priors=priors, parent_priors=parent_priors, scene_id=scene_id,
+                        occlusion_mask=occlusion_mask, calibration_confidence=calibration_confidence,
+                        force_cut=force_cut, motion_h=motion_h), started)
             return self._process_image(frame_bgr, frame_id, timestamp_ms, priors=priors,
                 parent_priors=parent_priors, scene_id=scene_id, occlusion_mask=occlusion_mask,
                 calibration_confidence=calibration_confidence, force_cut=force_cut,
@@ -405,8 +507,11 @@ class FullLineSegmenter:
     def _process_image(self, frame_bgr, frame_id, timestamp_ms, *, priors, parent_priors,
                        scene_id, occlusion_mask, calibration_confidence, force_cut,
                        motion_h, processing_mode, started):
+        mark = perf_counter()
         reset, dt = self._validate(frame_bgr, frame_id, timestamp_ms, scene_id, occlusion_mask,
                                    calibration_confidence, 'image_diagnostic', force_cut, processing_mode)
+        validation_ms = (perf_counter() - mark)*1000.
+        mark = perf_counter()
         padding = math.ceil(self.max_offset_px + self.margin_px + self.feather_px + self.end_margin_px + 2)
         children = regions_from_priors(frame_bgr.shape, priors, padding=(padding, padding))
         parents = regions_from_priors(frame_bgr.shape, priors if parent_priors is None else parent_priors,
@@ -415,9 +520,11 @@ class FullLineSegmenter:
             if child.endpoints is not None and (parent.endpoints is None or
                     not _contained(parent.endpoints, child.endpoints, tolerance=1e-3)):
                 raise ValueError('Image child must lie on its explicitly supplied parent')
+        projection_ms = (perf_counter() - mark)*1000.
         result = self._process(frame_bgr, frame_id, timestamp_ms, scene_id, parents, children,
             occlusion_mask, calibration_confidence, force_cut, motion_h, None, None,
-            reset, dt, 'image_diagnostic', None, started, None, processing_mode)
+            reset, dt, 'image_diagnostic', None, started, None, processing_mode,
+            validation_ms, projection_ms)
         result.diagnostics['context_limit'] = ('cropped_no_external_parent_support' if parent_priors is None
                                                else 'supplied_image_parent_no_world_width_calibration')
         return result
@@ -434,10 +541,11 @@ class FullLineSegmenter:
         anchors = _clip_segment(np.stack((prior.p0, prior.p1)), 0, 0, shape[1] - 1, shape[0] - 1)
         if anchors is None or np.linalg.norm(anchors[1] - anchors[0]) < 2:
             return prior, dict(observation_used=False, history_used=False, reason='insufficient_visible_parent')
+        prior_normal = prior.normal
         current = np.zeros(2)
         reliable = observed is not None and observed.geometry is not None and observed.confidence >= .25
         if reliable:
-            current = _normal_offsets(observed.geometry, anchors, prior.normal)
+            current = _normal_offsets(observed.geometry, anchors, prior_normal)
             if np.max(np.abs(current)) > self.max_offset_px * 1.5:
                 reliable = False
                 current[:] = 0
@@ -447,7 +555,7 @@ class FullLineSegmenter:
         if old is not None and motion is not None:
             try:
                 predicted = old.transformed(motion).aligned_to(prior)
-                offsets = _normal_offsets(predicted, anchors, prior.normal)
+                offsets = _normal_offsets(predicted, anchors, prior_normal)
                 if np.max(np.abs(offsets)) <= max(20., 4 * prior.width):
                     holding = (not reliable and observation_age_ms is not None
                         and self.observation_hold_ms > 0
@@ -462,7 +570,7 @@ class FullLineSegmenter:
             except ValueError:
                 detail['history_rejected'] = 'invalid_motion_geometry'
         current = np.clip(current, -self.max_offset_px, self.max_offset_px)
-        stable = LineGeometry(*(anchors + current[:, None] * prior.normal), prior.width0, prior.width1)
+        stable = LineGeometry(*(anchors + current[:, None] * prior_normal), prior.width0, prior.width1)
         detail['anchor_normal_offsets_px'] = current.tolist()
         return stable, detail
 
@@ -474,6 +582,10 @@ class FullLineSegmenter:
         process_info = None
         resource_wait_ms = 0.
         options = dict(self.observer_options)
+        if self.observer_mode == 'lsd':
+            # Live geometry always uses frozen projected widths. Width evidence
+            # remains enabled by default on the public/warmup observer path.
+            options.setdefault('collect_width_samples', False)
         if self.observer_workers > 1 and len(jobs) > 1:
             waiting = perf_counter()
             with self._observer_resource_lock:
@@ -483,7 +595,13 @@ class FullLineSegmenter:
                         from .parallel_observation import ParentProcessPool
                         self._process_pool = ParentProcessPool(self.observer_workers,
                             backend=options.get('backend', 'auto'), compact_results=True)
-                    observations = self._process_pool.observe(frame, priors, occlusion, options)
+                    from .parallel_observation import current_borrowed_inputs
+                    borrowed = current_borrowed_inputs(frame, occlusion)
+                    if borrowed is None:
+                        observations = self._process_pool.observe(frame, priors, occlusion, options)
+                    else:
+                        observations = self._process_pool.observe_borrowed(frame, priors, occlusion,
+                            options, descriptors=borrowed)
                     # The next concurrent call may replace the pool diagnostics.
                     # Own this small metadata before releasing the resource lock.
                     process_info = copy.deepcopy(self._process_pool.diagnostics)
@@ -516,7 +634,7 @@ class FullLineSegmenter:
 
     def _process(self, frame, frame_id, timestamp, scene, parents, children, occlusion, quality,
                  force_cut, motion_h, fallback, H, reset, dt, mode, template, started, profile,
-                 processing_mode='ordered'):
+                 processing_mode='ordered', validation_ms=0., projection_ms=0.):
         independent = processing_mode == 'independent'
         supplied = None if motion_h is None else _homography(motion_h, 'motion_h')
         # Finite-mask validation and normalized storage are shared across all
@@ -603,8 +721,10 @@ class FullLineSegmenter:
             # whose physical projection is wider than the position search.
             radius = .5 * max(child.widths) + self.margin_px + self.feather_px
             extension = self.end_margin_px + self.feather_px
-            corners = np.concatenate([corrected + sign * radius * geometry.normal
-                + end_sign * extension * geometry.direction
+            geometry_direction = geometry.direction
+            geometry_normal = np.array([-geometry_direction[1], geometry_direction[0]])
+            corners = np.concatenate([corrected + sign * radius * geometry_normal
+                + end_sign * extension * geometry_direction
                 for sign in (-1, 1) for end_sign in (-1, 1)])
             low = np.minimum(child.bbox[:2], np.floor(corners.min(0)))
             high = np.maximum(child.bbox[2:], np.ceil(corners.max(0) + 1))
@@ -614,8 +734,8 @@ class FullLineSegmenter:
             base['bbox'] = (x0, y0, x1, y1)
             raster_options = dict(margin_px=self.margin_px, feather_px=self.feather_px, end_margin_px=self.end_margin_px)
             mark = perf_counter()
-            raw_alpha = protection_alpha((y1-y0, x1-x0), raw_geometry.translated(-x0, -y0), **raster_options)
-            alpha = protection_alpha((y1-y0, x1-x0), geometry.translated(-x0, -y0), **raster_options)
+            raw_alpha = self._raster((y1-y0, x1-x0), raw_geometry.translated(-x0, -y0), raster_options)
+            alpha = self._raster((y1-y0, x1-x0), geometry.translated(-x0, -y0), raster_options)
             if quality < self.min_calibration_quality:
                 alpha.fill(0); raw_alpha.fill(0)
             raster_ms += (perf_counter() - mark) * 1000.
@@ -645,6 +765,7 @@ class FullLineSegmenter:
             self._motion_model._previous_small, self._motion_model._previous_allowed = small, allowed
         return ProtectedFrameResult(int(frame_id), float(timestamp), scene, tuple(frame.shape), regions,
             dict(total=(perf_counter()-started)*1000., block_observation=observation_ms,
+                 input_validation=validation_ms, projection=projection_ms,
                  position_tracking=tracking_ms, protection_raster=raster_ms,
                  protection_motion=motion_info['elapsed_ms'], shared_preparation=prepared.preparation_ms,
                  observer_resource_wait=resource_wait_ms),
@@ -656,6 +777,7 @@ class FullLineSegmenter:
                  observer_mode=self.observer_mode, tracking_mode=self.tracking_mode,
                  observer_workers=self.observer_workers,
                  observer_execution=self.observer_execution,
+                 independent_workers=self.independent_workers, raster_backend=self.raster_backend,
                  process_observers=process_info,
                  observation_stage_is_wall_time=True,
                  alpha_semantics='one_preserves_current_original_pixels'))

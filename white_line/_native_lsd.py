@@ -30,6 +30,61 @@ _REMAPPER = ctypes.CFUNCTYPE(ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_
 _ADDRESS = ctypes.c_void_p
 _FLOAT64_NORMALIZATION = int((np.ones(1, np.float32) - np.float64(1.)).dtype == np.float64)
 _FLOAT32_QUALITY = int(np.asarray(np.float32(1.) / (np.float32(1.) + 10.)).dtype == np.float32)
+_REMAP_STATE = threading.local()
+
+
+class _RemapContext:
+    """Only one synchronous C invocation owns these borrowed planes/views."""
+    __slots__ = ('planes', 'errors', 'flat_buffers', 'shaped_buffers',
+                 'workspace_elements', 'workspace_buffer_type')
+
+    def __init__(self, gray, valid, workspace_elements):
+        self.planes = (gray, valid)
+        self.errors = []
+        self.flat_buffers = None
+        self.shaped_buffers = {}
+        self.workspace_elements = workspace_elements
+        self.workspace_buffer_type = ctypes.c_float * workspace_elements
+
+    def clear(self):
+        self.shaped_buffers.clear()
+        self.flat_buffers = self.planes = None
+        self.errors.clear()
+
+
+def _dispatch_remap(plane, rows, columns, map_x, map_y, destination):
+    stack = getattr(_REMAP_STATE, 'stack', None)
+    if not stack:
+        return -1
+    context = stack[-1]
+    cached = mx = my = dst = None
+    try:
+        shape = (rows, columns)
+        cached = context.shaped_buffers.get(shape)
+        if cached is None:
+            if context.flat_buffers is None:
+                # from_address keeps no ctypes pointer ownership cycles. The
+                # views are owned by this invocation, not by the global callback.
+                context.flat_buffers = tuple(np.ndarray((context.workspace_elements,), np.float32,
+                    buffer=context.workspace_buffer_type.from_address(ctypes.addressof(pointer.contents)))
+                    for pointer in (map_x, map_y, destination))
+            cached = tuple(buffer[:rows*columns].reshape(shape) for buffer in context.flat_buffers)
+            context.shaped_buffers[shape] = cached
+        mx, my, dst = cached
+        cv2.remap(context.planes[plane], mx, my, cv2.INTER_LINEAR, dst=dst,
+            borderMode=cv2.BORDER_CONSTANT, borderValue=0)
+        return 0
+    except BaseException as error:
+        context.errors.append(error)
+        # An exception traceback may outlive C Scratch. Keep no callback-local
+        # ndarray views in that traceback; context.clear releases cached views.
+        cached = mx = my = dst = None
+        return -1
+
+
+# libffi prepares one callback for the module lifetime. Its Python function has
+# no closure over images; each caller thread exposes only its active stack top.
+_REMAP_CALLBACK = _REMAPPER(_dispatch_remap)
 
 
 def _sha256(path):
@@ -41,7 +96,7 @@ def _load_backend_status():
     global _LIBRARY, _STATUS
     if _STATUS is not None:
         return dict(_STATUS)
-    status = dict(available=False, reason="not_built", abi=1,
+    status = dict(available=False, raster_available=False, reason="not_built", abi=1,
         source_path=str(_SOURCE), source_sha256=_sha256(_SOURCE),
         manifest_path=str(_MANIFEST), manifest_sha256=None, binary_path=None,
         binary_sha256=None, platform=sys.platform, machine=platform.machine(),
@@ -85,6 +140,13 @@ def _load_backend_status():
             _ADDRESS, ctypes.c_int, _ADDRESS, ctypes.c_int, _ADDRESS, ctypes.c_int,
             ctypes.POINTER(ctypes.c_int), _REMAPPER]
         library.wl_records.restype = ctypes.c_int
+        # The raster is an optional ABI-1 extension. A checked older library
+        # remains usable for normalization/evidence without this symbol.
+        raster = getattr(library, 'wl_protection_alpha', None)
+        if raster is not None:
+            raster.argtypes = [ctypes.c_int, ctypes.c_int, _ADDRESS, _ADDRESS]
+            raster.restype = ctypes.c_int
+            status['raster_available'] = True
         _LIBRARY = library
         status.update(available=True, reason="loaded", compiler=manifest.get("compiler"))
     except FileNotFoundError:
@@ -104,6 +166,60 @@ def backend_status():
 
 
 backend_info = backend_status
+
+
+def protection_alpha(shape, geometry, *, margin_px=.75, feather_px=1., end_margin_px=1.):
+    """Optional byte-exact finite raster; return None when unsupported/unbuilt.
+
+    Inputs are checked independently of library availability. The public NumPy
+    protection implementation remains the fallback and is never called here.
+    ctypes.CDLL releases the GIL while the callback-free C kernel runs.
+    """
+    from .observations import LineGeometry
+    if (not isinstance(shape, (tuple, list)) or len(shape) != 2 or
+            any(isinstance(value, (bool, np.bool_)) or
+                not isinstance(value, (int, np.integer)) or value < 0 for value in shape)):
+        raise ValueError('Protection shape must contain two nonnegative integers')
+    rows, columns = map(int, shape)
+    margins = (margin_px, feather_px, end_margin_px)
+    try:
+        if any(not math.isfinite(value) or value < 0 for value in margins):
+            raise ValueError('Protection margins must be finite and nonnegative')
+    except TypeError as error:
+        raise ValueError('Protection margins must be finite and nonnegative') from error
+    if not isinstance(geometry, LineGeometry):
+        raise ValueError('Protection geometry must be a LineGeometry')
+    # Subclasses can expose dynamic properties. Do not consume any getters
+    # before the caller falls back to the original NumPy evaluation sequence.
+    if type(geometry) is not LineGeometry:
+        return None
+    try:
+        # Concrete geometry owns stable values during this synchronous call.
+        # Cache the exact property formulas without repeating their norms;
+        # subclasses are unsupported here and retain the original NumPy path.
+        point = np.asarray(geometry.p0, np.float64)
+        length = geometry.length
+        direction = (geometry.p1-geometry.p0)/length
+        normal = np.array([-direction[1], direction[0]])
+        options = np.array([*point, *direction, *normal, length,
+            geometry.width0, geometry.width1, *margins], np.float64)
+    except (TypeError, ValueError, IndexError) as error:
+        raise ValueError('Invalid protection geometry') from error
+    if (options.shape != (12,) or not np.isfinite(options).all() or length < 1e-6 or
+            geometry.width0 <= 0 or geometry.width1 <= 0):
+        raise ValueError('Invalid protection geometry')
+    if max(rows, columns, rows*columns) > np.iinfo(np.int32).max:
+        return None
+    status = backend_status()
+    if not status.get('available', False) or not status.get('raster_available', False):
+        return None
+    output = np.empty((rows, columns), np.float32)
+    result = _LIBRARY.wl_protection_alpha(rows, columns, options.ctypes.data, output.ctypes.data)
+    if result == -2:
+        return None
+    if result != 0:
+        raise RuntimeError('Native protection raster failed: ' + str(result))
+    return output
 
 
 def _inputs(gray, valid):
@@ -137,12 +253,38 @@ def sample_tile(gray, valid, detected_lines, *, prior, radius, along_start,
                 tile_id, sample_spacing=8., search_radius=16., min_contrast=6.,
                 max_pair_width=64., min_pair_overlap=24., min_segment_length=18.,
                 max_angle_deg=8., min_edge_contrast=3., single_edge_max_offset=3.,
-                bin_origin=0., basis=None):
+                bin_origin=0., basis=None, collect_width_samples=True):
     """Convert LSD segments to the same ordered centre/width record protocol.
 
     The actual installed OpenCV evaluates probes through a callback, retaining
     its interpolation and SIMD row shapes. Unusually large inputs fall back.
+    Disabling width collection omits width/normal conversion after native
+    evidence, while retaining identical centre and quality records.
     """
+    return _sample_tile_impl(gray, valid, detected_lines, prior=prior, radius=radius,
+        along_start=along_start, tile_id=tile_id, sample_spacing=sample_spacing,
+        search_radius=search_radius, min_contrast=min_contrast, max_pair_width=max_pair_width,
+        min_pair_overlap=min_pair_overlap, min_segment_length=min_segment_length,
+        max_angle_deg=max_angle_deg, min_edge_contrast=min_edge_contrast,
+        single_edge_max_offset=single_edge_max_offset, bin_origin=bin_origin,
+        basis=basis, collect_width_samples=collect_width_samples)
+
+
+def _sample_tile_matrix(*args, **kwargs):
+    """Private live-only protocol: owned C rows, before Python record allocation."""
+    return _sample_tile_impl(*args, **kwargs, _return_matrix=True)
+
+
+def _sample_tile_impl(gray, valid, detected_lines, *, prior, radius, along_start,
+                      tile_id, sample_spacing=8., search_radius=16., min_contrast=6.,
+                      max_pair_width=64., min_pair_overlap=24., min_segment_length=18.,
+                      max_angle_deg=8., min_edge_contrast=3., single_edge_max_offset=3.,
+                      bin_origin=0., basis=None, collect_width_samples=True,
+                      _return_matrix=False):
+    if not isinstance(collect_width_samples, (bool, np.bool_)):
+        raise ValueError('collect_width_samples must be boolean')
+    if _return_matrix and collect_width_samples:
+        raise ValueError('Compact native records require collect_width_samples=False')
     inputs = _inputs(gray, valid)
     if inputs is None:
         return None
@@ -161,61 +303,42 @@ def sample_tile(gray, valid, detected_lines, *, prior, radius, along_start,
     capacity = min(65536, max(1024, (len(lines) + 1) ** 2 * 32))
     output = np.empty((capacity, 9), np.float64)
     count = ctypes.c_int()
-    errors = []
-    planes = (gray, valid)
     # Scratch belongs to this C call, with stable addresses for every probe.
-    # Reuse pointer wrappers and shaped views; rebuilding ctypes metadata for
-    # every edge would dominate the very small OpenCV remaps.
-    flat_buffers = None
-    shaped_buffers = {}
-    workspace_elements = _STATUS["workspace_elements"]
-    workspace_buffer_type = ctypes.c_float * workspace_elements
-
-    @_REMAPPER
-    def remap(plane, rows, columns, map_x, map_y, destination):
-        nonlocal flat_buffers
-        try:
-            shape = (rows, columns)
-            if shape not in shaped_buffers:
-                if flat_buffers is None:
-                    # ctypeslib.as_array(pointer) internally casts the pointer,
-                    # adding a self-reference to its _objects dict. Three such
-                    # cycles per tile unnecessarily exercise generational GC.
-                    # These C-call-owned buffers need no pointer ownership;
-                    # from_address has _objects=None and the views stay local.
-                    flat_buffers = tuple(np.ndarray((workspace_elements,), np.float32,
-                        buffer=workspace_buffer_type.from_address(ctypes.addressof(pointer.contents)))
-                        for pointer in (map_x, map_y, destination))
-                shaped_buffers[shape] = tuple(buffer[:rows*columns].reshape(shape) for buffer in flat_buffers)
-            mx, my, dst = shaped_buffers[shape]
-            cv2.remap(planes[plane], mx, my, cv2.INTER_LINEAR, dst=dst,
-                borderMode=cv2.BORDER_CONSTANT, borderValue=0)
-            return 0
-        except BaseException as error:
-            errors.append(error)
-            return -1
-
+    # A stack supports same-thread nested calls as well as concurrent callers.
+    context = _RemapContext(gray, valid, _STATUS['workspace_elements'])
+    stack = getattr(_REMAP_STATE, 'stack', None)
+    if stack is None:
+        stack = _REMAP_STATE.stack = []
+    stack.append(context)
+    callback_error = None
     try:
         result = _LIBRARY.wl_records(gray.ctypes.data, valid.ctypes.data, *gray.shape,
             lines.ctypes.data, len(lines), options.ctypes.data, _FLOAT32_QUALITY,
-            output.ctypes.data, capacity, ctypes.byref(count), remap)
+            output.ctypes.data, capacity, ctypes.byref(count), _REMAP_CALLBACK)
     finally:
         # The C function has released its Scratch allocation. No callback view
         # may outlive that call, including on an interpolation error.
-        shaped_buffers.clear()
-        flat_buffers = None
-        del remap
-    if errors:
-        raise RuntimeError("Native evidence interpolation callback failed") from errors[0]
+        if context.errors:
+            callback_error = context.errors[0]
+        stack.pop()
+        if not stack:
+            del _REMAP_STATE.stack
+        context.clear()
+    if callback_error is not None:
+        raise RuntimeError("Native evidence interpolation callback failed") from callback_error
     if result in (-2, -4):
         return None
     if result < 0:
         raise RuntimeError("Native evidence failed: " + str(result))
+    if _return_matrix:
+        # Keep only emitted rows, not the large capacity allocation. This owns
+        # ordinary NumPy storage, independently of C Scratch/callback views.
+        return output[:result].copy(), count.value
     records = []
     width_normals = {}
     for row in output[:result]:
         paired = bool(row[8])
-        if paired:
+        if paired and collect_width_samples:
             slope = float(row[6])
             if slope not in width_normals:
                 factor = 1. / math.hypot(1., slope)
@@ -223,8 +346,8 @@ def sample_tile(gray, valid, detected_lines, *, prior, radius, along_start,
             factor, observed_normal = width_normals[slope]
         record = dict(point=row[:2].copy(), along=float(row[2]), offset=float(row[3]),
             quality=float(row[4]), tile_id=tile_id,
-            width_px=float(row[5] * factor) if paired else None, paired=paired)
-        if paired:
+            width_px=float(row[5] * factor) if paired and collect_width_samples else None, paired=paired)
+        if paired and collect_width_samples:
             record["normal"] = observed_normal.copy()
         records.append(record)
     return records, count.value

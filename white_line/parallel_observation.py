@@ -9,10 +9,13 @@ owned and returned in the caller's original parent order.
 from __future__ import annotations
 
 from concurrent.futures.process import BrokenProcessPool
+from contextlib import contextmanager
+from contextvars import ContextVar
 from copy import deepcopy
 from dataclasses import dataclass
 import multiprocessing as mp
 from multiprocessing import shared_memory
+import math
 import os
 from threading import Lock
 from time import perf_counter
@@ -27,6 +30,22 @@ from .observation_preprocessing import LocalObservationFrame, prepare_local_obse
 _WORKER_INFO = None
 _SHARED_CACHE = {}
 _MAPPING_OPENS = 0
+_BORROWED_INPUTS = ContextVar('white_line_borrowed_inputs', default=None)
+
+
+@contextmanager
+def borrowed_input_scope(frame, mask, frame_descriptor, mask_descriptor):
+    """Expose descriptor identity to this call only; never retain input arrays."""
+    token = _BORROWED_INPUTS.set((id(frame), id(mask), (frame_descriptor, mask_descriptor)))
+    try:
+        yield
+    finally:
+        _BORROWED_INPUTS.reset(token)
+
+
+def current_borrowed_inputs(frame, mask=None):
+    value = _BORROWED_INPUTS.get()
+    return value[2] if value is not None and value[:2] == (id(frame), id(mask)) else None
 
 
 def _opencv_flags():
@@ -38,6 +57,109 @@ def _opencv_flags():
         if callable(getattr(ipp, getter, None)) and callable(getattr(ipp, setter, None)):
             flags[name] = bool(getattr(ipp, getter)())
     return flags
+
+
+def _numeric_warmup():
+    """Initialize NumPy's fit/uncertainty backends using fixed constants only.
+
+    This pays interpreter-local lazy numeric initialization during explicit
+    startup. It neither observes an image nor caches a fit or live-frame result.
+    """
+    started = perf_counter()
+    matrix = np.array([[0., .1], [1., -.2], [2., .4], [3., .2],
+                       [4., -.1], [5., .3], [6., -.3], [7., .5]], np.float64)
+    np.linalg.svd(matrix, full_matrices=False)
+    information = np.array([[2., .25], [.25, 1.]], np.float64)
+    np.linalg.det(information)
+    np.linalg.inv(information)
+    # NumPy may lazily import numpy.ma on its first unique operation. Pay that
+    # interpreter-local import during startup, rather than the first live fit.
+    np.unique(np.array([0, 1, 1], np.int64))
+    return dict(numeric_warmup_ms=(perf_counter()-started)*1000.,
+        numeric_warmup_operations=[dict(name='numpy.linalg.svd', input_shape=[8, 2],
+            dtype='float64', full_matrices=False, calls=1),
+            dict(name='numpy.linalg.det', input_shape=[2, 2], dtype='float64', calls=1),
+            dict(name='numpy.linalg.inv', input_shape=[2, 2], dtype='float64', calls=1),
+            dict(name='numpy.unique', input_shape=[3], dtype='int64', calls=1)],
+        numeric_warmup_source='fixed_non_image_constants', image_warmup=False)
+
+
+@dataclass(frozen=True)
+class _InputLayout:
+    shape: tuple
+    dtype: np.dtype
+
+    @property
+    def nbytes(self):
+        return math.prod(self.shape) * self.dtype.itemsize
+
+
+def _input_layouts(frame_shape, occlusion_dtype):
+    """Validate resource metadata without creating or reading an input image."""
+    if (not isinstance(frame_shape, (tuple, list)) or len(frame_shape) != 3
+            or any(isinstance(value, (bool, np.bool_)) or not isinstance(value, (int, np.integer))
+                   for value in frame_shape)
+            or min(frame_shape[:2]) < 2 or frame_shape[2] != 3):
+        raise ValueError('frame_shape must be integer HxWx3 with H and W at least two')
+    frame = _InputLayout(tuple(map(int, frame_shape)), np.dtype(np.uint8))
+    mask = None
+    if occlusion_dtype is not None:
+        try:
+            dtype = np.dtype(occlusion_dtype)
+        except (TypeError, ValueError) as error:
+            raise ValueError('occlusion_dtype must be a real boolean/integer/float dtype') from error
+        if dtype.kind not in 'buif':
+            raise ValueError('occlusion_dtype must be a real boolean/integer/float dtype')
+        mask = _InputLayout(frame.shape[:2], dtype)
+    if any(layout is not None and layout.nbytes > np.iinfo(np.intp).max for layout in (frame, mask)):
+        raise ValueError('Shared input shape exceeds addressable memory')
+    return frame, mask
+
+
+def _borrowed_layouts(frame_shape, frame_descriptor, mask_descriptor):
+    try:
+        if mask_descriptor is not None and (not isinstance(mask_descriptor, (tuple, list))
+                or len(mask_descriptor) != 3):
+            raise ValueError('Invalid borrowed mask descriptor')
+        frame, mask = _input_layouts(frame_shape,
+            None if mask_descriptor is None else mask_descriptor[2])
+        normalized = []
+        for descriptor, layout in ((frame_descriptor, frame), (mask_descriptor, mask)):
+            if layout is None:
+                normalized.append(None)
+                continue
+            if (not isinstance(descriptor, (tuple, list)) or len(descriptor) != 3
+                    or not isinstance(descriptor[0], str) or not descriptor[0]
+                    or tuple(descriptor[1]) != layout.shape or np.dtype(descriptor[2]) != layout.dtype):
+                raise ValueError('Borrowed input descriptor does not match frame metadata')
+            normalized.append((descriptor[0], layout.shape, layout.dtype.str))
+        return frame, mask, tuple(normalized)
+    except (TypeError, IndexError, OverflowError) as error:
+        raise ValueError('Invalid borrowed input descriptors') from error
+
+
+def _prepare_shared_inputs(frame_descriptor, mask_descriptor):
+    """Attach zero-filled resource buffers without observing their pixels."""
+    before = _MAPPING_OPENS
+    frame = _cached_input('frame', frame_descriptor)
+    mask = _cached_input('mask', mask_descriptor)
+    touched = _touch_pages(frame, mask)
+    return dict(pid=os.getpid(), cached_mappings=len(_SHARED_CACHE),
+        mapping_opens=_MAPPING_OPENS, mapping_reused=_MAPPING_OPENS == before,
+        frame_observations=0, no_images=True, **touched)
+
+
+def _touch_pages(*arrays):
+    """Read one byte per 4 KiB of zero resource storage, without image analysis."""
+    pages, mapped_bytes = 0, 0
+    for array in arrays:
+        if array is not None:
+            raw = array.view(np.uint8).reshape(-1)
+            raw[::4096].sum(dtype=np.uint64)
+            pages += (raw.size + 4095)//4096
+            mapped_bytes += raw.size
+    return dict(touched_pages=int(pages), touched_bytes=int(pages),
+        mapped_bytes=int(mapped_bytes), page_stride_bytes=4096)
 
 
 def _worker_initialize(flags, backend, slot):
@@ -56,12 +178,13 @@ def _worker_initialize(flags, backend, slot):
     else:
         from ._native_lsd import backend_status
         native = backend_status()  # Load/validate an existing build; never compile.
+    numeric = _numeric_warmup()
     _WORKER_INFO = dict(pid=os.getpid(), worker_index=slot, opencv_threads=cv2.getNumThreads(),
         opencv_flags=_opencv_flags(),
         native_available=native['available'], native_reason=native['reason'],
         native_source_sha256=native.get('source_sha256'),
         native_binary_sha256=native.get('binary_sha256'),
-        native_manifest_sha256=native.get('manifest_sha256'))
+        native_manifest_sha256=native.get('manifest_sha256'), **numeric)
 
 
 def _attach(descriptor):
@@ -199,6 +322,8 @@ def _worker_loop(connection, flags, backend, slot):
             try:
                 if command == 'observe':
                     result = _observe_shared(*payload)
+                elif command == 'prepare':
+                    result = _prepare_shared_inputs(*payload)
                 elif command == 'flush':
                     _release_worker_mappings()
                     result = os.getpid()
@@ -238,8 +363,8 @@ class _Buffer:
 class ParentProcessPool:
     """Persistent process observers with explicit startup and cleanup.
 
-    Parent index modulo worker count selects a fixed private duplex pipe. With
-    three workers each of the three parent lines always has its own process;
+    Job ordinal modulo worker count selects a private duplex pipe. With
+    two workers any two visible parent lines use different processes;
     requests do not pass through a shared task queue or queue-feeder thread.
 
     ``start()`` initializes processes/native libraries without running a detector
@@ -271,6 +396,7 @@ class ParentProcessPool:
         self._processes = []
         self._connections = []
         self._request_counter = 0
+        self._pending_requests = set()
         self._buffers = {}
         self._lock = Lock()
         self._closed = False
@@ -278,6 +404,8 @@ class ParentProcessPool:
         self._flags = None
         self.startup_info = dict(started=False, startup_ms=0., workers=[])
         self.diagnostics = {}
+        self.preparation_info = {}
+        self._borrowed_descriptors = None
 
     def _enter_call(self):
         if not self._lock.acquire(blocking=False):
@@ -324,7 +452,7 @@ class ParentProcessPool:
             self.startup_info = dict(started=True, startup_ms=(perf_counter()-started)*1000.,
                 workers=infos, transport='fixed_private_pipes',
                 compact_results=self.compact_results,
-                startup_scope='process spawn, imports, worker-local OpenCV configuration and native load; no images or detector calls')
+                startup_scope='process spawn, imports, worker-local OpenCV configuration, native load and fixed non-image SVD/det/inv/unique warmup; no images or detector calls')
             return self.startup_info
         except BaseException:
             self._shutdown_locked(force=True)
@@ -333,6 +461,7 @@ class ParentProcessPool:
     def _send(self, slot, command, payload=None):
         self._request_counter += 1
         sequence = self._request_counter
+        self._pending_requests.add((slot, sequence))
         try:
             self._connections[slot].send((command, sequence, payload))
         except (EOFError, OSError) as error:
@@ -352,6 +481,7 @@ class ParentProcessPool:
         if received_sequence != sequence or kind not in ('ok', 'error', 'stopped'):
             self._broken = True
             raise BrokenProcessPool('Observer response did not match its request')
+        self._pending_requests.discard((slot, sequence))
         return kind, payload
 
     def _shutdown_locked(self, *, force=False):
@@ -396,6 +526,7 @@ class ParentProcessPool:
             process.close()
         self._connections.clear()
         self._processes.clear()
+        self._pending_requests.clear()
         if failure is not None:
             raise failure
 
@@ -433,8 +564,11 @@ class ParentProcessPool:
         replacing = any(source is None or old.array.shape != source.shape or
             old.array.dtype != source.dtype for key, old in self._buffers.items()
             for source in (sources[key],))
-        if not replacing:
+        if not replacing and self._borrowed_descriptors is None:
             return 0.
+        return self._flush_readers()
+
+    def _flush_readers(self):
         started = perf_counter()
         requests = []
         try:
@@ -452,12 +586,153 @@ class ParentProcessPool:
                 raise failure
             if len(set(pids)) != self.workers:
                 raise RuntimeError('Not every process released its old shared mappings')
+            self._borrowed_descriptors = None
         except BaseException:
             self._broken = True
             raise
         return (perf_counter()-started)*1000.
 
+    def flush_borrowed_inputs(self):
+        """Release every nested reader before its external owner unmaps inputs."""
+        self._enter_call()
+        try:
+            elapsed = 0. if self._borrowed_descriptors is None else self._flush_readers()
+            return dict(flush_ms=elapsed, released=True)
+        finally:
+            self._lock.release()
+
+    def _select_borrowed(self, descriptors):
+        elapsed = 0.
+        if self._buffers or (self._borrowed_descriptors is not None
+                             and self._borrowed_descriptors != descriptors):
+            elapsed = self._flush_readers()
+        for buffer in self._buffers.values():
+            buffer.close()
+        self._buffers.clear()
+        self._borrowed_descriptors = descriptors
+        return elapsed
+
+    def prepare_borrowed(self, frame_shape, frame_descriptor, mask_descriptor=None):
+        """Map/touch external inputs without allocating a duplicate frame/mask."""
+        frame, mask, descriptors = _borrowed_layouts(frame_shape, frame_descriptor, mask_descriptor)
+        self._enter_call()
+        started, protocol_started, joined = perf_counter(), False, 0
+        try:
+            self._start_locked()
+            if _opencv_flags() != self._flags:
+                raise RuntimeError('OpenCV numeric flags changed after process startup; create a new pool')
+            flush_ms = self._select_borrowed(descriptors)
+            requests = []
+            protocol_started = True
+            for slot in range(self.workers):
+                requests.append((slot, self._send(slot, 'prepare', descriptors)))
+            infos, failure = [], None
+            for slot, sequence in requests:
+                kind, payload = self._receive(slot, sequence)
+                joined += 1
+                if kind == 'error':
+                    if failure is None:
+                        failure = _remote_error(payload)
+                elif kind == 'ok':
+                    infos.append(dict(worker_index=slot, **payload))
+                else:
+                    raise BrokenProcessPool('Unexpected stop while preparing borrowed inputs')
+            if failure is not None:
+                raise failure
+            self.preparation_info = dict(total_ms=(perf_counter()-started)*1000.,
+                allocation_touch_ms=0., flush_ms=flush_ms, frame_shape=list(frame.shape),
+                occlusion_dtype=None if mask is None else mask.dtype.str,
+                shared_buffer_bytes=0, owned_input_bytes=0,
+                borrowed_input_bytes=frame.nbytes + (0 if mask is None else mask.nbytes),
+                no_images=True, frame_observations=0, workers=infos)
+            return deepcopy(self.preparation_info)
+        except BaseException as error:
+            if isinstance(error, BrokenProcessPool) or self._broken or (protocol_started and joined < self.workers):
+                self._broken = True
+                self._shutdown_locked(force=True)
+            raise
+        finally:
+            self._lock.release()
+
+    def prepare(self, frame_shape, *, occlusion_dtype=None):
+        """Preallocate/touch/attach fixed-shape resources, without processing a frame.
+
+        The pool must be idle. Shape/dtype changes release every worker mapping
+        before replacing allocations, using the same handshake as live calls.
+        """
+        frame, mask = _input_layouts(frame_shape, occlusion_dtype)
+        self._enter_call()
+        started, requests, joined = perf_counter(), [], 0
+        protocol_started = False
+        try:
+            self._start_locked()
+            if _opencv_flags() != self._flags:
+                raise RuntimeError('OpenCV numeric flags changed after process startup; create a new pool')
+            mark = perf_counter()
+            flush_ms = self._flush_before_replacement(frame, mask)
+            image_buffer = self._buffer_for('frame', frame)
+            image_buffer.array.fill(0)
+            if mask is None:
+                previous = self._buffers.pop('mask', None)
+                if previous is not None:
+                    previous.close()
+                mask_descriptor = None
+            else:
+                mask_buffer = self._buffer_for('mask', mask)
+                mask_buffer.array.fill(0)
+                mask_descriptor = mask_buffer.descriptor
+            allocation_touch_ms = (perf_counter()-mark)*1000.
+            protocol_started = True
+            for slot in range(self.workers):
+                requests.append((slot, self._send(slot, 'prepare',
+                    (image_buffer.descriptor, mask_descriptor))))
+            infos, failure = [], None
+            for slot, sequence in requests:
+                kind, payload = self._receive(slot, sequence)
+                joined += 1
+                if kind == 'error':
+                    if failure is None:
+                        failure = _remote_error(payload)
+                elif kind == 'ok':
+                    infos.append(dict(worker_index=slot, **payload))
+                else:
+                    raise BrokenProcessPool('Unexpected stop while preparing observer resources')
+            if failure is not None:
+                raise failure
+            self.preparation_info = dict(total_ms=(perf_counter()-started)*1000.,
+                allocation_touch_ms=allocation_touch_ms, flush_ms=flush_ms,
+                frame_shape=list(frame.shape), occlusion_dtype=None if mask is None else mask.dtype.str,
+                shared_buffer_bytes=sum(buffer.array.nbytes for buffer in self._buffers.values()),
+                owned_input_bytes=sum(buffer.array.nbytes for buffer in self._buffers.values()),
+                borrowed_input_bytes=0,
+                no_images=True, frame_observations=0, workers=infos)
+            return deepcopy(self.preparation_info)
+        except BaseException as error:
+            if (isinstance(error, BrokenProcessPool) or self._broken
+                    or (protocol_started and joined < self.workers)):
+                self._broken = True
+                self._shutdown_locked(force=True)
+            raise
+        finally:
+            self._lock.release()
+
     def observe(self, frame, priors, occlusion_mask=None, observer_options=None):
+        return self._observe(frame, priors, occlusion_mask, observer_options, None)
+
+    def observe_borrowed(self, frame, priors, occlusion_mask=None, observer_options=None,
+                         descriptors=None):
+        if not isinstance(frame, np.ndarray) or (occlusion_mask is not None
+                and not isinstance(occlusion_mask, np.ndarray)):
+            raise ValueError('Borrowed inputs must be frame/mask arrays')
+        if not isinstance(descriptors, (tuple, list)) or len(descriptors) != 2:
+            raise ValueError('Borrowed frame and mask descriptors are required')
+        _, _, normalized = _borrowed_layouts(frame.shape, *descriptors)
+        if (occlusion_mask is None) != (normalized[1] is None) or (occlusion_mask is not None
+                and np.dtype(normalized[1][2]) != occlusion_mask.dtype):
+            raise ValueError('Borrowed mask descriptor must match supplied mask')
+        return self._observe(frame, priors, occlusion_mask, observer_options, normalized)
+
+    def _observe(self, frame, priors, occlusion_mask, observer_options, borrowed):
         self._enter_call()
         started = perf_counter()
         requests = []
@@ -465,6 +740,7 @@ class ParentProcessPool:
         detail = dict(status='preparing', startup_this_call_ms=0., validation_ms=0.,
             copy_ms=0., flush_ms=0., ipc_wall_ms=0., submitted_jobs=0, joined_jobs=0, workers=[],
             shared_buffer_bytes=0, input_copy_bytes=0, compact_results=self.compact_results,
+            owned_input_bytes=0, borrowed_input_bytes=0,
             transport='fixed_private_pipes',
             return_delay_semantics='ordered pipe collection after worker result ready; includes serialization, IPC, scheduling and earlier-parent wait')
         try:
@@ -497,27 +773,34 @@ class ParentProcessPool:
                 detail['startup_this_call_ms'] = self.startup_info['startup_ms']
             elif _opencv_flags() != self._flags:
                 raise RuntimeError('OpenCV numeric flags changed after process startup; create a new pool')
-            mark = perf_counter()
-            detail['flush_ms'] = self._flush_before_replacement(frame, occlusion_mask)
-            image_buffer = self._buffer_for('frame', frame)
-            np.copyto(image_buffer.array, frame)
-            if occlusion_mask is None:
-                previous = self._buffers.pop('mask', None)
-                if previous is not None:
-                    previous.close()
-                mask_descriptor = None
+            if borrowed is not None:
+                detail['flush_ms'] = self._select_borrowed(borrowed)
+                image_descriptor, mask_descriptor = borrowed
+                detail['borrowed_input_bytes'] = frame.nbytes + (0 if occlusion_mask is None else occlusion_mask.nbytes)
             else:
-                mask_buffer = self._buffer_for('mask', occlusion_mask)
-                np.copyto(mask_buffer.array, occlusion_mask)
-                mask_descriptor = mask_buffer.descriptor
-            detail['copy_ms'] = (perf_counter()-mark)*1000.
-            detail['shared_buffer_bytes'] = sum(buffer.array.nbytes for buffer in self._buffers.values())
-            detail['input_copy_bytes'] = frame.nbytes + (0 if occlusion_mask is None else occlusion_mask.nbytes)
+                mark = perf_counter()
+                detail['flush_ms'] = self._flush_before_replacement(frame, occlusion_mask)
+                image_buffer = self._buffer_for('frame', frame)
+                np.copyto(image_buffer.array, frame)
+                if occlusion_mask is None:
+                    previous = self._buffers.pop('mask', None)
+                    if previous is not None:
+                        previous.close()
+                    mask_descriptor = None
+                else:
+                    mask_buffer = self._buffer_for('mask', occlusion_mask)
+                    np.copyto(mask_buffer.array, occlusion_mask)
+                    mask_descriptor = mask_buffer.descriptor
+                image_descriptor = image_buffer.descriptor
+                detail['copy_ms'] = (perf_counter()-mark)*1000.
+                detail['shared_buffer_bytes'] = sum(buffer.array.nbytes for buffer in self._buffers.values())
+                detail['owned_input_bytes'] = detail['shared_buffer_bytes']
+                detail['input_copy_bytes'] = frame.nbytes + (0 if occlusion_mask is None else occlusion_mask.nbytes)
             ipc_started = perf_counter()
-            for index, prior_values in jobs:
-                slot = index % self.workers
+            for job_index, (index, prior_values) in enumerate(jobs):
+                slot = job_index % self.workers
                 dispatched = perf_counter()
-                sequence = self._send(slot, 'observe', (image_buffer.descriptor,
+                sequence = self._send(slot, 'observe', (image_descriptor,
                     mask_descriptor, prior_values, options, self.compact_results, dispatched))
                 requests.append((index, slot, sequence))
                 detail['submitted_jobs'] = len(requests)
@@ -542,7 +825,7 @@ class ParentProcessPool:
             return output
         except BaseException as error:
             detail.update(status='error', error_type=type(error).__name__)
-            if isinstance(error, BrokenProcessPool) or detail['joined_jobs'] < len(requests):
+            if isinstance(error, BrokenProcessPool) or self._pending_requests or detail['joined_jobs'] < len(requests):
                 self._broken = True
             if self._broken and self._processes:
                 # A failed/partial channel cannot be safely reused. Join every
@@ -578,6 +861,7 @@ class ParentProcessPool:
                             if failure is None:
                                 failure = error
                     self._buffers.clear()
+                    self._borrowed_descriptors = None
             if failure is not None:
                 raise failure
         finally:

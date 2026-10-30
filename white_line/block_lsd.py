@@ -148,7 +148,11 @@ def _native_tile(native, gray, valid, detector, **options):
     if lines is None:
         return [], 0, 0, elapsed, contrast, 'no_lsd_segments', (perf_counter()-started)*1000.-elapsed, None
     lines = np.asarray(lines, np.float64).reshape(-1, 4)
-    result = native.sample_tile(gray, valid, lines, **options)
+    # Live position-only observations need no Python width records. Keep the
+    # private owned matrix until global de-duplication discards losing rows.
+    sampler = (getattr(native, '_sample_tile_matrix', native.sample_tile)
+               if not options.get('collect_width_samples', True) else native.sample_tile)
+    result = sampler(gray, valid, lines, **options)
     if result is None:
         return None, len(lines), 0, elapsed, contrast, 'native_sampler_unsupported', (perf_counter()-started)*1000.-elapsed, lines
     records, retained = result
@@ -268,12 +272,35 @@ def _weighted_svd(points, weights):
     return center, vectors[0]
 
 
+def _can_skip_tile_seeds(samples, base_weights, selectors):
+    """Conservative bounds preserve exceptional/near-degenerate seed paths."""
+    count = len(samples)
+    if (count > 4096 or base_weights.dtype != np.dtype(np.float64)
+            or samples.dtype.kind not in 'fiu' or not np.isfinite(samples).all()
+            or np.any(samples < -1e6) or np.any(samples > 1e6)
+            or not np.isfinite(base_weights).all()
+            or np.any(base_weights < 1e-8) or np.any(base_weights > 1.)):
+        return False
+    total = float(base_weights.sum())
+    if float(base_weights.min()) <= 8. * np.finfo(np.float64).eps * count * total:
+        return False
+    for selected in selectors:
+        if np.count_nonzero(selected) < 6:
+            continue
+        tile_points, tile_weights = samples[selected], base_weights[selected]
+        span = float(np.max(np.ptp(tile_points, axis=0)))
+        if (float(tile_weights.sum()) <= 1e-9
+                or math.sqrt(float(tile_weights.min())) * span / 2. <= 1e-3):
+            return False
+    return True
+
+
 def _robust_weighted_svd(samples, base_weights, tile_ids, robust_inlier_px):
     """Shared centre fit; identical seed/IRLS mathematics for LSD and profiles."""
     selectors = [np.ones(len(samples), dtype=bool)]
     selectors.extend(tile_ids == tile for tile in np.unique(tile_ids))
     best_score, seed_inliers = None, None
-    for selected in selectors:
+    for seed_index, selected in enumerate(selectors):
         if np.count_nonzero(selected) < 6:
             continue
         seed_center, seed_direction = _weighted_svd(samples[selected], base_weights[selected])
@@ -286,6 +313,12 @@ def _robust_weighted_svd(samples, base_weights, tile_ids, robust_inlier_px):
                  -float(np.average(seed_errors[consensus], weights=base_weights[consensus])))
         if best_score is None or score > best_score:
             best_score, seed_inliers = score, consensus
+        if (seed_index == 0 and np.all(consensus)
+                and _can_skip_tile_seeds(samples, base_weights, selectors[1:])):
+            # Strictly positive, separated total weight makes every proper
+            # subset worse; equal-scoring full masks lead to identical fitting.
+            # Tile span bounds keep legacy degenerate-error paths unpruned.
+            break
     if seed_inliers is None:
         raise ValueError('No SVD seed has sufficient consensus')
     weights = base_weights * seed_inliers
@@ -295,7 +328,14 @@ def _robust_weighted_svd(samples, base_weights, tile_ids, robust_inlier_px):
         residuals = (samples - center) @ normal
         median = float(np.median(residuals))
         sigma = max(.35, 1.4826 * float(np.median(np.abs(residuals - median))))
-        weights = base_weights * np.minimum(1., 1.5 * sigma / np.maximum(.01, np.abs(residuals)))
+        new_weights = base_weights * np.minimum(1., 1.5 * sigma / np.maximum(.01, np.abs(residuals)))
+        fixed_point = (new_weights.dtype == weights.dtype and new_weights.shape == weights.shape
+            and np.array_equal(new_weights.view(np.uint8), weights.view(np.uint8)))
+        weights = new_weights
+        if fixed_point:
+            # Remaining rounds would call the same NumPy SVD on identical
+            # bytes, producing the same residuals, sigma and weights again.
+            break
     inliers = np.abs(residuals) <= min(robust_inlier_px, max(1.25, 3. * sigma))
     if np.count_nonzero(inliers) < 6:
         raise ValueError('insufficient robust inliers')
@@ -310,7 +350,8 @@ def observe_full_line(frame_bgr, prior, *, occlusion_mask=None, tile_length_px=1
                       min_pair_overlap_px=24., min_edge_contrast=3., min_contrast=6.,
                       max_pair_width_px=64., single_edge_max_offset_px=3.,
                       min_support=.15, min_sample_span_px=32., max_tile_weight=1.,
-                      robust_inlier_px=2., gray_image=None, prepared=None, backend='auto'):
+                      robust_inlier_px=2., gray_image=None, prepared=None, backend='auto',
+                      collect_width_samples=True, compute_uncertainty=True):
     """Observe a finite full-frame parent line using actual STD-LSD edge evidence.
 
     ``geometry`` keeps the prior's endpoint identity and endpoint widths; only
@@ -320,6 +361,10 @@ def observe_full_line(frame_bgr, prior, *, occlusion_mask=None, tile_length_px=1
     full-frame ``normal`` used for that perpendicular width measurement.
     Single-edge samples have reduced
     confidence and a tighter position gate; they never enter ``width_samples``.
+    ``collect_width_samples=False`` skips width export for live position-only
+    observation, without changing centre evidence, fitting or confidence.
+    ``compute_uncertainty=False`` skips only covariance diagnostics; geometry,
+    samples, weights, confidence, support and width evidence remain unchanged.
     ``gray_image`` optionally reuses a shared uint8 full-frame grayscale image.
     ``prepared`` shares one validated per-frame gray/occlusion snapshot across
     parent lines and is mutually exclusive with raw gray/occlusion arguments.
@@ -331,6 +376,10 @@ def observe_full_line(frame_bgr, prior, *, occlusion_mask=None, tile_length_px=1
     and filtering overhead, so the named timings are not an exhaustive sum.
     """
     started = perf_counter()
+    if not isinstance(collect_width_samples, (bool, np.bool_)):
+        raise ValueError('collect_width_samples must be boolean')
+    if not isinstance(compute_uncertainty, (bool, np.bool_)):
+        raise ValueError('compute_uncertainty must be boolean')
     shared = resolve_observation_frame(frame_bgr, prepared,
         occlusion_mask=occlusion_mask, gray_image=gray_image, allow_local=True)
     if backend not in ('auto', 'python', 'native'):
@@ -369,8 +418,11 @@ def observe_full_line(frame_bgr, prior, *, occlusion_mask=None, tile_length_px=1
         shared_preparation=prepared is not None,
         evidence_backend='native' if native is not None else 'python',
         native_tiles=0, native_fallback_tiles=0,
-        uncertainty=dict(available=False, calibrated=False, reason='no_accepted_geometry'),
+        uncertainty=dict(available=False, calibrated=False,
+            reason='no_accepted_geometry' if compute_uncertainty else 'not_requested'),
         timings_ms=dict(preparation=(perf_counter() - started) * 1000., sampling=0., lsd=0., svd=0.))
+    if not compute_uncertainty:
+        diagnostics['timings_ms']['uncertainty'] = 0.
     samples = np.empty((0, 2), np.float64)
     weights = np.empty(0, np.float64)
     def finish(reason, geometry=None, confidence=0., support=0., residual=None, widths=None):
@@ -412,7 +464,8 @@ def observe_full_line(frame_bgr, prior, *, occlusion_mask=None, tile_length_px=1
             min_contrast=min_contrast, max_pair_width=max_pair_width_px,
             min_pair_overlap=min_pair_overlap_px, min_segment_length=min_segment_length_px,
             max_angle_deg=max_angle_deg, min_edge_contrast=min_edge_contrast,
-            single_edge_max_offset=single_edge_max_offset_px, bin_origin=lower, basis=basis)
+            single_edge_max_offset=single_edge_max_offset_px, bin_origin=lower, basis=basis,
+            collect_width_samples=collect_width_samples)
         if native_result is not None:
             records, count, retained_edges, elapsed, contrast, reason, evidence_ms, fallback_lines = native_result
             diagnostics['timings_ms'].setdefault('native_evidence', 0.)
@@ -469,30 +522,68 @@ def observe_full_line(frame_bgr, prior, *, occlusion_mask=None, tile_length_px=1
             evidence_backend='native' if native_result is not None else 'python',
             tile_shape=list(tile.shape),
             lsd_called=reason not in ('insufficient_observed_pixels', 'insufficient_local_contrast'),
-            candidate_samples=len(records), paired_samples=sum(r['paired'] for r in records),
+            candidate_samples=len(records), paired_samples=(int(np.count_nonzero(records[:, 8]))
+                if isinstance(records, np.ndarray) else sum(r['paired'] for r in records)),
             local_contrast=contrast, reason=reason))
-        all_records.extend(records)
-    diagnostics['candidate_samples'] = len(all_records)
+        all_records.append((tile_id, records))
+    candidate_count = sum(len(records) for _, records in all_records)
+    diagnostics['candidate_samples'] = candidate_count
     # One observation per along-line bin. Overlapping tiles, both detections of
     # the same edge and dense LSD fragments cannot vote repeatedly for a point.
     unique = {}
-    for record in all_records:
-        key = int(math.floor((record['along'] - lower) / sample_spacing_px))
-        # The same preference must also hold across overlapping tiles.
-        score = (record['paired'], record['quality'] *
-                 (1. - .35 * abs(record['offset']) / search_radius_px))
-        if key not in unique or score > unique[key][0]:
-            unique[key] = score, record
+    compact = False
+    for tile_id, candidates in all_records:
+        if isinstance(candidates, np.ndarray):
+            compact = True
+            for index in range(len(candidates)):
+                # Explicit float conversions preserve the public protocol's
+                # original Python-float arithmetic and strict first-wins ties.
+                along = float(candidates[index, 2])
+                offset = float(candidates[index, 3])
+                quality = float(candidates[index, 4])
+                paired = bool(candidates[index, 8])
+                key = int(math.floor((along - lower) / sample_spacing_px))
+                score = (paired, quality * (1. - .35 * abs(offset) / search_radius_px))
+                if key not in unique or score > unique[key][0]:
+                    unique[key] = score, (candidates, index, tile_id)
+        else:
+            for record in candidates:
+                key = int(math.floor((record['along'] - lower) / sample_spacing_px))
+                # The same preference must also hold across overlapping tiles.
+                score = (record['paired'], record['quality'] *
+                         (1. - .35 * abs(record['offset']) / search_radius_px))
+                if key not in unique or score > unique[key][0]:
+                    unique[key] = score, record
     records = [unique[key][1] for key in sorted(unique)]
-    diagnostics['duplicate_samples_removed'] = len(all_records) - len(records)
+    diagnostics['duplicate_samples_removed'] = candidate_count - len(records)
     diagnostics['deduplicated_samples'] = len(records)
-    diagnostics['paired_samples'] = sum(r['paired'] for r in records)
+    diagnostics['paired_samples'] = sum(bool(record[0][record[1], 8]) if isinstance(record, tuple)
+                                         else record['paired'] for record in records)
     diagnostics['single_edge_samples'] = len(records) - diagnostics['paired_samples']
     if len(records) < 6:
         return finish('insufficient_lsd_centre_samples')
-    samples = np.stack([record['point'] for record in records])
-    base_weights = np.array([record['quality'] for record in records], np.float64)
-    tile_ids = np.array([record['tile_id'] for record in records])
+    qualities = None
+    if compact:
+        # Copy only surviving rows into the same contiguous fit arrays. No
+        # losing candidate gets a dict or a separate two-element point array.
+        samples = np.empty((len(records), 2), np.float64)
+        qualities = np.empty(len(records), np.float64)
+        tile_ids = np.empty(len(records), dtype=int)
+        for index, record in enumerate(records):
+            if isinstance(record, tuple):
+                matrix, row, tile_id = record
+                samples[index] = matrix[row, :2]
+                qualities[index] = matrix[row, 4]
+                tile_ids[index] = tile_id
+            else:
+                samples[index] = record['point']
+                qualities[index] = record['quality']
+                tile_ids[index] = record['tile_id']
+        base_weights = qualities.copy()
+    else:
+        samples = np.stack([record['point'] for record in records])
+        base_weights = np.array([record['quality'] for record in records], np.float64)
+        tile_ids = np.array([record['tile_id'] for record in records])
     for tile_id in np.unique(tile_ids):
         selected = tile_ids == tile_id
         base_weights[selected] *= min(1., max_tile_weight / float(base_weights[selected].sum()))
@@ -512,10 +603,10 @@ def observe_full_line(frame_bgr, prior, *, occlusion_mask=None, tile_length_px=1
         return finish('insufficient_svd_support')
     finally:
         diagnostics['timings_ms']['svd'] = (perf_counter() - mark) * 1000.
-    if direction @ prior.direction < 0:
+    if direction @ prior_direction < 0:
         direction = -direction
-    angle = math.degrees(math.acos(float(np.clip(direction @ prior.direction, -1., 1.))))
-    span = float(np.ptp((samples[inliers] - prior.p0) @ prior.direction))
+    angle = math.degrees(math.acos(float(np.clip(direction @ prior_direction, -1., 1.))))
+    span = float(np.ptp((samples[inliers] - prior.p0) @ prior_direction))
     support = min(1., np.count_nonzero(inliers) * sample_spacing_px / max(length, 1.))
     diagnostics.update(inlier_samples=int(np.count_nonzero(inliers)), support_span_px=span,
                        observed_angle_delta_deg=angle,
@@ -524,25 +615,30 @@ def observe_full_line(frame_bgr, prior, *, occlusion_mask=None, tile_length_px=1
     if angle > max_angle_deg or span < min_sample_span_px or support < min_support:
         return finish('insufficient_parent_line_support', support=support)
     normal = np.array([-direction[1], direction[0]])
-    offsets = ((center - np.stack((prior.p0, prior.p1))) @ normal) / float(prior.normal @ normal)
-    visible_offsets = ((center - visible) @ normal) / float(prior.normal @ normal)
+    offsets = ((center - np.stack((prior.p0, prior.p1))) @ normal) / float(prior_normal @ normal)
+    visible_offsets = ((center - visible) @ normal) / float(prior_normal @ normal)
     diagnostics['visible_parent_anchors'] = visible.tolist()
     diagnostics['visible_anchor_normal_offsets_px'] = visible_offsets.tolist()
     if np.max(np.abs(visible_offsets)) > search_radius_px:
         return finish('visible_anchor_offset_outside_search', support=support)
-    endpoints = np.stack((prior.p0, prior.p1)) + offsets[:, None] * prior.normal
+    endpoints = np.stack((prior.p0, prior.p1)) + offsets[:, None] * prior_normal
     geometry = LineGeometry(*endpoints, prior.width0, prior.width1)
     errors = (samples[inliers] - center) @ normal
     rms = float(np.sqrt(np.average(errors ** 2, weights=weights[inliers])))
-    mean_quality = float(np.mean([record['quality'] for record, keep in zip(records, inliers) if keep]))
+    mean_quality = float(np.mean(qualities[inliers]) if compact else
+        np.mean([record['quality'] for record, keep in zip(records, inliers) if keep]))
     confidence = mean_quality * math.sqrt(min(1., span / max(length, 1.))) * min(1., support / .5)
     confidence *= math.exp(-rms / 2.)
     if confidence < .15:
         return finish('low_observation_confidence', support=support, residual=rms)
-    width_samples = [dict(position=record['point'].tolist(), width_px=record['width_px'],
+    width_samples = ([dict(position=record['point'].tolist(), width_px=record['width_px'],
         normal=record['normal'].tolist(), quality=record['quality'], tile_id=int(record['tile_id']))
         for record, keep in zip(records, inliers) if keep and record['paired']]
+        if collect_width_samples else [])
     diagnostics['endpoint_normal_offsets_px'] = offsets.tolist()
-    diagnostics['uncertainty'] = line_observation_uncertainty(
-        prior, geometry, samples, weights, tile_ids, visible)
+    if compute_uncertainty:
+        mark = perf_counter()
+        diagnostics['uncertainty'] = line_observation_uncertainty(
+            prior, geometry, samples, weights, tile_ids, visible)
+        diagnostics['timings_ms']['uncertainty'] = (perf_counter() - mark) * 1000.
     return finish('block_lsd_svd', geometry, confidence, support, rms, width_samples)

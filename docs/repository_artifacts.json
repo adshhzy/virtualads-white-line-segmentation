@@ -10,6 +10,7 @@
       "docs/CONTINUITY_V4.md",
       "docs/FULL_LINE_LSD.md",
       "docs/IMPLEMENTATION_STAGE12.md",
+      "docs/INDEPENDENT_LATENCY.md",
       "docs/OPTIMIZATION_PLAN.md",
       "docs/PROCESSING_MODES.md",
       "docs/PROTECTION_ALPHA.md",
@@ -45,8 +46,8 @@
       "outputs/repository_publish_paths.txt"
     ]
   },
-  "file_count": 4013,
-  "total_bytes": 567933342,
+  "file_count": 4144,
+  "total_bytes": 603654591,
   "largest_file_bytes": 18872123,
   "strict_max_file_bytes": 100000000,
   "files": [
@@ -11301,6 +11302,11 @@
       "sha256": "a63b0c79c54131027d29948b39f402ddfd8a40087faeaef7a71bdfbcca96d159"
     },
     {
+      "path": "outputs/diagnose_independent_gc.py",
+      "size_bytes": 8692,
+      "sha256": "aefd043195b33f43ffb8e5dbe99ed85053dd7702a654d56813865bf244cdd117"
+    },
+    {
       "path": "outputs/full_line_hold_release/compact_summary.json",
       "size_bytes": 15976,
       "sha256": "e685db336f3ba725787a8f9a8d2a1763f34c8c1b8dd0565167a6a4578282f162"
@@ -12054,6 +12060,651 @@
       "path": "outputs/full_line_validation/wheel_check.json",
       "size_bytes": 433,
       "sha256": "b356bebef16df88815fefa584162a6899311dd535b4f4181721770321826db5a"
+    },
+    {
+      "path": "outputs/independent_10ms_baseline_manifest.json",
+      "size_bytes": 48009,
+      "sha256": "08286a45b1c430709f991c5259a7d9a02b719560eda08ab6e9f10d9b34c8fc79"
+    },
+    {
+      "path": "outputs/independent_10ms_gc_diagnostic/execution_start.json",
+      "size_bytes": 30687,
+      "sha256": "94079deb0ae40bd2db174b34be94019addffc8ac06f25959497e47b04b7cee80"
+    },
+    {
+      "path": "outputs/independent_10ms_gc_diagnostic/gc_observation.json",
+      "size_bytes": 395398,
+      "sha256": "2b534d891e1c107faab4ad9ee843a4663f61650324d545c8f8bb67c0bb122e2f"
+    },
+    {
+      "path": "outputs/independent_10ms_gc_diagnostic/report.json",
+      "size_bytes": 76846,
+      "sha256": "3fe29901ea872189bae7e02b10aa36d64e0af6e8198745b5b347d0c89dd57693"
+    },
+    {
+      "path": "outputs/independent_10ms_gc_diagnostic/synthetic_1920x1080_one_line/frames.jsonl",
+      "size_bytes": 3754672,
+      "sha256": "0430e2f3adf1e5adbb5a0234fbdbaca9136e70bf4145c8875ffc8676cb6d0018"
+    },
+    {
+      "path": "outputs/independent_10ms_gc_diagnostic/synthetic_1920x1080_one_line/report.json",
+      "size_bytes": 108846,
+      "sha256": "5a435cf298886ec1b37a2958a2a8054d27f9b6e290e000377a7fb32a48dd9cb6"
+    },
+    {
+      "path": "outputs/independent_10ms_release/baseline/execution_start.json",
+      "size_bytes": 30337,
+      "sha256": "9e72b213bbb96a9753ad265fa74e48336f42468a53c85059fa73b1339555f677"
+    },
+    {
+      "path": "outputs/independent_10ms_release/baseline/report.json",
+      "size_bytes": 92862,
+      "sha256": "55b64199fcecc707f5b2fc0b93790b0af86b0a8041febb90c1d76cb494eea032"
+    },
+    {
+      "path": "outputs/independent_10ms_release/baseline/seven_derived/frames.jsonl",
+      "size_bytes": 2420351,
+      "sha256": "cd882de42cf11ae699be16a59d912a2e85eaf04a2e15b4dfb7c8af421352c513"
+    },
+    {
+      "path": "outputs/independent_10ms_release/baseline/seven_derived/report.json",
+      "size_bytes": 22510,
+      "sha256": "d46f0813bc4e5337fe3dbf3a714797744981cfee8dc8f3f2a0fec68c7e65a322"
+    },
+    {
+      "path": "outputs/independent_10ms_release/baseline/seven_derived/review/000000.jpg",
+      "size_bytes": 41751,
+      "sha256": "7cdc4fb774e6ec8e5c1fad1584c225cd230886e771b3a1d0d74069365e9624af"
+    },
+    {
+      "path": "outputs/independent_10ms_release/baseline/seven_derived/review/000012.jpg",
+      "size_bytes": 40589,
+      "sha256": "dc791708bf72fffb8619271cd8697640f3b811692b7fa5c000945bf110a0b676"
+    },
+    {
+      "path": "outputs/independent_10ms_release/baseline/seven_derived/review/000023.jpg",
+      "size_bytes": 39533,
+      "sha256": "a31c0b4e37cdee10244a68f2bd5d6c6b6d931505504a87c6976bf6737a4ea1d0"
+    },
+    {
+      "path": "outputs/independent_10ms_release/baseline/seven_derived/review/000024.jpg",
+      "size_bytes": 35508,
+      "sha256": "fc3883595ce98e612541cc03b5f4b82c544c3b1c10dd85d61977b4eb25991d6b"
+    },
+    {
+      "path": "outputs/independent_10ms_release/baseline/seven_derived/review/000036.jpg",
+      "size_bytes": 35967,
+      "sha256": "0dfe7ce43444ff0cdecd73d7fba14a6a9a2051c06f45cff6742bd84a30772c9d"
+    },
+    {
+      "path": "outputs/independent_10ms_release/baseline/seven_derived/review/000047.jpg",
+      "size_bytes": 36565,
+      "sha256": "f8136cdceaf535f80986be5487fd85e4ff8d3503cee127730efb85309b975041"
+    },
+    {
+      "path": "outputs/independent_10ms_release/baseline/seven_derived/review/000048.jpg",
+      "size_bytes": 132393,
+      "sha256": "c3602b8df691a6d187659798d15c480a4fdf7ca841fe447889174c1527b6dbcb"
+    },
+    {
+      "path": "outputs/independent_10ms_release/baseline/seven_derived/review/000060.jpg",
+      "size_bytes": 133028,
+      "sha256": "3a5775c094dc4ee5d3fa379ffa936dacf964f3cb038fae9cf381e491d2adf88f"
+    },
+    {
+      "path": "outputs/independent_10ms_release/baseline/seven_derived/review/000071.jpg",
+      "size_bytes": 130286,
+      "sha256": "e03174ebed2dc7f817426722db4749f6d4842afed642076e43041c6ce517723f"
+    },
+    {
+      "path": "outputs/independent_10ms_release/baseline/seven_derived/review/000072.jpg",
+      "size_bytes": 39233,
+      "sha256": "1af029a41fd663f4c7f0cf597915ebae5916eef040cf81bc49ebb480d1251450"
+    },
+    {
+      "path": "outputs/independent_10ms_release/baseline/seven_derived/review/000084.jpg",
+      "size_bytes": 38438,
+      "sha256": "e26b0a159f155d862b951035197e0ddd40064cae3af074de091720b1d08dd1c3"
+    },
+    {
+      "path": "outputs/independent_10ms_release/baseline/seven_derived/review/000095.jpg",
+      "size_bytes": 39352,
+      "sha256": "cf6582b5221334602ac3ebf014d2fbcfb983496f9df65ec9ad90a87bc91f0f7c"
+    },
+    {
+      "path": "outputs/independent_10ms_release/baseline/seven_derived/review/000096.jpg",
+      "size_bytes": 86631,
+      "sha256": "904d17a4919f6cca59e8d071747896d50e599249c9276eec4df031db9630a38f"
+    },
+    {
+      "path": "outputs/independent_10ms_release/baseline/seven_derived/review/000108.jpg",
+      "size_bytes": 92754,
+      "sha256": "a5f95e1ec36076674b889d360f4f28a301a8960f5b114a999a9dd1d93b29e9a6"
+    },
+    {
+      "path": "outputs/independent_10ms_release/baseline/seven_derived/review/000119.jpg",
+      "size_bytes": 91261,
+      "sha256": "004f8bc4a2475d288299bdfa44fd3fb6a1b16f2ee359638299f8eec0aa8ef366"
+    },
+    {
+      "path": "outputs/independent_10ms_release/baseline/seven_derived/review/000120.jpg",
+      "size_bytes": 43812,
+      "sha256": "22dad909073e8806913c2cf4460dbb7b1a017659297270db11bbbca70d1c96ec"
+    },
+    {
+      "path": "outputs/independent_10ms_release/baseline/seven_derived/review/000132.jpg",
+      "size_bytes": 41519,
+      "sha256": "fc21ebd1403445bba9e8c3a23d3b8101c85eb32c905ce332a396d79bbf8ce47f"
+    },
+    {
+      "path": "outputs/independent_10ms_release/baseline/seven_derived/review/000143.jpg",
+      "size_bytes": 41841,
+      "sha256": "6d4e28bf74bdfb78641424a81ba5b3d0cfc607beab775599aa343079bc6ad1f9"
+    },
+    {
+      "path": "outputs/independent_10ms_release/baseline/seven_derived/review/000144.jpg",
+      "size_bytes": 31621,
+      "sha256": "0eecc5f766082905c227490e8124bc23b6ef722307c2c420c930804c4971d523"
+    },
+    {
+      "path": "outputs/independent_10ms_release/baseline/seven_derived/review/000156.jpg",
+      "size_bytes": 32699,
+      "sha256": "c17e7e08dd35cb6a3ac61b1fde7b0ca5b93e6a3a780c559a4da39f156bc46186"
+    },
+    {
+      "path": "outputs/independent_10ms_release/baseline/seven_derived/review/000167.jpg",
+      "size_bytes": 32576,
+      "sha256": "4d3c728b07497cab9586187507e2db32b6add3624923d4adf7902a3889a240f2"
+    },
+    {
+      "path": "outputs/independent_10ms_release/baseline/seven_static/frames.jsonl",
+      "size_bytes": 96797,
+      "sha256": "82cd1067ed50425405d019ef77daeba358716e26f9c38c4449b197279b3d5d7d"
+    },
+    {
+      "path": "outputs/independent_10ms_release/baseline/seven_static/report.json",
+      "size_bytes": 14800,
+      "sha256": "ea65dc2f5b0066bb35d7fa5e9d39332888fad406f2ac82062dc9c896dd3bf0af"
+    },
+    {
+      "path": "outputs/independent_10ms_release/baseline/seven_static/review/000000.jpg",
+      "size_bytes": 41767,
+      "sha256": "9b5c0eb6cb3ac7218536b6f8f1d02665190d38ad5c9be9caeefb9dc8fdaf9b5f"
+    },
+    {
+      "path": "outputs/independent_10ms_release/baseline/seven_static/review/000001.jpg",
+      "size_bytes": 35485,
+      "sha256": "f3ce875841f1036bbe498e2d9c3045d916b81fb69708f8f33aab7927ec92a6a2"
+    },
+    {
+      "path": "outputs/independent_10ms_release/baseline/seven_static/review/000002.jpg",
+      "size_bytes": 132396,
+      "sha256": "ce02cbd6ce306b4f4d7d5052a2ff9eec411eb94e5095bc3fce0473644704c182"
+    },
+    {
+      "path": "outputs/independent_10ms_release/baseline/seven_static/review/000003.jpg",
+      "size_bytes": 39212,
+      "sha256": "c3d89233765c94a5d59da6049bfb6e74e1583ec452f4d7ee3171ffe6e292d7f9"
+    },
+    {
+      "path": "outputs/independent_10ms_release/baseline/seven_static/review/000004.jpg",
+      "size_bytes": 86517,
+      "sha256": "fa778188041b3e9203fa3ac3dcbabcdcb03fdf51de8ec816304b6a5112b54d3f"
+    },
+    {
+      "path": "outputs/independent_10ms_release/baseline/seven_static/review/000005.jpg",
+      "size_bytes": 43864,
+      "sha256": "c6d7bbbaad82e7d03c14f1c16301aa5d3bda9933e51acbc25e52b58cdf7d97ca"
+    },
+    {
+      "path": "outputs/independent_10ms_release/baseline/seven_static/review/000006.jpg",
+      "size_bytes": 31672,
+      "sha256": "4d75566fbe46f8752ec0f927e724218bbf2f1dc161d9a2308029f15687f955d9"
+    },
+    {
+      "path": "outputs/independent_10ms_release/baseline/synthetic_1920x1080_one_line/frames.jsonl",
+      "size_bytes": 377925,
+      "sha256": "a3665c22453cb68cdbb12d43a550ff63a93f067248df52e6da1894b2c4dd09cb"
+    },
+    {
+      "path": "outputs/independent_10ms_release/baseline/synthetic_1920x1080_one_line/report.json",
+      "size_bytes": 25954,
+      "sha256": "0bfaef16dab8c0c836541ed7f0aa2621320813e1f20bd4f3f61a0a0ea7e54ba3"
+    },
+    {
+      "path": "outputs/independent_10ms_release/baseline/synthetic_1920x1080_one_line/review/000000.jpg",
+      "size_bytes": 132131,
+      "sha256": "6a8a70433670d45fbdcc553ab21add71db813ffc29a3d8a7899c936923ed7b7e"
+    },
+    {
+      "path": "outputs/independent_10ms_release/baseline/synthetic_1920x1080_one_line/review/000012.jpg",
+      "size_bytes": 136418,
+      "sha256": "9fc25205aa592878954ab5a3123331aec55d0adf61f9b2d55c77a51332fd6988"
+    },
+    {
+      "path": "outputs/independent_10ms_release/baseline/synthetic_1920x1080_one_line/review/000023.jpg",
+      "size_bytes": 132914,
+      "sha256": "482ddbb8e8563e8eae33de66ccaf6c34a5cdf6b08e540b722d7b941466f944ab"
+    },
+    {
+      "path": "outputs/independent_10ms_release/baseline/synthetic_1920x1080_two_line/frames.jsonl",
+      "size_bytes": 418294,
+      "sha256": "25b7343f844ac89ce8715e7deb85dd807053f3c3e999f783f5701387adfa492c"
+    },
+    {
+      "path": "outputs/independent_10ms_release/baseline/synthetic_1920x1080_two_line/report.json",
+      "size_bytes": 26106,
+      "sha256": "3b964ffc2887681c19d6038cbe4db374bacbd3dc7a860714abf9aac918547d40"
+    },
+    {
+      "path": "outputs/independent_10ms_release/baseline/synthetic_1920x1080_two_line/review/000000.jpg",
+      "size_bytes": 125895,
+      "sha256": "fb2c7f4dc6b9944b999031ad85bd55e88052504208b60f0922f400c98a48fd3a"
+    },
+    {
+      "path": "outputs/independent_10ms_release/baseline/synthetic_1920x1080_two_line/review/000012.jpg",
+      "size_bytes": 131718,
+      "sha256": "87ddb7ee8807d9db9e94560cce5dc7723c32115e9c0f53fc16cd2313590e9017"
+    },
+    {
+      "path": "outputs/independent_10ms_release/baseline/synthetic_1920x1080_two_line/review/000023.jpg",
+      "size_bytes": 126013,
+      "sha256": "9171f9ea59bd8173dd5d82ee32ed3cc603710407ae517c28234ef01eba4eeaf3"
+    },
+    {
+      "path": "outputs/independent_10ms_release/comparison_verified/audit.json",
+      "size_bytes": 305165,
+      "sha256": "b13c6508688663d74379bbbce00c8aa5a15b1146f0c9ae3a33c3345f7b09cbdc"
+    },
+    {
+      "path": "outputs/independent_10ms_release/comparison_verified/index.html",
+      "size_bytes": 82461,
+      "sha256": "b2268f9f1ca61bfea8e0eb13350d6317602d04c5f99a9cce7370044f09624792"
+    },
+    {
+      "path": "outputs/independent_10ms_release/native_build.json",
+      "size_bytes": 1034,
+      "sha256": "c82c9afd4b6a6c799b83ad89e6bb48ec4117fede5e80a39bd71902156c99639e"
+    },
+    {
+      "path": "outputs/independent_10ms_release/optimized_final/synthetic_1920x1080_two_line/frames.jsonl",
+      "size_bytes": 612352,
+      "sha256": "95dca129d9b15b1ae0295c81a539a7fd65690c848188cdf3fb73e3835605e3e1"
+    },
+    {
+      "path": "outputs/independent_10ms_release/optimized_final/synthetic_1920x1080_two_line/report.json",
+      "size_bytes": 101460,
+      "sha256": "0a9d5292b55995371e3e22e0f8c11bbd466919ebe0b615f384a8e30d2d71a2d4"
+    },
+    {
+      "path": "outputs/independent_10ms_release/optimized_verified/execution_start.json",
+      "size_bytes": 30621,
+      "sha256": "bbb52639d8e6f5bd5725b21346692296445632eae21054529d3bd0a00e69d05f"
+    },
+    {
+      "path": "outputs/independent_10ms_release/optimized_verified/report.json",
+      "size_bytes": 144200,
+      "sha256": "c982e7c8cdf9709d05b56f4bea59892d338862d713908b994c34df22a00d0ed8"
+    },
+    {
+      "path": "outputs/independent_10ms_release/optimized_verified/seven_derived/frames.jsonl",
+      "size_bytes": 3280947,
+      "sha256": "7fe059dd65d90ca04a710c4398b8076d7b33bfb37fb9bfbcd978434bedb32cd9"
+    },
+    {
+      "path": "outputs/independent_10ms_release/optimized_verified/seven_derived/report.json",
+      "size_bytes": 97824,
+      "sha256": "2bf95203324d16c8a03ea86bf112c478dbb5477dda729f85135d4f45664bd80b"
+    },
+    {
+      "path": "outputs/independent_10ms_release/optimized_verified/seven_derived/review/000000.jpg",
+      "size_bytes": 41751,
+      "sha256": "7cdc4fb774e6ec8e5c1fad1584c225cd230886e771b3a1d0d74069365e9624af"
+    },
+    {
+      "path": "outputs/independent_10ms_release/optimized_verified/seven_derived/review/000012.jpg",
+      "size_bytes": 40589,
+      "sha256": "dc791708bf72fffb8619271cd8697640f3b811692b7fa5c000945bf110a0b676"
+    },
+    {
+      "path": "outputs/independent_10ms_release/optimized_verified/seven_derived/review/000023.jpg",
+      "size_bytes": 39533,
+      "sha256": "a31c0b4e37cdee10244a68f2bd5d6c6b6d931505504a87c6976bf6737a4ea1d0"
+    },
+    {
+      "path": "outputs/independent_10ms_release/optimized_verified/seven_derived/review/000024.jpg",
+      "size_bytes": 35508,
+      "sha256": "fc3883595ce98e612541cc03b5f4b82c544c3b1c10dd85d61977b4eb25991d6b"
+    },
+    {
+      "path": "outputs/independent_10ms_release/optimized_verified/seven_derived/review/000036.jpg",
+      "size_bytes": 35967,
+      "sha256": "0dfe7ce43444ff0cdecd73d7fba14a6a9a2051c06f45cff6742bd84a30772c9d"
+    },
+    {
+      "path": "outputs/independent_10ms_release/optimized_verified/seven_derived/review/000047.jpg",
+      "size_bytes": 36565,
+      "sha256": "f8136cdceaf535f80986be5487fd85e4ff8d3503cee127730efb85309b975041"
+    },
+    {
+      "path": "outputs/independent_10ms_release/optimized_verified/seven_derived/review/000048.jpg",
+      "size_bytes": 132393,
+      "sha256": "c3602b8df691a6d187659798d15c480a4fdf7ca841fe447889174c1527b6dbcb"
+    },
+    {
+      "path": "outputs/independent_10ms_release/optimized_verified/seven_derived/review/000060.jpg",
+      "size_bytes": 133028,
+      "sha256": "3a5775c094dc4ee5d3fa379ffa936dacf964f3cb038fae9cf381e491d2adf88f"
+    },
+    {
+      "path": "outputs/independent_10ms_release/optimized_verified/seven_derived/review/000071.jpg",
+      "size_bytes": 130286,
+      "sha256": "e03174ebed2dc7f817426722db4749f6d4842afed642076e43041c6ce517723f"
+    },
+    {
+      "path": "outputs/independent_10ms_release/optimized_verified/seven_derived/review/000072.jpg",
+      "size_bytes": 39233,
+      "sha256": "1af029a41fd663f4c7f0cf597915ebae5916eef040cf81bc49ebb480d1251450"
+    },
+    {
+      "path": "outputs/independent_10ms_release/optimized_verified/seven_derived/review/000084.jpg",
+      "size_bytes": 38438,
+      "sha256": "e26b0a159f155d862b951035197e0ddd40064cae3af074de091720b1d08dd1c3"
+    },
+    {
+      "path": "outputs/independent_10ms_release/optimized_verified/seven_derived/review/000095.jpg",
+      "size_bytes": 39352,
+      "sha256": "cf6582b5221334602ac3ebf014d2fbcfb983496f9df65ec9ad90a87bc91f0f7c"
+    },
+    {
+      "path": "outputs/independent_10ms_release/optimized_verified/seven_derived/review/000096.jpg",
+      "size_bytes": 86631,
+      "sha256": "904d17a4919f6cca59e8d071747896d50e599249c9276eec4df031db9630a38f"
+    },
+    {
+      "path": "outputs/independent_10ms_release/optimized_verified/seven_derived/review/000108.jpg",
+      "size_bytes": 92754,
+      "sha256": "a5f95e1ec36076674b889d360f4f28a301a8960f5b114a999a9dd1d93b29e9a6"
+    },
+    {
+      "path": "outputs/independent_10ms_release/optimized_verified/seven_derived/review/000119.jpg",
+      "size_bytes": 91261,
+      "sha256": "004f8bc4a2475d288299bdfa44fd3fb6a1b16f2ee359638299f8eec0aa8ef366"
+    },
+    {
+      "path": "outputs/independent_10ms_release/optimized_verified/seven_derived/review/000120.jpg",
+      "size_bytes": 43812,
+      "sha256": "22dad909073e8806913c2cf4460dbb7b1a017659297270db11bbbca70d1c96ec"
+    },
+    {
+      "path": "outputs/independent_10ms_release/optimized_verified/seven_derived/review/000132.jpg",
+      "size_bytes": 41519,
+      "sha256": "fc21ebd1403445bba9e8c3a23d3b8101c85eb32c905ce332a396d79bbf8ce47f"
+    },
+    {
+      "path": "outputs/independent_10ms_release/optimized_verified/seven_derived/review/000143.jpg",
+      "size_bytes": 41841,
+      "sha256": "6d4e28bf74bdfb78641424a81ba5b3d0cfc607beab775599aa343079bc6ad1f9"
+    },
+    {
+      "path": "outputs/independent_10ms_release/optimized_verified/seven_derived/review/000144.jpg",
+      "size_bytes": 31621,
+      "sha256": "0eecc5f766082905c227490e8124bc23b6ef722307c2c420c930804c4971d523"
+    },
+    {
+      "path": "outputs/independent_10ms_release/optimized_verified/seven_derived/review/000156.jpg",
+      "size_bytes": 32699,
+      "sha256": "c17e7e08dd35cb6a3ac61b1fde7b0ca5b93e6a3a780c559a4da39f156bc46186"
+    },
+    {
+      "path": "outputs/independent_10ms_release/optimized_verified/seven_derived/review/000167.jpg",
+      "size_bytes": 32576,
+      "sha256": "4d3c728b07497cab9586187507e2db32b6add3624923d4adf7902a3889a240f2"
+    },
+    {
+      "path": "outputs/independent_10ms_release/optimized_verified/seven_static/frames.jsonl",
+      "size_bytes": 132595,
+      "sha256": "280a9dbb9a3c9498bf8a7bbe3aee036bb5304412c17ab962f7b7417360ba7c53"
+    },
+    {
+      "path": "outputs/independent_10ms_release/optimized_verified/seven_static/report.json",
+      "size_bytes": 90000,
+      "sha256": "0ccf050a58ee92a746005aab3e2903f6b6b5d2498a250aafa72f6d998c289bce"
+    },
+    {
+      "path": "outputs/independent_10ms_release/optimized_verified/seven_static/review/000000.jpg",
+      "size_bytes": 41767,
+      "sha256": "9b5c0eb6cb3ac7218536b6f8f1d02665190d38ad5c9be9caeefb9dc8fdaf9b5f"
+    },
+    {
+      "path": "outputs/independent_10ms_release/optimized_verified/seven_static/review/000001.jpg",
+      "size_bytes": 35485,
+      "sha256": "f3ce875841f1036bbe498e2d9c3045d916b81fb69708f8f33aab7927ec92a6a2"
+    },
+    {
+      "path": "outputs/independent_10ms_release/optimized_verified/seven_static/review/000002.jpg",
+      "size_bytes": 132396,
+      "sha256": "ce02cbd6ce306b4f4d7d5052a2ff9eec411eb94e5095bc3fce0473644704c182"
+    },
+    {
+      "path": "outputs/independent_10ms_release/optimized_verified/seven_static/review/000003.jpg",
+      "size_bytes": 39212,
+      "sha256": "c3d89233765c94a5d59da6049bfb6e74e1583ec452f4d7ee3171ffe6e292d7f9"
+    },
+    {
+      "path": "outputs/independent_10ms_release/optimized_verified/seven_static/review/000004.jpg",
+      "size_bytes": 86517,
+      "sha256": "fa778188041b3e9203fa3ac3dcbabcdcb03fdf51de8ec816304b6a5112b54d3f"
+    },
+    {
+      "path": "outputs/independent_10ms_release/optimized_verified/seven_static/review/000005.jpg",
+      "size_bytes": 43864,
+      "sha256": "c6d7bbbaad82e7d03c14f1c16301aa5d3bda9933e51acbc25e52b58cdf7d97ca"
+    },
+    {
+      "path": "outputs/independent_10ms_release/optimized_verified/seven_static/review/000006.jpg",
+      "size_bytes": 31672,
+      "sha256": "4d75566fbe46f8752ec0f927e724218bbf2f1dc161d9a2308029f15687f955d9"
+    },
+    {
+      "path": "outputs/independent_10ms_release/optimized_verified/synthetic_1920x1080_one_line/frames.jsonl",
+      "size_bytes": 500324,
+      "sha256": "65ac62a82f19a74d10e180e44dae4997eb896a2806782c534c39dcfe856fe42a"
+    },
+    {
+      "path": "outputs/independent_10ms_release/optimized_verified/synthetic_1920x1080_one_line/report.json",
+      "size_bytes": 101359,
+      "sha256": "911ac757d8dd3825fb97c6a7dc5ca73660478316aa45afa24bfa84578e646464"
+    },
+    {
+      "path": "outputs/independent_10ms_release/optimized_verified/synthetic_1920x1080_one_line/review/000000.jpg",
+      "size_bytes": 132131,
+      "sha256": "6a8a70433670d45fbdcc553ab21add71db813ffc29a3d8a7899c936923ed7b7e"
+    },
+    {
+      "path": "outputs/independent_10ms_release/optimized_verified/synthetic_1920x1080_one_line/review/000012.jpg",
+      "size_bytes": 136418,
+      "sha256": "9fc25205aa592878954ab5a3123331aec55d0adf61f9b2d55c77a51332fd6988"
+    },
+    {
+      "path": "outputs/independent_10ms_release/optimized_verified/synthetic_1920x1080_one_line/review/000023.jpg",
+      "size_bytes": 132914,
+      "sha256": "482ddbb8e8563e8eae33de66ccaf6c34a5cdf6b08e540b722d7b941466f944ab"
+    },
+    {
+      "path": "outputs/independent_10ms_release/optimized_verified/synthetic_1920x1080_two_line/frames.jsonl",
+      "size_bytes": 612365,
+      "sha256": "1ae063c37e2377dc0df46f100ca996b4d559f01c74a163a35554e212c2b4db2d"
+    },
+    {
+      "path": "outputs/independent_10ms_release/optimized_verified/synthetic_1920x1080_two_line/report.json",
+      "size_bytes": 101465,
+      "sha256": "6449fa5cce811ce8981e9f3840517fd10aaeca2feaa009b060015757e7c50275"
+    },
+    {
+      "path": "outputs/independent_10ms_release/optimized_verified/synthetic_1920x1080_two_line/review/000000.jpg",
+      "size_bytes": 125895,
+      "sha256": "fb2c7f4dc6b9944b999031ad85bd55e88052504208b60f0922f400c98a48fd3a"
+    },
+    {
+      "path": "outputs/independent_10ms_release/optimized_verified/synthetic_1920x1080_two_line/review/000012.jpg",
+      "size_bytes": 131718,
+      "sha256": "87ddb7ee8807d9db9e94560cce5dc7723c32115e9c0f53fc16cd2313590e9017"
+    },
+    {
+      "path": "outputs/independent_10ms_release/optimized_verified/synthetic_1920x1080_two_line/review/000023.jpg",
+      "size_bytes": 126013,
+      "sha256": "9171f9ea59bd8173dd5d82ee32ed3cc603710407ae517c28234ef01eba4eeaf3"
+    },
+    {
+      "path": "outputs/independent_10ms_release/release_source_checks.json",
+      "size_bytes": 744,
+      "sha256": "9e79e6aa6db5ce7337148e000331c5d2c30d3b2d84fb5257f9f21b485455b6e8"
+    },
+    {
+      "path": "outputs/independent_10ms_release/stress_baseline/execution_start.json",
+      "size_bytes": 30240,
+      "sha256": "6fe3d1f4523663e311f5adccca8bd852c3ee9a1a2d0654c850e293fda1d49bef"
+    },
+    {
+      "path": "outputs/independent_10ms_release/stress_baseline/report.json",
+      "size_bytes": 72861,
+      "sha256": "5122567ca86193dc89027acab4020582d16c7d2ba16e132430ddcb7e6eebd44c"
+    },
+    {
+      "path": "outputs/independent_10ms_release/stress_baseline/synthetic_1920x1080_one_line/frames.jsonl",
+      "size_bytes": 2835612,
+      "sha256": "bcc86769c2e746ab50d534a156fad48b744714a6242e4cde47333e2abeb3ca29"
+    },
+    {
+      "path": "outputs/independent_10ms_release/stress_baseline/synthetic_1920x1080_one_line/report.json",
+      "size_bytes": 33409,
+      "sha256": "294ee879e988b4849f41e1ed2aedd9dcdbd2d4fb54f4730eca3740833466df63"
+    },
+    {
+      "path": "outputs/independent_10ms_release/stress_baseline/synthetic_1920x1080_one_line/review/000000.jpg",
+      "size_bytes": 132131,
+      "sha256": "6a8a70433670d45fbdcc553ab21add71db813ffc29a3d8a7899c936923ed7b7e"
+    },
+    {
+      "path": "outputs/independent_10ms_release/stress_baseline/synthetic_1920x1080_one_line/review/000090.jpg",
+      "size_bytes": 136518,
+      "sha256": "9ae96cbb1472b259c57c6bfd4e251aef4d9f3ccf20f83403114526a2295e0c90"
+    },
+    {
+      "path": "outputs/independent_10ms_release/stress_baseline/synthetic_1920x1080_one_line/review/000179.jpg",
+      "size_bytes": 132911,
+      "sha256": "143d60b0d657e318c09b471fa640bd7c29f8126ad1795e71ec267394e4d0adec"
+    },
+    {
+      "path": "outputs/independent_10ms_release/stress_baseline/synthetic_1920x1080_two_line/frames.jsonl",
+      "size_bytes": 3139587,
+      "sha256": "181a5487ee20dfb97a075dd63895bbc566f6b8c53f5b709d51dcbf26a3db75b0"
+    },
+    {
+      "path": "outputs/independent_10ms_release/stress_baseline/synthetic_1920x1080_two_line/report.json",
+      "size_bytes": 33520,
+      "sha256": "b22f25bdc1cc7a13268622f1b2bcce4709f03abc6268a97e6ba0da44c4795d93"
+    },
+    {
+      "path": "outputs/independent_10ms_release/stress_baseline/synthetic_1920x1080_two_line/review/000000.jpg",
+      "size_bytes": 125895,
+      "sha256": "fb2c7f4dc6b9944b999031ad85bd55e88052504208b60f0922f400c98a48fd3a"
+    },
+    {
+      "path": "outputs/independent_10ms_release/stress_baseline/synthetic_1920x1080_two_line/review/000090.jpg",
+      "size_bytes": 132039,
+      "sha256": "2afd4859d4edb9470eaf8427203383015228f49108950eeee1791af0dc04b3a5"
+    },
+    {
+      "path": "outputs/independent_10ms_release/stress_baseline/synthetic_1920x1080_two_line/review/000179.jpg",
+      "size_bytes": 126001,
+      "sha256": "3a699d978356e9687a30439b058b89b66167db6ecec349e72cbfcb010a5fb55b"
+    },
+    {
+      "path": "outputs/independent_10ms_release/stress_comparison_verified/audit.json",
+      "size_bytes": 154351,
+      "sha256": "927ed240b616462c7120c7565fa7d96a91fc77ce41688a80d9ba20c5f76a2ce6"
+    },
+    {
+      "path": "outputs/independent_10ms_release/stress_comparison_verified/index.html",
+      "size_bytes": 37337,
+      "sha256": "3d9df1bed9c941b10d11031ab790b13fc1deaf2038439182eb70a33b6f79aac8"
+    },
+    {
+      "path": "outputs/independent_10ms_release/stress_verified/execution_start.json",
+      "size_bytes": 30611,
+      "sha256": "e35e47deb4494b0dbe6cefc7a8e9624e05ded8e5a258768e917cafa8dd7d6488"
+    },
+    {
+      "path": "outputs/independent_10ms_release/stress_verified/report.json",
+      "size_bytes": 99463,
+      "sha256": "8f87a6fcea8a61e977c3196f32274b358309464132f974b57be60535c1f506d7"
+    },
+    {
+      "path": "outputs/independent_10ms_release/stress_verified/synthetic_1920x1080_one_line/frames.jsonl",
+      "size_bytes": 3754490,
+      "sha256": "e2e0c5ed61564e0c160df57fb8150e0f1b1e619590d52bcdc5b956b05a91dabf"
+    },
+    {
+      "path": "outputs/independent_10ms_release/stress_verified/synthetic_1920x1080_one_line/report.json",
+      "size_bytes": 108835,
+      "sha256": "f6eb96168b99e743ae5bd1c53e89de677d0c9f08b18d67cb929ed2e554a841ad"
+    },
+    {
+      "path": "outputs/independent_10ms_release/stress_verified/synthetic_1920x1080_one_line/review/000000.jpg",
+      "size_bytes": 132131,
+      "sha256": "6a8a70433670d45fbdcc553ab21add71db813ffc29a3d8a7899c936923ed7b7e"
+    },
+    {
+      "path": "outputs/independent_10ms_release/stress_verified/synthetic_1920x1080_one_line/review/000090.jpg",
+      "size_bytes": 136518,
+      "sha256": "9ae96cbb1472b259c57c6bfd4e251aef4d9f3ccf20f83403114526a2295e0c90"
+    },
+    {
+      "path": "outputs/independent_10ms_release/stress_verified/synthetic_1920x1080_one_line/review/000179.jpg",
+      "size_bytes": 132911,
+      "sha256": "143d60b0d657e318c09b471fa640bd7c29f8126ad1795e71ec267394e4d0adec"
+    },
+    {
+      "path": "outputs/independent_10ms_release/stress_verified/synthetic_1920x1080_two_line/frames.jsonl",
+      "size_bytes": 4595753,
+      "sha256": "9566f845078e5a970fc9f54fcf43a2e42f79a7f87e569e9d26e1e1748154b177"
+    },
+    {
+      "path": "outputs/independent_10ms_release/stress_verified/synthetic_1920x1080_two_line/report.json",
+      "size_bytes": 108960,
+      "sha256": "f0b837ef9ef9c23cf6895a89e4e8d23301fcef601ceb9a97e70ae0be3c8aa7e9"
+    },
+    {
+      "path": "outputs/independent_10ms_release/stress_verified/synthetic_1920x1080_two_line/review/000000.jpg",
+      "size_bytes": 125895,
+      "sha256": "fb2c7f4dc6b9944b999031ad85bd55e88052504208b60f0922f400c98a48fd3a"
+    },
+    {
+      "path": "outputs/independent_10ms_release/stress_verified/synthetic_1920x1080_two_line/review/000090.jpg",
+      "size_bytes": 132039,
+      "sha256": "2afd4859d4edb9470eaf8427203383015228f49108950eeee1791af0dc04b3a5"
+    },
+    {
+      "path": "outputs/independent_10ms_release/stress_verified/synthetic_1920x1080_two_line/review/000179.jpg",
+      "size_bytes": 126001,
+      "sha256": "3a699d978356e9687a30439b058b89b66167db6ecec349e72cbfcb010a5fb55b"
+    },
+    {
+      "path": "outputs/independent_10ms_release/wheel_import.json",
+      "size_bytes": 470,
+      "sha256": "5ded6b0d3c0ad8c1beb266b150aa87be7c8119f520b8c97bb5adc58a02bd2b6e"
+    },
+    {
+      "path": "outputs/independent_10ms_release_wheel_build.txt",
+      "size_bytes": 1034,
+      "sha256": "99dc8bcbbb7c04e31ff93951a1591f68ab2a4a63a02319435f3aa263707bbd58"
+    },
+    {
+      "path": "outputs/independent_10ms_unit_tests.txt",
+      "size_bytes": 102107,
+      "sha256": "b8f66f664cba69e811ddf4f7226ef0594da32e235ada941b1065af1104adf260"
     },
     {
       "path": "outputs/perf_reference/equivalence_and_microbenchmark.json",
@@ -14974,6 +15625,11 @@
       "path": "outputs/ten_ms_final_unit_tests.txt",
       "size_bytes": 76942,
       "sha256": "8fa5ce340bfecb1823394f2e873f1e0a12f89f210379a75f069dec57deca8358"
+    },
+    {
+      "path": "outputs/toolchains/zig-x86_64-windows-0.17.0.verified.json",
+      "size_bytes": 899,
+      "sha256": "b9606c9eb172337781ea144810b3acfc41437182de55ab0d910c591d49e9d629"
     },
     {
       "path": "outputs/video_1080p_roi/comparison.mp4",

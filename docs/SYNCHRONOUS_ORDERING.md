@@ -1,5 +1,7 @@
 # 多线程同步调用与三帧内无丢帧重排
 
+独立逐帧模式的并发加速与最新单线、双线计时见[独立模式耗时说明](INDEPENDENT_LATENCY.md)。下文继续说明有序模式。
+
 本页说明 `processing_mode="ordered"` 的排序契约及 `synchronous-ordering-v1` 历史测量。当前版本新增不等待源顺序的 `processing_mode="independent"`，默认行为保持有序；统一参数、空闲切换和新对照见[双模式说明](PROCESSING_MODES.md)。
 
 业务允许多个前置线程同时调用，每个线程阻塞等待本帧结果；每张提交的主镜头帧都必须处理。新增 `SynchronousOrderedSegmenter` 在现有 `FullLineSegmenter` 外恢复源顺序，不修改白线观察、拟合、线宽或平滑算法。现有同步核心及 `module-10ms-v1` 标签保留。

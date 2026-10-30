@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+import math
 import cv2
 import numpy as np
 
@@ -17,7 +18,9 @@ class LineGeometry:
         self.p0 = np.asarray(self.p0, dtype=np.float64).reshape(2).copy()
         self.p1 = np.asarray(self.p1, dtype=np.float64).reshape(2).copy()
         self.width0, self.width1 = float(self.width0), float(self.width1)
-        if (not np.isfinite(np.r_[self.p0, self.p1, self.width0, self.width1]).all()
+        if (not (math.isfinite(self.p0[0]) and math.isfinite(self.p0[1])
+                and math.isfinite(self.p1[0]) and math.isfinite(self.p1[1])
+                and math.isfinite(self.width0) and math.isfinite(self.width1))
                 or self.length < 1e-6 or min(self.width0, self.width1) <= 0):
             raise ValueError('LineGeometry requires finite distinct points and positive widths')
 
@@ -43,7 +46,12 @@ class LineGeometry:
         return (self.width0 + self.width1) * .5
 
     def widths_at(self, points):
-        t = (np.asarray(points) - self.p0) @ self.direction / self.length
+        if type(self) is LineGeometry:
+            length = self.length
+            direction = (self.p1 - self.p0) / length
+            t = (np.asarray(points) - self.p0) @ direction / length
+        else:
+            t = (np.asarray(points) - self.p0) @ self.direction / self.length
         return np.clip(self.width0 + t * (self.width1 - self.width0), .5, 4096)
 
     def transformed(self, matrix):
@@ -54,8 +62,13 @@ class LineGeometry:
             raise ValueError('Motion transform must be finite 3x3 or 2x3')
         points = np.stack([self.p0, self.p1])
         widths = np.array([self.width0, self.width1])[:, None]
-        all_points = np.vstack([points, points + .5 * widths * self.normal,
-                                points - .5 * widths * self.normal])
+        if type(self) is LineGeometry:
+            source_normal = self.normal
+            all_points = np.vstack([points, points + .5 * widths * source_normal,
+                                    points - .5 * widths * source_normal])
+        else:
+            all_points = np.vstack([points, points + .5 * widths * self.normal,
+                                    points - .5 * widths * self.normal])
         homogeneous = np.c_[all_points, np.ones(6)] @ matrix.T
         if np.any(np.abs(homogeneous[:, 2]) < 1e-7):
             raise ValueError('Line projects onto the homography horizon')

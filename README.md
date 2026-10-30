@@ -23,7 +23,9 @@ Linux/macOS 可用 `python3 -m venv .venv` 创建环境，并将上述 Python �
 
 ## 当前实现
 
-**支持有序平滑和独立逐帧两种模式。** 通过 `processing_mode="ordered"` / `"independent"` 选择，默认保持有序平滑。两条路径共享投影、分块 LSD、鲁棒 SVD、门控和 alpha 生成。独立模式不读取或提交历史，支持多个线程同步乱序调用；空闲时可用 `set_processing_mode()` 切换，恢复有序模式时显式指定下一序号并清除旧位姿历史。原有序版保留为 `synchronous-ordering-v1`，本轮标签为 `independent-frames-v1`。接入、生命周期、资源等待及验证见[双模式说明](docs/PROCESSING_MODES.md)。下段数字为上一有序接入版本的历史测量。
+**新增独立模式并发加速与完整耗时分解。** 保留 `independent-frames-v1`（`bffc10c`）为基线，通过四个常驻帧进程隔离并发执行，借用同一共享输入、使用原生 alpha，并省去重复几何计算和未使用候选对象。当前源码重验的 1080p 单/双线各 180 帧中，四调用突发 P95 由 **23.10 / 31.87 ms** 降至 **9.29 / 9.82 ms**；独占 P95 为 **8.07 / 8.85 ms**。两种视野并发均有 7/180 帧超过 10 ms；当前 24 帧短测的双线 P95 为 **10.104 ms**（21/24 帧 <10 ms），均原样保留。583 个输入的优化前后、独占/并发完整输出均逐字节一致，579 项原生预加载回归通过。新配置须显式启用，API 保持同步，有序版本继续保留；配置、详细分项、内存/启动成本、当前重验证据及此前临界测量见[独立模式耗时说明](docs/INDEPENDENT_LATENCY.md)。标签为 `independent-latency-v2`，完整基线另标记为 `independent-10ms-baseline-bffc10c`。下面数字均为各历史阶段的独立测量。
+
+**支持有序平滑和独立逐帧两种模式。** 通过 `processing_mode="ordered"` / `"independent"` 选择，默认保持有序平滑。两条路径共享投影、分块 LSD、鲁棒 SVD、门控和 alpha 生成。独立模式不读取或提交历史，支持多个线程同步乱序调用；空闲时可用 `set_processing_mode()` 切换，恢复有序模式时显式指定下一序号并清除旧位姿历史。原有序版保留为 `synchronous-ordering-v1`，双模式初版标签为 `independent-frames-v1`。接入、生命周期、资源等待及验证见[双模式说明](docs/PROCESSING_MODES.md)。下段数字为上一有序接入版本的历史测量。
 
 **新增多线程同步乱序入口。** `SynchronousOrderedSegmenter` 接收多个前置线程的同步调用，按预先分配的连续 `input_seq` 恢复三帧内的到达乱序，每个线程仅执行并返回自己的帧。全部帧保留，时序核心仍逐帧串行；切镜在源顺序轮到时才重置，错误的运动参考会在核心调用前拒绝。223 帧七图及单/双线 1080p 对照全部逐字节一致、零丢帧，469 项回归测试通过。排序等待单独计时，本轮单/双线核心 P95 为 7.93 / 9.54 ms，含等待的同步调用 P95 为 31.36 / 37.71 ms。接口、序号、容量和前置线程要求见[同步接入说明](docs/SYNCHRONOUS_ORDERING.md)。新标签为 `synchronous-ordering-v1`，之前的 `module-10ms-v1` 完整保留。
 

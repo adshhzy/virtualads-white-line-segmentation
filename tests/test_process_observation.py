@@ -72,7 +72,7 @@ class ProcessObservationTests(unittest.TestCase):
             self.assertEqual(pool.diagnostics['startup_this_call_ms'], 0.)
             self.assertEqual(pool.diagnostics['submitted_jobs'], 3)
             self.assertEqual(pool.diagnostics['joined_jobs'], 3)
-            first_pids = {worker['parent_index']: worker['pid'] for worker in pool.diagnostics['workers']}
+            first_pids = {worker['worker_index']: worker['pid'] for worker in pool.diagnostics['workers']}
             self.assertEqual(len(set(first_pids.values())), 3)
             self.assertTrue(all(worker['worker_index'] == worker['parent_index']
                                 for worker in pool.diagnostics['workers']))
@@ -86,7 +86,9 @@ class ProcessObservationTests(unittest.TestCase):
             self.assert_observation_equal(second[0], reference[0])
             self.assertTrue(all(worker['mapping_opens'] == 2 for worker in pool.diagnostics['workers']))
             self.assertTrue(all(worker['mapping_reused'] for worker in pool.diagnostics['workers']))
-            self.assertTrue(all(first_pids[worker['parent_index']] == worker['pid']
+            self.assertEqual([worker['parent_index'] for worker in pool.diagnostics['workers']], [0, 2])
+            self.assertEqual([worker['worker_index'] for worker in pool.diagnostics['workers']], [0, 1])
+            self.assertTrue(all(first_pids[worker['worker_index']] == worker['pid']
                                 for worker in pool.diagnostics['workers']))
             self.assertEqual(pool.diagnostics['flush_ms'], 0.)
             self.assertEqual(names, [buffer.memory.name for buffer in pool._buffers.values()])

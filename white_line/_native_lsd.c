@@ -3,6 +3,7 @@
  * Compile without fast-math/FMA contraction: operation order is part of evidence.
  */
 #include <math.h>
+#include <limits.h>
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
@@ -26,6 +27,138 @@ typedef struct {
 
 API int wl_abi_version(void) { return 1; }
 API int wl_workspace_elements(void) { return 5*MAX_PROBES; }
+
+/* Optional ABI-1 extension. Inputs are the already evaluated Python geometry
+ * properties: p0x,p0y,dx,dy,nx,ny,length,width0,width1,margin,feather,end_margin.
+ * Match protection.protection_alpha's float64 ufunc order before the final
+ * float32 cast. Build without reassociation or FMA contraction, as required
+ * by the strict -fno-fast-math -ffp-contract=off build flags. No Python callback,
+ * allocation, shared scratch, or library-global numeric settings are needed.
+ * Return -2 for unsupported/nonfinite intermediate arithmetic: discard the
+ * output and let the unchanged NumPy implementation handle that case.
+ */
+/* All inputs to this helper are nonnegative. One representable step upward
+ * conservatively covers rounding in each bounding operation, including when
+ * an underflowed zero must bound a subnormal intermediate. Infinity is kept
+ * and rejected by the caller; these bounds never authorize a nonfinite pixel.
+ */
+#if defined(_WIN32) && defined(__TINYC__)
+extern double _nextafter(double, double);
+#endif
+static double alpha_upper(double value){
+#if defined(_WIN32) && defined(__TINYC__)
+    return _nextafter(value,INFINITY);
+#else
+    return nextafter(value,INFINITY);
+#endif
+}
+
+/* The checked Python API owns distinct options/output allocations. Clang's
+ * spelling needs no C99 mode change. Keep other compilers' declaration plain.
+ */
+#if defined(__clang__)
+#define ALPHA_RESTRICT __restrict
+#else
+#define ALPHA_RESTRICT
+#endif
+API int wl_protection_alpha(int rows,int cols,const double * ALPHA_RESTRICT o,
+                            float * ALPHA_RESTRICT output){
+    int row,col,i,sparse;
+    double x_bound,y_bound,along_bound,normal_bound,fraction_bound;
+    double width_bound,half_width_bound,side_bound,start_bound,end_bound,distance_bound;
+    double search_radius;
+    if(rows<0||cols<0||(rows>0&&cols>INT_MAX/rows)||!o||!output)return -2;
+    for(i=0;i<12;i++)if(!isfinite(o[i]))return -2;
+    if(o[6]<=0.||o[7]<=0.||o[8]<=0.||o[9]<0.||o[10]<0.||o[11]<0.)return -2;
+    if(!rows||!cols)return 0;
+    /* dx/dy are monotone in integer pixel coordinates, so the two endpoints
+     * bound every computed pixel subtraction. Bounds below use positive sums
+     * of magnitudes, expanded upward after each operation, and therefore also
+     * bound cancellation and signed rounding in the original expressions.
+     */
+    x_bound=fmax(fabs(-o[0]),fabs((double)(cols-1)-o[0]));
+    y_bound=fmax(fabs(-o[1]),fabs((double)(rows-1)-o[1]));
+    if(!isfinite(x_bound)||!isfinite(y_bound))return -2;
+    along_bound=alpha_upper(alpha_upper(x_bound*fabs(o[2]))+
+                            alpha_upper(y_bound*fabs(o[3])));
+    normal_bound=alpha_upper(alpha_upper(x_bound*fabs(o[4]))+
+                             alpha_upper(y_bound*fabs(o[5])));
+    fraction_bound=alpha_upper(along_bound/o[6]);
+    /* After clipping, |fraction*width_delta| <= max(width0,width1).
+     * Thus twice the maximum width bounds the final width addition, even
+     * for reversed taper/cancellation; no real-valued interpolation shortcut
+     * or change to a pixel's original arithmetic is used.
+     */
+    width_bound=alpha_upper(2.*fmax(o[7],o[8]));
+    half_width_bound=alpha_upper(.5*width_bound);
+    side_bound=alpha_upper(alpha_upper(normal_bound+half_width_bound)+o[9]);
+    start_bound=alpha_upper(along_bound+o[11]);
+    end_bound=alpha_upper(alpha_upper(along_bound+o[6])+o[11]);
+    distance_bound=fmax(side_bound,fmax(start_bound,end_bound));
+    if(!isfinite(along_bound)||!isfinite(normal_bound)||!isfinite(fraction_bound)||
+       !isfinite(width_bound)||!isfinite(side_bound)||!isfinite(start_bound)||
+       !isfinite(end_bound)||!isfinite(distance_bound))return -2;
+    if(o[10]>0.&&!isfinite(alpha_upper(distance_bound/o[10])))return -2;
+    search_radius=alpha_upper(alpha_upper(half_width_bound+o[9])+o[10]);
+    sparse=(rows<=1000000&&cols<=1000000&&fabs(o[0])<=1000000.&&fabs(o[1])<=1000000.&&
+        o[6]<=1000000.&&fmax(o[7],o[8])<=1000000.&&o[9]<=1000000.&&
+        o[10]<=1000000.&&o[11]<=1000000.&&fabs(o[4])>=.0001&&
+        fabs(o[4])<=2.&&fabs(o[5])<=2.&&isfinite(search_radius));
+    /* A nonzero alpha requires |normal distance| below the protected
+     * half-width plus margin/feather. search_radius bounds a still wider band.
+     * Endpoint constraints can only remove support from that band.
+     * Under the bounded sparse domain, inverse-bound coordinates are <=7e10
+     * in magnitude; double rounding (including original pixel subtraction and
+     * dot-product cancellation) is far below .001 pixel. Two extra integer
+     * pixels on each side conservatively cover it. Outside that interval the
+     * unchanged smoothstep clips to exactly positive float32 zero.
+     */
+    memset(output,0,(size_t)rows*(size_t)cols*sizeof(float));
+    for(row=0;row<rows;row++){
+        int first=0,last=cols;
+        if(sparse){
+            double row_shift=((double)row-o[1])*o[5];
+            double a=o[0]+(-search_radius-row_shift)/o[4];
+            double b=o[0]+(search_radius-row_shift)/o[4];
+            double lower=floor(fmin(a,b))-2.;
+            double upper=ceil(fmax(a,b))+3.; /* exclusive: include ceil+2 */
+            /* Clamp in double before conversion, including fully off-screen
+             * rows. The inverse coordinates can exceed int32 despite safe
+             * bounded frame dimensions.
+             */
+            lower=fmax(0.,fmin((double)cols,lower));
+            upper=fmax(0.,fmin((double)cols,upper));
+            first=(int)lower;last=(int)upper;
+        }
+        for(col=first;col<last;col++){
+        double x=(double)col-o[0],y=(double)row-o[1];
+        double ax=x*o[2],ay=y*o[3],along=ax+ay;
+        double nx=x*o[4],ny=y*o[5],signed_normal=nx+ny;
+        double normal=fabs(signed_normal),fraction=along/o[6];
+        double width_delta=o[8]-o[7];
+        double scaled_width,width,half_width,side_before_margin,side;
+        double before_start,after_length,after_end,ends,distance;
+        double clipped,square,twice,curve_factor,curve,value;
+        if(fraction<0.)fraction=0.;else if(fraction>1.)fraction=1.;
+        scaled_width=fraction*width_delta;width=o[7]+scaled_width;
+        half_width=.5*width;side_before_margin=normal-half_width;side=side_before_margin-o[9];
+        before_start=-along-o[11];after_length=along-o[6];after_end=after_length-o[11];
+        ends=before_start>after_end?before_start:after_end;
+        distance=side>ends?side:ends;
+        if(o[10]==0.){
+            output[(size_t)row*(size_t)cols+(size_t)col]=distance<=0.?1.f:0.f;
+            continue;
+        }
+        clipped=distance/o[10];
+        if(clipped<0.)clipped=0.;else if(clipped>1.)clipped=1.;
+        square=clipped*clipped;twice=2.*clipped;curve_factor=3.-twice;
+        curve=square*curve_factor;value=1.-curve;
+        output[(size_t)row*(size_t)cols+(size_t)col]=(float)value;
+        }
+    }
+    return 0;
+}
+#undef ALPHA_RESTRICT
 
 static double order_value(const int *hist, int rank) {
     int sum=0, v;
