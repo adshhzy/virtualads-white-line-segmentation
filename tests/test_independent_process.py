@@ -10,7 +10,7 @@ from unittest.mock import patch
 import cv2
 import numpy as np
 
-from scripts.benchmark_realtime import compare_results
+from scripts.benchmarks.benchmark_realtime import compare_results
 from tests.test_full_line import frame, priors, frozen_segmenter, world_arguments
 from white_line.full_line import FullLineSegmenter
 from white_line.independent_process import IndependentProcessPool, _ChildLease, _pack_output, _unpack_output

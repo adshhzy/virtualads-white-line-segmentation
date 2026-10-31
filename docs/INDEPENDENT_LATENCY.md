@@ -71,13 +71,13 @@ Windows 创建进程的业务入口仍需 `if __name__ == "__main__":` 保护。
 原生代码不在推理中编译，DLL/平台二进制不提交仓库。使用本机 GCC/Clang 兼容编译器显式构建：
 
 ```text
-python scripts/build_native_lsd.py --compiler <compiler-path> --native-cpu
-python scripts/run_native_tests.py
+python scripts/development/build_native_lsd.py --compiler <compiler-path> --native-cpu
+python scripts/development/run_native_tests.py
 ```
 
 `--native-cpu` 保留 `-fno-fast-math -ffp-contract=off`，生成本机 CPU 优化二进制，不应复制到不同 CPU 的主机。普通可移植构建可省略该参数；TCC 保留兼容构建但不支持该优化参数，性能不等同于优化编译器。本机使用官方便携 Zig 的 `zig cc`（Clang），只在工作目录缓存编译资源，没有安装或修改调用方 PATH、GC、OpenCV、BLAS 或系统电源设置。私有观察进程沿用其独立 OpenCV 单线程配置。
 
-评测使用 `scripts/benchmark_independent_latency.py`：先逐帧独占调用，再让四个外部调用线程同时进入同步接口。`--prepare-inputs` 只传形状和 dtype 准备资源；`--reference-records` 按数据集、任务序号、完整输入 SHA 和输出数组记录核对基线。原始七图及派生序列为裁剪上下文，1080p 单/双线连续帧为已知标定的合成视野；测量不代表所有真实直播场况。
+评测使用 `scripts/benchmarks/benchmark_independent_latency.py`：先逐帧独占调用，再让四个外部调用线程同时进入同步接口。`--prepare-inputs` 只传形状和 dtype 准备资源；`--reference-records` 按数据集、任务序号、完整输入 SHA 和输出数组记录核对基线。原始七图及派生序列为裁剪上下文，1080p 单/双线连续帧为已知标定的合成视野；测量不代表所有真实直播场况。
 
 ## 正式同轮对照
 
@@ -158,7 +158,7 @@ worker 往返内部的核心处理进一步拆分如下，属于上表的嵌套�
 新旧运行使用相同的 benchmark driver、生成器和参考合成代码。导出完整基线后只复制新的 driver 进入快照，保持基线库原字节，再使用各自保存的原生构建。两边均先资源预启动，再从首个直播调用开始计时，没有额外图像 priming 或删除 outlier。固定线宽预热 18 帧、帧率 30、种子 20261030；外部标定和运动直接提供。
 
 ```text
-python scripts/benchmark_independent_latency.py --output outputs/my_independent_check --backend native --observer-workers 2 --observer-execution process --derived --review --prepare-inputs --core-options-json '{"independent_workers":4,"raster_backend":"native","observer_options":{"backend":"native","compute_uncertainty":false}}'
+python scripts/benchmarks/benchmark_independent_latency.py --output outputs/my_independent_check --backend native --observer-workers 2 --observer-execution process --derived --review --prepare-inputs --core-options-json '{"independent_workers":4,"raster_backend":"native","observer_options":{"backend":"native","compute_uncertainty":false}}'
 ```
 
 示例将完整 JSON 放在单引号内，适用于 PowerShell 和 POSIX shell。长测另外指定 `--suites synthetic --live-frames 180`；基线在导出的 `bffc10c` 快照运行，使用 `--observer-workers 3`，不传新版 constructor options 或 `--prepare-inputs`。`--reference-records` 指向对应基线结果目录。审核脚本验证完整逐帧记录、双方 source-start/end、同 driver、构建 SHA 和预览 JPG，拒绝覆盖已有审核。

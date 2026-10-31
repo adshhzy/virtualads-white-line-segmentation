@@ -35,7 +35,7 @@ jobs:
         run: python -m pip install -e .
       - name: Build optional native evidence kernels
         run: |
-          python scripts/build_native_lsd.py
+          python scripts/development/build_native_lsd.py
           python -c "from white_line._native_lsd import backend_status; s=backend_status(); assert s['available'], s"
       - name: Run unit tests with native kernels
-        run: python scripts/run_native_tests.py
+        run: python scripts/development/run_native_tests.py

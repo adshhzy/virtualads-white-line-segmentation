@@ -12,7 +12,7 @@ from unittest.mock import patch
 
 import numpy as np
 
-from scripts.benchmark_realtime import (METHODS, ComparedSession, compare_array,
+from scripts.benchmarks.benchmark_realtime import (METHODS, ComparedSession, compare_array,
     compare_results, execution_sources, extract_snapshot_archive, file_hash, load_snapshot_package,
     native_backend_record, observation_workload, run_dataset, safe_snapshot_path,
     selected_methods, verify_native_backend, verify_snapshot)
@@ -205,7 +205,7 @@ class RealtimeBenchmarkTests(unittest.TestCase):
                 path = root / name
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_text("fixture", encoding="utf-8")
-            with patch("scripts.benchmark_realtime.ROOT", root):
+            with patch("scripts.benchmarks.benchmark_realtime.ROOT", root):
                 records = execution_sources()
             self.assertIn("white_line/kernel.c", records)
             self.assertIn("white_line/kernel.h", records)

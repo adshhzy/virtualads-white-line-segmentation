@@ -5,7 +5,7 @@ import unittest
 import cv2
 import numpy as np
 
-from scripts.benchmark_synchronous_ordering import (arrival_permutation,
+from scripts.benchmarks.benchmark_synchronous_ordering import (arrival_permutation,
     bounded_batches, core_call_arguments, transformed_view, view_matrix)
 from white_line.full_line_scenes import PARENT_SEGMENTS_WORLD, CHILD_SEGMENTS_WORLD
 from white_line.projected_regions import project_regions

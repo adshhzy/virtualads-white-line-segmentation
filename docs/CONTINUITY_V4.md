@@ -62,11 +62,11 @@ spatial_only = TemporalLineTracker(visibility_mode="soft_spatial")
 
 ```powershell
 python -m unittest discover -s tests -v
-python run_visibility_compare.py --output outputs/continuity_v4/main --suites static synthetic derived weak --frames 40 --fps 30 --save-confidence-arrays
-python run_visibility_compare.py --output outputs/continuity_v4/fps25 --suites synthetic derived weak --frames 40 --fps 25 --seed 20261025
-python run_visibility_compare.py --output outputs/continuity_v4/fullhd --suites synthetic --cases pan_zoom --frames 60 --width 1920 --height 1080 --fps 30
-python run_visibility_stress.py --output outputs/continuity_v4/stress --frames 60
-python run_weak_holdout.py --output outputs/continuity_v4/holdout
+python scripts/evaluation/run_visibility_compare.py --output outputs/continuity_v4/main --suites static synthetic derived weak --frames 40 --fps 30 --save-confidence-arrays
+python scripts/evaluation/run_visibility_compare.py --output outputs/continuity_v4/fps25 --suites synthetic derived weak --frames 40 --fps 25 --seed 20261025
+python scripts/evaluation/run_visibility_compare.py --output outputs/continuity_v4/fullhd --suites synthetic --cases pan_zoom --frames 60 --width 1920 --height 1080 --fps 30
+python scripts/evaluation/run_visibility_stress.py --output outputs/continuity_v4/stress --frames 60
+python scripts/evaluation/run_weak_holdout.py --output outputs/continuity_v4/holdout
 ```
 
 正式产物集中在 `outputs/continuity_v4/`：

@@ -8,7 +8,7 @@ import unittest
 import cv2
 import numpy as np
 
-from scripts.check_full_line_renderer import METHOD_KEYS, _load_input, check_input, prepare_checkpoint
+from scripts.integration.check_full_line_renderer import METHOD_KEYS, _load_input, check_input, prepare_checkpoint
 
 
 class FullLineRendererInputTests(unittest.TestCase):

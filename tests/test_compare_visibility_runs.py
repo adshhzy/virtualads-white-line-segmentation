@@ -7,7 +7,7 @@ import unittest
 import cv2
 import numpy as np
 
-from compare_visibility_runs import compare_runs
+from scripts.audits.compare_visibility_runs import compare_runs
 
 
 class VisibilityRunComparisonTests(unittest.TestCase):

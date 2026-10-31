@@ -12,7 +12,7 @@ from white_line.ordered_pipeline import OrderedPipeline
 
 class OrderedPipelineTests(unittest.TestCase):
     def test_worker_does_not_unmap_shared_storage_while_prepare_is_active(self):
-        from scripts.check_realtime_pipeline import FixtureWorker
+        from scripts.integration.check_realtime_pipeline import FixtureWorker
         worker=FixtureWorker.__new__(FixtureWorker)
         worker.closed=False
         worker.prepare_idle=SimpleNamespace(is_set=lambda:False,wait=lambda timeout:False)
@@ -27,7 +27,7 @@ class OrderedPipelineTests(unittest.TestCase):
         self.assertFalse(worker.closed)
 
     def test_owned_interpreter_tree_abort_includes_windows_venv_child(self):
-        from scripts.check_realtime_pipeline import terminate_owned_process_tree
+        from scripts.integration.check_realtime_pipeline import terminate_owned_process_tree
         process = subprocess.Popen([sys.executable, '-u', '-c',
             'import time; print("ready", flush=True); time.sleep(30)'],
             stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
@@ -45,7 +45,7 @@ class OrderedPipelineTests(unittest.TestCase):
             process.stderr.close()
 
     def test_driver_uses_completion_intervals_and_measured_overlap(self):
-        from scripts.check_realtime_pipeline import summarize_trace
+        from scripts.integration.check_realtime_pipeline import summarize_trace
         rows=[]
         for i,(ps,pe,rs,re) in enumerate([(0.,.02,.021,.05),(.02,.04,.05,.08)]):
             rows.append(dict(prepare_start_s=ps,prepare_end_s=pe,render_start_s=rs,render_end_s=re,

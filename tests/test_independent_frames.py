@@ -6,7 +6,7 @@ from unittest.mock import patch
 
 import numpy as np
 
-from scripts.benchmark_realtime import compare_results
+from scripts.benchmarks.benchmark_realtime import compare_results
 from tests.test_full_line import (frame, frozen_segmenter, observation, priors,
                                   world_arguments, H)
 from white_line.full_line import FullLineSegmenter

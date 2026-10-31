@@ -58,7 +58,7 @@ def runtime_metadata():
 
 def source_hashes():
     paths = list((ROOT / "white_line").rglob("*.py")) + list((ROOT / "white_line/baselines").rglob("*.json"))
-    paths += list((ROOT / "configs").rglob("*.json")) + [ROOT / "run_refined_compare.py"]
+    paths += list((ROOT / "configs").rglob("*.json")) + [ROOT / "scripts/evaluation/run_refined_compare.py"]
     return {p.relative_to(ROOT).as_posix(): sha256(p) for p in sorted(set(paths))}
 
 

@@ -84,12 +84,12 @@ def _visibility_source_hashes():
     required = (
         "white_line/soft_visibility.py", "white_line/pixel_temporal.py",
         "white_line/tracker.py", "white_line/evaluate_visibility.py",
-        "white_line/evaluate_synthetic.py", "run_visibility_compare.py",
-        "run_visibility_stress.py", "white_line/baselines/stage12/SNAPSHOT.json",
+        "white_line/evaluate_synthetic.py", "scripts/evaluation/run_visibility_compare.py",
+        "scripts/evaluation/run_visibility_stress.py", "white_line/baselines/stage12/SNAPSHOT.json",
         "white_line/baselines/stage12/config.json",
         "white_line/baselines/soft_v2/SNAPSHOT.json", "white_line/baselines/soft_v2/config.json",
-        "white_line/weak_visibility_scene.py", "render_visibility_focus.py",
-        "run_weak_holdout.py", "compare_visibility_runs.py",
+        "white_line/weak_visibility_scene.py", "scripts/visualization/render_visibility_focus.py",
+        "scripts/evaluation/run_weak_holdout.py", "scripts/audits/compare_visibility_runs.py",
     )
     for relative in required:
         hashes[relative] = _sha256((PROJECT_ROOT / relative).read_bytes())

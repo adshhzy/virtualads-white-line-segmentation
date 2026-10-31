@@ -67,7 +67,7 @@ class RefinedRunnerTests(unittest.TestCase):
             self.assertEqual(report["summary"]["warmup_frames"], 1)
             self.assertEqual(report["summary"]["live_frames"], 3)
             self.assertEqual(report["summary"]["cached_frames"], 2)
-            from scripts.audit_refined_artifacts import audit
+            from scripts.audits.audit_refined_artifacts import audit
             checked = audit(directory)
             self.assertEqual(checked["cached_pixel_frames_verified"], 2)
             self.assertEqual(checked["frozen_files_verified"]["full_line_v1"], 22)

@@ -11,12 +11,12 @@ import weakref
 
 import numpy as np
 
-from scripts.benchmark_independent_latency import (ReferenceRecords, SummaryAccumulator, core_options,
+from scripts.benchmarks.benchmark_independent_latency import (ReferenceRecords, SummaryAccumulator, core_options,
     elapsed_breakdown, independent_arguments, input_batches, resolve_factory,
     measured_record, review_selected, run_dataset, slow_frame_statistics, start_core_observers,
     statistics as latency_statistics, summarize)
-from scripts.benchmark_realtime import ARRAYS, GEOMETRIES, IDS, canonical, statistics
-from scripts.benchmark_synchronous_ordering import Packet
+from scripts.benchmarks.benchmark_realtime import ARRAYS, GEOMETRIES, IDS, canonical, statistics
+from scripts.benchmarks.benchmark_synchronous_ordering import Packet
 
 
 def packets(count=5):
@@ -294,7 +294,7 @@ class IndependentLatencyBenchmarkTests(unittest.TestCase):
             backend="python", core_options={}, callers=4, wait_timeout_s=3., review=True,
             live_frames=5)
         with TemporaryDirectory() as folder, patch(
-                "scripts.benchmark_independent_latency.save_review", side_effect=preview):
+                "scripts.benchmarks.benchmark_independent_latency.save_review", side_effect=preview):
             output = Path(folder)/"review"
             report = run_dataset("seven_static", packets(), {}, output, args,
                 core_factory=factory, references=ReferenceRecords(None))

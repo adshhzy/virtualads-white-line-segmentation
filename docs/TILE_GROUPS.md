@@ -131,7 +131,7 @@ result = processor.process(image, frame_id, timestamp_ms,
 ## 复现与证据
 
 ```text
-python scripts/benchmark_independent_latency.py --output outputs/my_tiles_check --backend native --observer-workers 2 --observer-execution process --derived --review --prepare-inputs --core-options-json '{"independent_workers":4,"observer_granularity":"auto","tile_group_size":2,"diagnostics_level":"minimal","raster_backend":"native","observer_options":{"backend":"native","compute_uncertainty":false}}'
+python scripts/benchmarks/benchmark_independent_latency.py --output outputs/my_tiles_check --backend native --observer-workers 2 --observer-execution process --derived --review --prepare-inputs --core-options-json '{"independent_workers":4,"observer_granularity":"auto","tile_group_size":2,"diagnostics_level":"minimal","raster_backend":"native","observer_options":{"backend":"native","compute_uncertainty":false}}'
 ```
 
 完整 JSON 使用单引号，适用于 PowerShell 与 POSIX shell；长测另加 `--suites synthetic --live-frames 600`。冻结线宽预热为 18 帧，帧率 30，种子 20261030。基线由 `015aa60` 完整提交导出只读原始源快照，再建立独立运行副本；原生内核显式构建，并将同一份已核验的本机二进制及构建记录用于两侧。准备工具只覆盖运行副本中的共同评测脚本并核对 overlay，其余基线来源保持原字节。原始快照本地目录为 `outputs/independent_tiles_baseline_015aa60`，整目录、运行副本和平台二进制不发布。

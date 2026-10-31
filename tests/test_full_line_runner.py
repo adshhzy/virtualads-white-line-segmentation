@@ -77,7 +77,7 @@ def frame(index=0, phase="live", *, world=False, kind="synthetic", truth=False):
 
 class FullLineRunnerTests(unittest.TestCase):
     def test_execution_source_snapshot_is_hash_checked_not_an_audit_bypass(self):
-        from scripts.audit_full_line_artifacts import execution_source_root
+        from scripts.audits.audit_full_line_artifacts import execution_source_root
         with TemporaryDirectory() as directory:
             base = Path(directory)
             workspace = base / "workspace"
@@ -90,7 +90,7 @@ class FullLineRunnerTests(unittest.TestCase):
             (workspace / "algorithm.py").write_bytes(b"new implementation")
             (snapshot / "algorithm.py").write_bytes(b"old execution bytes")
             report = {"source_sha256": {"algorithm.py": hashlib.sha256(b"old execution bytes").hexdigest()}}
-            with patch("scripts.audit_full_line_artifacts.ROOT", workspace):
+            with patch("scripts.audits.audit_full_line_artifacts.ROOT", workspace):
                 # Windows CI can expose TEMP via its 8.3 alias; the audit
                 # deliberately returns a resolved, canonical directory.
                 self.assertEqual(execution_source_root(report, output), snapshot.resolve())
@@ -165,7 +165,7 @@ class FullLineRunnerTests(unittest.TestCase):
             self.assertIs(child[1]["width_profile"], full[2].profile)
             orders = [row["method_execution_order"] for row in report["frames"][1:]]
             self.assertEqual(len({tuple(order) for order in orders}), 3)
-            from scripts.audit_full_line_artifacts import audit
+            from scripts.audits.audit_full_line_artifacts import audit
             audited = audit(output)
             self.assertEqual(audited["cached_pixel_frames_verified"], 2)
             self.assertEqual(audited["uncached_live_pixel_frames_not_recomputed"], 2)

@@ -82,8 +82,8 @@ for frame in live_frames:
 
 ```text
 python -m unittest discover -s tests -q
-python run_full_line_compare.py --output outputs/full_line_trial
-python scripts/audit_full_line_artifacts.py outputs/full_line_trial/seven_static
+python scripts/evaluation/run_full_line_compare.py --output outputs/full_line_trial
+python scripts/audits/audit_full_line_artifacts.py outputs/full_line_trial/seven_static
 ```
 
 默认包括七图静态、每图 18 预热 + 30 直播派生帧、两个各 10 预热 + 30 直播的 TS 片段、三个各 18 预热 + 30 直播的 1080p 合成场景。已有非空输出目录会被拒绝，避免覆盖历史证据。真实帧须先按 [已标定 ROI 说明](CALIBRATED_ROI_PIPELINE.md) 下载。
@@ -130,7 +130,7 @@ TS 的归一化 alpha 变化为旧版 0.13017、新版 0.16734；但法向位置
 每法预热 6 次、测量 30 次，轮换顺序；全线新版合成调用平均 12.93 ms、P95 13.70 ms，旧版 12.90 / 13.84 ms。该测量上传一张已保存的全帧 alpha，返回已同步且独立的 NumPy 图像，使用合成 fixture 的 identity blur 回调；它不包含 CPU 线检测，也不是生产中的三个局部 ROI 上传、真实相机运动模糊或视频编解码链路。不得把两个独立实验的平均耗时相加后声称测得端到端延迟。
 
 ```text
-python scripts/check_full_line_renderer.py --prepare-checkpoint outputs/full_line_trial/synthetic_projection_jitter/frames/00033 --output outputs/full_line_trial/gpu_renderer/gpu_input.npz
+python scripts/integration/check_full_line_renderer.py --prepare-checkpoint outputs/full_line_trial/synthetic_projection_jitter/frames/00033 --output outputs/full_line_trial/gpu_renderer/gpu_input.npz
 # 在安装了 virtualads / CUDA 的环境中运行；尊重 PASTE_GPU_PYTHON
-python scripts/check_full_line_renderer.py --input-npz outputs/full_line_trial/gpu_renderer/gpu_input.npz --output outputs/full_line_trial/gpu_renderer/gpu_check.json --repeats 30 --warmup 6
+python scripts/integration/check_full_line_renderer.py --input-npz outputs/full_line_trial/gpu_renderer/gpu_input.npz --output outputs/full_line_trial/gpu_renderer/gpu_check.json --repeats 30 --warmup 6
 ```

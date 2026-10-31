@@ -64,13 +64,13 @@
 先单独导出基线（此命令导出后即退出）：
 
 ```text
-python scripts/benchmark_realtime.py --create-snapshot --baseline-ref block-lsd-baseline-428e33d --snapshot outputs/block_lsd_baseline_428e33d/source_snapshot --snapshot-manifest outputs/block_lsd_baseline_428e33d/snapshot_manifest.json
+python scripts/benchmarks/benchmark_realtime.py --create-snapshot --baseline-ref block-lsd-baseline-428e33d --snapshot outputs/block_lsd_baseline_428e33d/source_snapshot --snapshot-manifest outputs/block_lsd_baseline_428e33d/snapshot_manifest.json
 ```
 
 再执行同输入对比：
 
 ```text
-python scripts/benchmark_realtime.py --snapshot outputs/block_lsd_baseline_428e33d/source_snapshot --snapshot-manifest outputs/block_lsd_baseline_428e33d/snapshot_manifest.json --observers lsd --external-motion --live-frames 60 --preview-seven --output outputs/block_lsd_reproduced
+python scripts/benchmarks/benchmark_realtime.py --snapshot outputs/block_lsd_baseline_428e33d/source_snapshot --snapshot-manifest outputs/block_lsd_baseline_428e33d/snapshot_manifest.json --observers lsd --external-motion --live-frames 60 --preview-seven --output outputs/block_lsd_reproduced
 python -m unittest discover -s tests -v
 ```
 

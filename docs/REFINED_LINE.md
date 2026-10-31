@@ -51,9 +51,9 @@ WorldCup2014 同场 ESP–CHI 的固定预热/留出划分，以及两段 TS 数
 
 ```text
 python -m unittest discover -s tests -q
-python run_refined_compare.py --output outputs/refined_trial
-python scripts/audit_refined_artifacts.py outputs/refined_trial/seven_static
-python scripts/audit_width_warmup.py --manifest data/width_warmup_demo/wc14_esp_chi_right.json --output outputs/width_trial.json
+python scripts/evaluation/run_refined_compare.py --output outputs/refined_trial
+python scripts/audits/audit_refined_artifacts.py outputs/refined_trial/seven_static
+python scripts/audits/audit_width_warmup.py --manifest data/width_warmup_demo/wc14_esp_chi_right.json --output outputs/width_trial.json
 ```
 
 默认对照包含两份冻结基线、剖面加固定 EMA、剖面加自适应跟踪、LSD 加剖面加自适应跟踪。方法逐帧轮换执行顺序，各自维护运动与跟踪状态。为隔离直播定位变化，所有全线方法装载同一份由冻结 v1 预热得到的宽度 profile；新预热门控另行审计，不混进直播定位消融。
@@ -118,8 +118,8 @@ python scripts/audit_width_warmup.py --manifest data/width_warmup_demo/wc14_esp_
 本轮已经定位出核心处理与每帧素材准备的成本，但没有达到完整 1080p 25/30 fps 验收。剖面自适应适合继续试验，LSD 剖面组合可作精度对照；真实运动噪声下的退化、素材复用和生产相机/广告接入仍需单独迭代。
 
 ```text
-python scripts/check_refined_e2e.py --output outputs/refined_trial/e2e/check.json --live-frames 60 --renderer-warmup 6
-python scripts/publish_refined_report.py outputs/refined_trial
+python scripts/integration/check_refined_e2e.py --output outputs/refined_trial/e2e/check.json --live-frames 60 --renderer-warmup 6
+python scripts/release/publish_refined_report.py outputs/refined_trial
 ```
 
 GPU 脚本优先尊重 `PASTE_GPU_PYTHON`，CPU 解释器可用 `--cpu-python` 指定；当前环境无需安装新依赖。发布脚本只链接七图/合成媒体和真实片段数字，并对展示用合成像素重新核对正式 SHA。

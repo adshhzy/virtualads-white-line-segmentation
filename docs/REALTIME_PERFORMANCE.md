@@ -57,8 +57,8 @@
 复现（在源码 checkout 的根目录）：
 
 ```text
-python scripts/benchmark_realtime.py --create-snapshot
-python scripts/benchmark_realtime.py --output outputs/realtime_reproduced --preview-seven
+python scripts/benchmarks/benchmark_realtime.py --create-snapshot
+python scripts/benchmarks/benchmark_realtime.py --output outputs/realtime_reproduced --preview-seven
 ```
 
 默认快照来自上述 Git 提交。首次使用 `--create-snapshot` 导出，已有快照时去掉该选项后逐文件校验；不会覆盖现有快照或报告。真实 TS/公开留出帧须先按 [公开留出说明](PUBLIC_HOLDOUT_V1.md) 和 [标定数据说明](CALIBRATED_ROI_PIPELINE.md) 准备本地缓存。只运行本仓库已有样本可加 `--suites seven derived synthetic`。
@@ -122,7 +122,7 @@ profile 两组分别有 25%、37.5% 的计分帧超出 30 fps 的 33.33 ms 预�
 报告：[串行 GPU 汇总](../outputs/realtime_release/gpu_e2e_estimated_summary.json)、[完整记录](../outputs/realtime_release/gpu_e2e_estimated_final.json)、[源与正确性审计](../outputs/realtime_release/gpu_e2e_estimated_checks.json)。逐帧 prepared 对照共 240 组，最终图像及局部 alpha/bbox SHA 均一致；每候选有界保留最后两帧检查后续调用和关闭后的输出所有权，没有保存全部 480 帧到关闭。早期未归一化的中止实验保留在本地，不作为上述结论。
 
 ```text
-python scripts/check_realtime_renderer.py --output outputs/realtime_gpu_reproduced.json --live-frames 30 --motion-mode estimated
+python scripts/integration/check_realtime_renderer.py --output outputs/realtime_gpu_reproduced.json --live-frames 30 --motion-mode estimated
 ```
 
 脚本优先使用 `PASTE_GPU_PYTHON`，CPU 解释器可用 `--cpu-python` 指定；不安装或修改任何环境。生产 camera/blur 回调尚未提供，测量使用明确标注的恒等畸变/模糊 fixture；前景源准备、输入生成、解码、编码及网络不计入。前景和广告投影/保护像素在每帧更新，未加载预计算分割结果。
@@ -133,7 +133,7 @@ python scripts/check_realtime_renderer.py --output outputs/realtime_gpu_reproduc
 
 停止或异常会停止接收、唤醒并等待 prepare、清空待处理包。超时未退出的实例标记为不可复用，不能继续开新流；共享存储仍被读取时不会提前 unmap。默认只保留最近 256 条时序记录，长时间直播不会因诊断列表无限增长。
 
-真实验证脚本 `scripts/check_realtime_pipeline.py` 使用一个独立 CPU worker 与实际 GPU renderer。每个场景只预生成一次去除真值大数组的有限输入回放；每种模式重新初始化跟踪和渲染状态，重新计算全部分割结果。每组 60 帧，前 6 帧真实处理作为渲染预热，54 帧计分；两场景 × 两观察器 × 三模式共 720 次完整渲染，648 次计分。
+真实验证脚本 `scripts/integration/check_realtime_pipeline.py` 使用一个独立 CPU worker 与实际 GPU renderer。每个场景只预生成一次去除真值大数组的有限输入回放；每种模式重新初始化跟踪和渲染状态，重新计算全部分割结果。每组 60 帧，前 6 帧真实处理作为渲染预热，54 帧计分；两场景 × 两观察器 × 三模式共 720 次完整渲染，648 次计分。
 
 下表是这次流水线实验自己的同轮结果。serial 和无节拍流水线是实测连续输出吞吐，不用两个阶段的均值反推，也不与上一节包含多工作负载轮换的数值相减：
 
@@ -156,7 +156,7 @@ python scripts/check_realtime_renderer.py --output outputs/realtime_gpu_reproduc
 
 ```powershell
 $gpuPython = if ($env:PASTE_GPU_PYTHON) { $env:PASTE_GPU_PYTHON } else { "../env/paste_gpu_performance/Scripts/python.exe" }
-& $gpuPython scripts/check_realtime_pipeline.py --output outputs/realtime_pipeline_reproduced --live-frames 60
+& $gpuPython scripts/integration/check_realtime_pipeline.py --output outputs/realtime_pipeline_reproduced --live-frames 60
 ```
 
 CPU 解释器用 `--cpu-python` 指定；默认是相邻 `env/court_detector`。生产接入可将现有按序分割和同步合成包装为两个 callback：

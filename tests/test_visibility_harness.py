@@ -10,8 +10,8 @@ from unittest.mock import patch
 
 import numpy as np
 
-import run_visibility_stress
-import run_weak_holdout
+from scripts.evaluation import run_visibility_stress
+from scripts.evaluation import run_weak_holdout
 from white_line.evaluate_visibility import METHODS
 
 
@@ -55,7 +55,7 @@ class VisibilityHarnessTests(unittest.TestCase):
 
     @unittest.skipUnless(importlib.util.find_spec('PIL'), 'Pillow optional visual-report dependency')
     def test_review_diff_preserves_exact_added_removed_and_common_pixels(self):
-        from render_visibility_focus import _difference, METHODS as review_methods
+        from scripts.visualization.render_visibility_focus import _difference, METHODS as review_methods
         previous = np.array([[0, 255], [255, 0]], np.uint8)
         current = np.array([[255, 0], [255, 0]], np.uint8)
         expected = np.array([[[40, 220, 40], [220, 40, 220]], [[180, 180, 180], [0, 0, 0]]], np.uint8)

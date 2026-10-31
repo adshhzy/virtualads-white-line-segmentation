@@ -64,13 +64,13 @@
 使用新输出目录，避免覆盖已经固定的选择与结果。克隆仓库后，运行下列命令恢复本地媒体并生成新的清单副本：
 
 ```text
-python scripts/prepare_public_holdout.py --output outputs/public_holdout_reproduce/data/manifest.json
-python scripts/audit_width_warmup.py --manifest outputs/public_holdout_reproduce/data/width_2014_left.json --output outputs/public_holdout_reproduce/width_2014_left.json
-python scripts/audit_width_warmup.py --manifest outputs/public_holdout_reproduce/data/width_2014_right.json --output outputs/public_holdout_reproduce/width_2014_right.json
-python scripts/audit_width_warmup.py --manifest outputs/public_holdout_reproduce/data/width_2018_left.json --output outputs/public_holdout_reproduce/width_2018_left.json
-python scripts/audit_width_warmup.py --manifest outputs/public_holdout_reproduce/data/width_2018_right.json --output outputs/public_holdout_reproduce/width_2018_right.json
-python run_refined_compare.py --suites real --real-manifest outputs/public_holdout_reproduce/data/manifest.json --real-warmup-frames 10 --output outputs/public_holdout_reproduce/replay
-python scripts/audit_refined_artifacts.py outputs/public_holdout_reproduce/replay
+python scripts/data/prepare_public_holdout.py --output outputs/public_holdout_reproduce/data/manifest.json
+python scripts/audits/audit_width_warmup.py --manifest outputs/public_holdout_reproduce/data/width_2014_left.json --output outputs/public_holdout_reproduce/width_2014_left.json
+python scripts/audits/audit_width_warmup.py --manifest outputs/public_holdout_reproduce/data/width_2014_right.json --output outputs/public_holdout_reproduce/width_2014_right.json
+python scripts/audits/audit_width_warmup.py --manifest outputs/public_holdout_reproduce/data/width_2018_left.json --output outputs/public_holdout_reproduce/width_2018_left.json
+python scripts/audits/audit_width_warmup.py --manifest outputs/public_holdout_reproduce/data/width_2018_right.json --output outputs/public_holdout_reproduce/width_2018_right.json
+python scripts/evaluation/run_refined_compare.py --suites real --real-manifest outputs/public_holdout_reproduce/data/manifest.json --real-warmup-frames 10 --output outputs/public_holdout_reproduce/replay
+python scripts/audits/audit_refined_artifacts.py outputs/public_holdout_reproduce/replay
 ```
 
 每段测宽审计使用 IMG001–010 预热、IMG011 与 IMG030 留出，门限与上一轮相同。时序对照复用现有五方法，并让所有全线候选装载同一份冻结基线预热 profile，避免宽度差异混进定位比较。新测宽门控的审计结果单独记录；用于演示的显式名义回退不能写成估计成功。

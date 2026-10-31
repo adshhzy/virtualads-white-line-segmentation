@@ -268,7 +268,7 @@ def _panel(image, width, height):
 def _source_hashes():
     files = list((PROJECT_ROOT / "white_line").glob("*.py"))
     files += list((PROJECT_ROOT / "white_line" / "baselines" / "weak_v3").rglob("*.py"))
-    files += [PROJECT_ROOT / "run_calibrated_demo.py",
+    files += [PROJECT_ROOT / "scripts/evaluation/run_calibrated_demo.py",
               PROJECT_ROOT / "white_line" / "baselines" / "weak_v3" / "SNAPSHOT.json"]
     files += list((PROJECT_ROOT / "configs").rglob("*.json"))
     return {path.relative_to(PROJECT_ROOT).as_posix(): _sha256(path) for path in sorted(files)}

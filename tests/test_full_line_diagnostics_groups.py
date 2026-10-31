@@ -6,7 +6,7 @@ import unittest
 
 import numpy as np
 
-from scripts.benchmark_realtime import compare_results
+from scripts.benchmarks.benchmark_realtime import compare_results
 from tests.test_full_line import frame, frozen_segmenter, priors, world_arguments
 from white_line.full_line import FullLineSegmenter
 from white_line.independent_process import (_ALPHA_DESCRIPTION, _ALPHA_DESCRIPTION_MAGIC,

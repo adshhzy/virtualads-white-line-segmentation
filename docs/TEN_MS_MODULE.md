@@ -77,7 +77,7 @@ C 源码随包保留，平台二进制和本机构建清单位于 ignored 的 `w
 在源码仓库根目录，使用已安装依赖的 CPU Python 和已有 C 编译器。Windows 例如：
 
 ```text
-python scripts/build_native_lsd.py --compiler "C:\tools\tcc\tcc.exe"
+python scripts/development/build_native_lsd.py --compiler "C:\tools\tcc\tcc.exe"
 ```
 
 将路径换成实际编译器位置。本机复用了已有环境中的 `E:\dev\virtualAds\env\paste_gpu_performance\Lib\site-packages\triton\runtime\tcc\tcc.exe`，并未安装新依赖。TCC 只用于构建 CPU 内核，不表示白线处理使用 GPU 或 Triton。
@@ -85,7 +85,7 @@ python scripts/build_native_lsd.py --compiler "C:\tools\tcc\tcc.exe"
 POSIX 上已有 `cc`、Clang 或 GCC 时可执行：
 
 ```text
-python scripts/build_native_lsd.py
+python scripts/development/build_native_lsd.py
 ```
 
 构建脚本记录编译器、命令、源码和二进制 SHA256。重新构建前应关闭持有旧 DLL 的进程，并在新 Python 进程中验证新构建；加载器会缓存已核验的后端选择。
@@ -153,13 +153,13 @@ python scripts/build_native_lsd.py
 先单独导出基线，此命令创建源码快照后即退出：
 
 ```text
-python scripts/benchmark_realtime.py --create-snapshot --baseline-ref module-10ms-baseline-f4a0dec --snapshot outputs/ten_ms_baseline_f4a0dec/source_snapshot --snapshot-manifest outputs/ten_ms_baseline_f4a0dec/snapshot_manifest.json
+python scripts/benchmarks/benchmark_realtime.py --create-snapshot --baseline-ref module-10ms-baseline-f4a0dec --snapshot outputs/ten_ms_baseline_f4a0dec/source_snapshot --snapshot-manifest outputs/ten_ms_baseline_f4a0dec/snapshot_manifest.json
 ```
 
 构建原生内核并按已有[标定数据说明](CALIBRATED_ROI_PIPELINE.md)与[留出数据说明](PUBLIC_HOLDOUT_V1.md)准备公开数据，然后在新的目录运行：
 
 ```text
-python scripts/benchmark_realtime.py --snapshot outputs/ten_ms_baseline_f4a0dec/source_snapshot --snapshot-manifest outputs/ten_ms_baseline_f4a0dec/snapshot_manifest.json --observers lsd --external-motion --current-observer-workers 3 --current-observer-execution process --current-lsd-backend native --start-observers --live-frames 60 --preview-seven --output outputs/ten_ms_reproduced
+python scripts/benchmarks/benchmark_realtime.py --snapshot outputs/ten_ms_baseline_f4a0dec/source_snapshot --snapshot-manifest outputs/ten_ms_baseline_f4a0dec/snapshot_manifest.json --observers lsd --external-motion --current-observer-workers 3 --current-observer-execution process --current-lsd-backend native --start-observers --live-frames 60 --preview-seven --output outputs/ten_ms_reproduced
 python -m unittest discover -s tests -v
 ```
 

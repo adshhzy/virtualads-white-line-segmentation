@@ -9,7 +9,7 @@ from unittest.mock import patch
 import cv2
 import numpy as np
 
-from scripts.audit_width_warmup import audit_manifest, load_manifest
+from scripts.audits.audit_width_warmup import audit_manifest, load_manifest
 from white_line.block_lsd import BlockLineObservation
 from white_line.projected_regions import REGION_IDS
 from white_line.width_calibration import MatchWidthCalibrator, project_width_samples
@@ -146,7 +146,7 @@ class WarmupAuditTests(unittest.TestCase):
                 pairs = [sample(width=width, position=(80., y)) for y in (40., 60., 80.)]
                 return BlockLineObservation(prior, .9, .9, .1, np.zeros((3, 2)), np.ones(3),
                                             pairs, {'reason': 'controlled_edges'})
-            with patch('scripts.audit_width_warmup.observe_full_line', side_effect=observer):
+            with patch('scripts.audits.audit_width_warmup.observe_full_line', side_effect=observer):
                 result = audit_manifest(path)
         self.assertTrue(result['selected_target_estimated'])
         self.assertAlmostEqual(result['profile']['widths_world'][REGION_IDS[0]], .12)
@@ -163,7 +163,7 @@ class WarmupAuditTests(unittest.TestCase):
             def observer(image, prior):
                 return BlockLineObservation(prior, .9, .9, .1, np.zeros((2, 2)), np.ones(2),
                     [sample(width=4.8), sample(width=4.8)], {'reason': 'controlled_edges'})
-            with patch('scripts.audit_width_warmup.observe_full_line', side_effect=observer):
+            with patch('scripts.audits.audit_width_warmup.observe_full_line', side_effect=observer):
                 result = audit_manifest(path)
         self.assertFalse(result['selected_target_estimated'])
         self.assertIsNone(result['profile'])
@@ -180,7 +180,7 @@ class WarmupAuditTests(unittest.TestCase):
                 load_manifest(path)
             data['frames'][0]['image_sha256'] = '0' * 64
             path.write_text(json.dumps(data), encoding='utf-8')
-            with patch('scripts.audit_width_warmup.observe_full_line') as observer:
+            with patch('scripts.audits.audit_width_warmup.observe_full_line') as observer:
                 with self.assertRaisesRegex(ValueError, 'SHA mismatch'):
                     audit_manifest(path)
                 observer.assert_not_called()

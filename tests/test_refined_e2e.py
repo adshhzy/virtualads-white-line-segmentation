@@ -4,7 +4,7 @@ from unittest.mock import patch
 
 import numpy as np
 
-from scripts.check_refined_e2e import layout_for, local_regions, shared_arrays, run_case
+from scripts.integration.check_refined_e2e import layout_for, local_regions, shared_arrays, run_case
 
 
 class RefinedE2EContractTests(unittest.TestCase):
@@ -20,7 +20,7 @@ class RefinedE2EContractTests(unittest.TestCase):
                 closed.append(self.method)
                 if self.method == "first":
                     raise RuntimeError("intentional close failure")
-        with patch("scripts.check_refined_e2e.Worker", FakeWorker):
+        with patch("scripts.integration.check_refined_e2e.Worker", FakeWorker):
             with self.assertRaisesRegex(RuntimeError, "intentional close failure"):
                 run_case({"case": "fixture"}, ("first", "second"), "unused", ipc_only=True)
         self.assertEqual(closed, ["first", "second"])

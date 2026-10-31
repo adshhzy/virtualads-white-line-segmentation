@@ -129,7 +129,7 @@ def process_prepared_frame(ordered, packet):
 
 ```text
 python -m unittest discover -s tests -v
-python scripts/benchmark_synchronous_ordering.py --backend native --live-frames 24 --output outputs/synchronous_ordering_reproduced
+python scripts/benchmarks/benchmark_synchronous_ordering.py --backend native --live-frames 24 --output outputs/synchronous_ordering_reproduced
 ```
 
 没有本机原生构建时，可使用 `--backend python`；原生构建步骤见[模块配置说明](TEN_MS_MODULE.md)。单/双线 1080p 视野是原有合成源的固定图像内变焦/裁剪，图像、投影与运动矩阵同步变换，仍标为合成验证。七图只有裁剪上下文，不能证明完整球场标定或真实直播时延。

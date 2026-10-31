@@ -3,9 +3,9 @@ from copy import deepcopy
 from types import SimpleNamespace
 import unittest
 
-from scripts.audit_independent_latency import route_metrics, verify_dataset_summary
-from scripts.benchmark_independent_latency import SummaryAccumulator
-from scripts.benchmark_realtime import observation_workload
+from scripts.audits.audit_independent_latency import route_metrics, verify_dataset_summary
+from scripts.benchmarks.benchmark_independent_latency import SummaryAccumulator
+from scripts.benchmarks.benchmark_realtime import observation_workload
 
 
 def row(sequence, wall):

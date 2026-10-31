@@ -69,7 +69,7 @@ class VisibilityComparisonTests(unittest.TestCase):
                 if (root / relative).is_file():
                     key = (root / relative).relative_to(Path(__file__).resolve().parents[1]).as_posix()
                     self.assertEqual(len(hashes[key]), 64)
-        for path in ("run_visibility_compare.py", "run_visibility_stress.py", "run_weak_holdout.py", "render_visibility_focus.py"):
+        for path in ("scripts/evaluation/run_visibility_compare.py", "scripts/evaluation/run_visibility_stress.py", "scripts/evaluation/run_weak_holdout.py", "scripts/visualization/render_visibility_focus.py"):
             self.assertEqual(len(hashes[path]), 64)
         for path in (Path(__file__).resolve().parents[1] / "configs").rglob("*.json"):
             self.assertEqual(len(hashes[path.relative_to(Path(__file__).resolve().parents[1]).as_posix()]), 64)
@@ -181,7 +181,7 @@ class VisibilityComparisonTests(unittest.TestCase):
                 self.assertEqual(set(run["methods"]), set(METHODS))
             for path in ("white_line/soft_visibility.py", "white_line/pixel_temporal.py",
                          "white_line/tracker.py", "white_line/evaluate_visibility.py",
-                         "run_visibility_compare.py", "run_visibility_stress.py"):
+                         "scripts/evaluation/run_visibility_compare.py", "scripts/evaluation/run_visibility_stress.py"):
                 self.assertEqual(len(report["source_sha256"][path]), 64)
 
     def test_existing_output_is_rejected_before_processing_or_overwrite(self):

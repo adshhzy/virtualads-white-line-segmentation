@@ -43,7 +43,7 @@ def source_hashes():
     paths = list((ROOT / "white_line").rglob("*.py"))
     paths += list((ROOT / "white_line" / "baselines").rglob("*.json"))
     paths += list((ROOT / "configs").rglob("*.json"))
-    paths += [ROOT / "run_full_line_compare.py"]
+    paths += [ROOT / "scripts/evaluation/run_full_line_compare.py"]
     return {path.relative_to(ROOT).as_posix(): sha256(path) for path in sorted(set(paths))}
 
 

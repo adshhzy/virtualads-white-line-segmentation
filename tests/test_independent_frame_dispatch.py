@@ -10,7 +10,7 @@ from unittest.mock import patch
 import cv2
 import numpy as np
 
-from scripts.benchmark_realtime import compare_results
+from scripts.benchmarks.benchmark_realtime import compare_results
 from tests.test_full_line import (frame, frozen_segmenter, observation, priors,
                                   world_arguments)
 from tests.test_independent_frames import shifted_input, tracking_state

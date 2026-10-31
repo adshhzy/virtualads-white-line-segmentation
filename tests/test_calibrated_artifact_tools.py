@@ -7,7 +7,7 @@ import unittest
 import cv2
 import numpy as np
 
-from scripts.diagnose_calibrated_temporal import diagnose
+from scripts.diagnostics.diagnose_calibrated_temporal import diagnose
 
 
 class CalibratedArtifactToolTests(unittest.TestCase):

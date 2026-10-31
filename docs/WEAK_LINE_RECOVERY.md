@@ -62,10 +62,10 @@ spatial_only = TemporalLineTracker(visibility_mode="soft_spatial")
 
 ```powershell
 ..\env\court_detector\Scripts\python.exe -m unittest discover -s tests -v
-..\env\court_detector\Scripts\python.exe run_visibility_compare.py --output outputs\visibility_weak_v3_release --suites static synthetic derived weak --frames 40 --save-confidence-arrays
-..\env\court_detector\Scripts\python.exe run_visibility_compare.py --output outputs\visibility_weak_1080p_v3_release --suites synthetic --cases pan_zoom --frames 60 --width 1920 --height 1080 --fps 30
-..\env\court_detector\Scripts\python.exe run_visibility_stress.py --output outputs\visibility_weak_stress_v3_release --frames 60
-..\env\court_detector\Scripts\python.exe run_weak_holdout.py --output outputs\weak_holdout_v3_release
+..\env\court_detector\Scripts\python.exe scripts/evaluation/run_visibility_compare.py --output outputs\visibility_weak_v3_release --suites static synthetic derived weak --frames 40 --save-confidence-arrays
+..\env\court_detector\Scripts\python.exe scripts/evaluation/run_visibility_compare.py --output outputs\visibility_weak_1080p_v3_release --suites synthetic --cases pan_zoom --frames 60 --width 1920 --height 1080 --fps 30
+..\env\court_detector\Scripts\python.exe scripts/evaluation/run_visibility_stress.py --output outputs\visibility_weak_stress_v3_release --frames 60
+..\env\court_detector\Scripts\python.exe scripts/evaluation/run_weak_holdout.py --output outputs\weak_holdout_v3_release
 ```
 
 评估比较最早 hard、上版 soft_v2、本轮空间和本轮时序四种方法；开始与结束核对源文件哈希，防止边改代码边生成不可复现的报告。原图、精确 mask、置信度、每帧数据及视频单独保存。绘图仅按同坐标裁剪和最近邻放大。
@@ -117,7 +117,7 @@ spatial_only = TemporalLineTracker(visibility_mode="soft_spatial")
 
 本轮修复了一部分上版弱线回退，但该序列仍不如最早 hard。强线合成三场景的上版→本轮 micro IoU 为：pan_zoom `0.9411→0.9345`、worn_occlusion `0.9367→0.9624`、absence_cut `0.9711→0.9632`。改善和回退均保留在报告中。
 
-额外 40 个静态受控场景（`run_weak_holdout.py`，两方向/两噪声等级/两固定随机种子，带几何偏差、真实洞、外部遮挡和亮斑）隔离空间像素判定。该固定诊断集在开发时已查看，不能当作未见测试集或真实数据准确率：
+额外 40 个静态受控场景（`scripts/evaluation/run_weak_holdout.py`，两方向/两噪声等级/两固定随机种子，带几何偏差、真实洞、外部遮挡和亮斑）隔离空间像素判定。该固定诊断集在开发时已查看，不能当作未见测试集或真实数据准确率：
 
 | 加入的线对比度 | 上版召回 | 本轮召回 | 上版 FP | 本轮 FP |
 |---|---:|---:|---:|---:|

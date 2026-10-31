@@ -11,13 +11,13 @@
 | `baseline-soft-v2` | 扩展搜索区、几何软约束、稳健背景估计和运动对齐像素融合；弱线恢复前的版本 | `white_line/baselines/soft_v2/` |
 | `weak-line-v3` | 弱线结构支持、门槛校准、跨帧弱证据确认，以及对应测试和报告；标签保持原提交 | `white_line/baselines/weak_v3/`，来源提交见 `SNAPSHOT.json` |
 | `continuity-v4` | 默认时序修复与可选弱线背景增强、六方法对照和回归测试 | `white_line/`、`tests/`、`configs/visibility_soft.json`、`configs/visibility_robust_weak.json` |
-| `calibrated-roi-v1` | 每帧标定驱动的全图三 ROI、有限业务线段、公开 H 数据适配和回放验证 | `white_line/calibrated_pipeline.py`、`white_line/projected_regions.py`、`data/calibrated_demo/`、`run_calibrated_demo.py` |
+| `calibrated-roi-v1` | 每帧标定驱动的全图三 ROI、有限业务线段、公开 H 数据适配和回放验证 | `white_line/calibrated_pipeline.py`、`white_line/projected_regions.py`、`data/calibrated_demo/`、`scripts/evaluation/run_calibrated_demo.py` |
 | `baseline-calibrated-v1` | 本轮保护改动前的完整 main（35970a4）；七个必要模块另按原字节冻结 | `white_line/baselines/calibrated_v1/` |
 | `protection-alpha-v1` | 稳定投影保护、实际广告合成适配、351 帧对照及失败分析 | `white_line/protection.py`、`white_line/protection_compositing.py`、`docs/PROTECTION_ALPHA.md` |
 | `full-line-lsd-v1` | 预热冻结世界线宽、全父线分块 LSD/稳健加权 SVD、运动预测保持、有限子段保护与三方对照；原 protection-alpha-v1 另冻结 19 个来源文件 | `white_line/full_line.py`、`white_line/block_lsd.py`、`white_line/width_calibration.py`、`white_line/baselines/protection_v1/`、`docs/FULL_LINE_LSD.md` |
 | `full-line-lsd-v1.1` | 修复 Windows CI 临时目录短路径/长路径别名导致的测试误判；算法与 v1 的正式对照逐字节一致，v1 标签保留 | `tests/test_full_line_runner.py` |
 | `refined-line-v2` | 剖面/LSD 精修位置观察、带观测不确定性的运动对齐跟踪、预热有效样本比例门控、共享预处理及 CPU 到真实 GPU 合成计时；v1.1 另冻结 22 个来源文件 | `white_line/profile_observation.py`、`white_line/geometry_filter.py`、`white_line/baselines/full_line_v1/`、`docs/REFINED_LINE.md` |
-| `realtime-baseline-b509909` | 性能优化前的完整提交 b509909；算法与 refined-line-v2 一致，包含新增公开留出数据验证 | 可用 `scripts/benchmark_realtime.py --create-snapshot` 从 Git 导出并逐 SHA 校验；不会修改包内旧基线 |
+| `realtime-baseline-b509909` | 性能优化前的完整提交 b509909；算法与 refined-line-v2 一致，包含新增公开留出数据验证 | 可用 `scripts/benchmarks/benchmark_realtime.py --create-snapshot` 从 Git 导出并逐 SHA 校验；不会修改包内旧基线 |
 | `realtime-v1` | 保持输出的 LSD/剖面优化、逐线投影去重、广告素材输入复用、两帧在途的有界 CPU/GPU 流水线及完整对比 | `white_line/render_inputs.py`、`white_line/ordered_pipeline.py`、`docs/REALTIME_PERFORMANCE.md` |
 | `block-lsd-baseline-428e33d` | 分块辅助计算优化前的完整版本，428e33d；含上一轮单模块测速报告 | 从 Git 单独导出快照并校验 SHA，不改写旧包内基线 |
 | `block-lsd-v2` | 保持分块、LSD 和输出的无效探针剪枝、坐标临时数组优化；外部运动输入下的单模块比较 | `white_line/block_lsd.py`、`docs/BLOCK_LSD_PERFORMANCE.md` |
@@ -27,7 +27,7 @@
 | `synchronous-ordering-v1` | 多线程同步调用、三帧内无丢帧重排、源顺序切镜/运动参考校验，以及每调用返回自身结果 | `white_line/synchronous_ordering.py`、`docs/SYNCHRONOUS_ORDERING.md` |
 | `independent-frames-v1` | 统一模式参数下的有序平滑与独立逐帧、共享单帧实现、并发资源隔离与空闲模式切换；有序原版本保留为 synchronous-ordering-v1 | `white_line/full_line.py`、`white_line/synchronous_ordering.py`、`docs/PROCESSING_MODES.md` |
 | `independent-10ms-baseline-bffc10c` | 独立模式并发延迟优化前的完整 bffc10c，与 independent-frames-v1 同一提交；保留原 TCC 测速构建与同输入记录 | 源码由 Git 快照重建，原二进制仅本地缓存；发布 SHA 构建记录和完整逐帧对照 |
-| `independent-latency-v2` | 同步常驻帧进程、共享输入借用和独立输出、严格原生 alpha、等值 SVD/候选/几何优化；单/双线隔离与四调用并发分项计时 | `white_line/independent_process.py`、`scripts/benchmark_independent_latency.py`、`scripts/audit_independent_latency.py`、`docs/INDEPENDENT_LATENCY.md` |
+| `independent-latency-v2` | 同步常驻帧进程、共享输入借用和独立输出、严格原生 alpha、等值 SVD/候选/几何优化；单/双线隔离与四调用并发分项计时 | `white_line/independent_process.py`、`scripts/benchmarks/benchmark_independent_latency.py`、`scripts/audits/audit_independent_latency.py`、`docs/INDEPENDENT_LATENCY.md` |
 | `independent-tiles-baseline-015aa60` | 分块并行与精简诊断前的完整 015aa60，与 independent-latency-v2 为同一提交；完整原始快照与仅覆盖共同评测脚本的运行副本分别核对 SHA | Git 标签、基线 manifest 与执行 overlay 清单，白线基线包字节不变 |
 | `independent-tiles-v3` | 同一帧按块组平衡观察任务、按原序统一拟合、可选精简诊断与紧凑内部描述符；显式 auto 在单线分组、双线保留父线并行；P99/连续慢帧和实际工作量严格对照 | `white_line/block_lsd.py`、`white_line/parallel_observation.py`、`docs/TILE_GROUPS.md` |
 
@@ -65,17 +65,17 @@ full_line_v1 = FullLineV1Baseline(match_id="your-match")
 refined = FullLineSegmenter(match_id="your-match", observer_mode="profile", tracking_mode="adaptive")
 ```
 
-`OriginalDetector.detect()` 输出原始几何线带，不与 tracker 的 `visible_mask` 混为同一语义。冻结 tracker 可供统一评估入口导入；冻结目录中的历史 CLI 含有当时的相对目录约定，不直接运行那些 CLI。main 的 `run_compare.py` 比较原始和修复检测器，`run_visibility_compare.py` 同场比较 hard、soft_v2、weak_v3、默认时序修复、默认空间消融和可选弱线增强。
+`OriginalDetector.detect()` 输出原始几何线带，不与 tracker 的 `visible_mask` 混为同一语义。冻结 tracker 可供统一评估入口导入；冻结目录中的历史 CLI 含有当时的相对目录约定，不直接运行那些 CLI。main 的 `scripts/evaluation/run_compare.py` 比较原始和修复检测器，`scripts/evaluation/run_visibility_compare.py` 同场比较 hard、soft_v2、weak_v3、默认时序修复、默认空间消融和可选弱线增强。
 
 下面在仓库根目录执行。`python` 表示已激活的虚拟环境解释器；也可显式替换为 Windows 的 `.\.venv\Scripts\python.exe` 或 Linux/macOS 的 `.venv/bin/python`：
 
 ```text
 python -m unittest discover -s tests -v
-python run_compare.py --repeats 3 --warmup 1 --profile-repeats 1 --output outputs/compare_reproduced
-python run_visibility_compare.py --output outputs/visibility_reproduced --suites static synthetic derived weak --frames 40 --save-confidence-arrays
-python run_visibility_compare.py --output outputs/visibility_1080p_reproduced --suites synthetic --cases pan_zoom --frames 60 --width 1920 --height 1080 --fps 30
-python run_visibility_stress.py --output outputs/stress_reproduced --frames 60
-python run_weak_holdout.py --output outputs/weak_holdout_reproduced
+python scripts/evaluation/run_compare.py --repeats 3 --warmup 1 --profile-repeats 1 --output outputs/compare_reproduced
+python scripts/evaluation/run_visibility_compare.py --output outputs/visibility_reproduced --suites static synthetic derived weak --frames 40 --save-confidence-arrays
+python scripts/evaluation/run_visibility_compare.py --output outputs/visibility_1080p_reproduced --suites synthetic --cases pan_zoom --frames 60 --width 1920 --height 1080 --fps 30
+python scripts/evaluation/run_visibility_stress.py --output outputs/stress_reproduced --frames 60
+python scripts/evaluation/run_weak_holdout.py --output outputs/weak_holdout_reproduced
 ```
 
 评估输出使用新的目录；不要覆盖随仓库保留的历史证据。七张实拍 ROI 没有人工像素标注，其派生连续帧不能代替真实直播验收。合成真值、抖动指标和耗时边界见[当前改进说明](CONTINUITY_V4.md)及[v3 说明](WEAK_LINE_RECOVERY.md)。不同机器或依赖版本的时间、数值结果可能不同；`requirements-baseline.txt` 记录原测量环境，并非跨平台锁文件。

@@ -88,13 +88,13 @@ TS 未取得原始 fps 元数据，`replay_fps=25` 是明确记录的回放时�
 在仓库根目录、已安装本项目的 Python 环境执行，输出指定新目录：
 
 ```text
-python scripts/prepare_calibrated_samples.py
-python run_calibrated_demo.py --manifest data/calibrated_demo/wc14.json --output outputs/wc14_reproduced
-python run_calibrated_demo.py --manifest data/calibrated_demo/ts_worldcup.json --output outputs/ts_reproduced
-python run_calibrated_demo.py --manifest data/calibrated_demo/ts_worldcup.json --resize 1920 1080 --output outputs/ts1080_reproduced
-python run_calibrated_demo.py --synthetic --frames 24 --width 1920 --height 1080 --fps 30 --output outputs/calibrated_synthetic_reproduced
-python scripts/audit_calibrated_artifacts.py outputs/ts_reproduced
-python scripts/diagnose_calibrated_temporal.py outputs/ts_reproduced
+python scripts/data/prepare_calibrated_samples.py
+python scripts/evaluation/run_calibrated_demo.py --manifest data/calibrated_demo/wc14.json --output outputs/wc14_reproduced
+python scripts/evaluation/run_calibrated_demo.py --manifest data/calibrated_demo/ts_worldcup.json --output outputs/ts_reproduced
+python scripts/evaluation/run_calibrated_demo.py --manifest data/calibrated_demo/ts_worldcup.json --resize 1920 1080 --output outputs/ts1080_reproduced
+python scripts/evaluation/run_calibrated_demo.py --synthetic --frames 24 --width 1920 --height 1080 --fps 30 --output outputs/calibrated_synthetic_reproduced
+python scripts/audits/audit_calibrated_artifacts.py outputs/ts_reproduced
+python scripts/diagnostics/diagnose_calibrated_temporal.py outputs/ts_reproduced
 python -m unittest discover -s tests -v
 ```
 

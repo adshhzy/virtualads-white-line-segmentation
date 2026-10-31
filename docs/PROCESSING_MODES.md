@@ -88,8 +88,8 @@ processor.close()
 
 ```text
 python -m unittest discover -s tests -v
-python scripts/benchmark_synchronous_ordering.py --backend native --processing-mode ordered --output outputs/processing_modes_ordered
-python scripts/benchmark_synchronous_ordering.py --backend native --processing-mode independent --output outputs/processing_modes_independent
+python scripts/benchmarks/benchmark_synchronous_ordering.py --backend native --processing-mode ordered --output outputs/processing_modes_ordered
+python scripts/benchmarks/benchmark_synchronous_ordering.py --backend native --processing-mode independent --output outputs/processing_modes_independent
 ```
 
 评测将输入生成、预热、进程预启动和评分写盘放在计算计时外；所有已启动的本帧观察、输入复制、IPC 与资源等待均在核心计时内。四线程突发调用用于验证并发和乱序契约，不能代表真实上游的延迟分布。七图为裁剪上下文，1080p 单/双线视野为现有合成源的图像内变焦，不能当作真实直播标定验证。
@@ -122,7 +122,7 @@ python scripts/benchmark_synchronous_ordering.py --backend native --processing-m
 审计复现：
 
 ```text
-python scripts/audit_processing_modes.py --ordered outputs/processing_modes_release/ordered --independent outputs/processing_modes_release/independent --output outputs/processing_modes_release
+python scripts/audits/audit_processing_modes.py --ordered outputs/processing_modes_release/ordered --independent outputs/processing_modes_release/independent --output outputs/processing_modes_release
 ```
 
 正式两模式评测还传入 `--live-frames 24 --review`，生成稀疏合成图；脚本在前后记录源码和原生二进制指纹。审计同时校验三份总报告、全部数据集报告和逐帧日志的 SHA，参考历史产物不覆盖。

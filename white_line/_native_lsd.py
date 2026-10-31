@@ -1,6 +1,6 @@
 """Optional audited C kernels; loading never compiles or changes the environment.
 
-Run ``scripts/build_native_lsd.py`` explicitly to build the local binary. The
+Run ``scripts/development/build_native_lsd.py`` explicitly to build the local binary. The
 portable Python observer remains available when no matching build exists.
 """
 from __future__ import annotations

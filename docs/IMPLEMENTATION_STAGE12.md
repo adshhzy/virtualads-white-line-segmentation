@@ -15,7 +15,7 @@
 | `local_evidence.py` | 沿预测线采 48 条法向剖面；局部背景分位数和 MAD 噪声；相对亮度峰值/双边缘；鲁棒修正中心、方向和沿线宽度；覆盖、残差质量分数；不以绿色为硬门限 |
 | `motion.py` | 最长边 640 的稀疏 LK 前后向检验 + RANSAC 相似变换；空间覆盖、残差、尺度检查；接受调用方可靠的前帧→当前帧 H；轻量切镜启发式 |
 | `tracker.py` | 在整帧坐标预测后滤除观测残差；随实际 dt 与观测质量更新；局部关联；SEARCH/TRACKING/DEGRADED/LOST；遮挡短时预测、超时撤销、切镜/尺寸/时间间断重置；异常状态回滚、输出几何隔离 |
-| 评测入口 | `run_compare.py` 静态三版本对比；`run_synthetic.py` 有真值的受控时序消融；`run_video.py` 连续视频三/四路回放与逐帧计时 |
+| 评测入口 | `scripts/evaluation/run_compare.py` 静态三版本对比；`scripts/evaluation/run_synthetic.py` 有真值的受控时序消融；`scripts/evaluation/run_video.py` 连续视频三/四路回放与逐帧计时 |
 
 正常 TRACKING 不每帧调用 LSD；失锁候选检测最多每 250 ms 尝试一次、输入最长边不超过 640。**重捕获当前仍为同步调用，没有硬超时保证**；隔离 worker/队列属于后续直播集成。Fixed 的初始候选仍继承原绿色/白色门限与方向偏好；可靠目标先验可以绕过候选初始化，但不能凭先验输出可见白漆。
 
@@ -28,7 +28,7 @@
 运行命令（在子项目目录）：
 
 ```powershell
-..\env\court_detector\Scripts\python.exe run_compare.py --repeats 10 --warmup 1 --profile-repeats 1
+..\env\court_detector\Scripts\python.exe scripts/evaluation/run_compare.py --repeats 10 --warmup 1 --profile-repeats 1
 ```
 
 数值为 mean / P95，单位 ms：
@@ -87,7 +87,7 @@
 复现：
 
 ```powershell
-..\env\court_detector\Scripts\python.exe run_synthetic.py --include-legacy --output outputs\stage12_final_new
+..\env\court_detector\Scripts\python.exe scripts/evaluation/run_synthetic.py --include-legacy --output outputs\stage12_final_new
 ```
 
 产物：[合成对比视频](../outputs/stage12_final/comparison.mp4)、[接触表](../outputs/stage12_final/contact_sheet.jpg)、[报告](../outputs/stage12_final/report.json)、[逐帧诊断](../outputs/stage12_final/frames.csv)。各 case 目录下保留精确 `sequence.npz`、真值 JSON 和有损输入回放视频。
@@ -114,14 +114,14 @@
 复现：
 
 ```powershell
-..\env\court_detector\Scripts\python.exe run_synthetic.py --cases pan_zoom --width 1920 --height 1080 --frames 60 --output outputs\stage12_1080p_final_new
+..\env\court_detector\Scripts\python.exe scripts/evaluation/run_synthetic.py --cases pan_zoom --width 1920 --height 1080 --frames 60 --output outputs\stage12_1080p_final_new
 ```
 
 结果：[1080p 报告](../outputs/stage12_1080p_final/report.json)、[逐帧阶段耗时](../outputs/stage12_1080p_final/frames.csv)、[对比视频](../outputs/stage12_1080p_final/comparison.mp4)。生成的所有视频均逐帧解码回读，120/60 帧及尺寸正确；接触表已目视检查。
 
 ## 视频入口、验证与下一步数据
 
-另外把上述 1080p 输入 MP4 作为普通文件解码，以固定 ROI `(800,0,480,1080)`（xywh）运行 `run_video.py`，**没有提供初始线或真值 H**，从冷启动开始 60/60 帧为 TRACKING。此输入是生成器视频的有损回放，不是实景足球。
+另外把上述 1080p 输入 MP4 作为普通文件解码，以固定 ROI `(800,0,480,1080)`（xywh）运行 `scripts/evaluation/run_video.py`，**没有提供初始线或真值 H**，从冷启动开始 60/60 帧为 TRACKING。此输入是生成器视频的有损回放，不是实景足球。
 
 | 视频入口方法 | mean（ms） | P95（ms） |
 |---|---:|---:|
@@ -132,7 +132,7 @@
 此表与整帧精确像素评测有 ROI 和压缩差别，不能直接作单因素速度消融。视频对照程序依次运行多种算法，整个程序没有实时播放承诺。
 
 ```powershell
-..\env\court_detector\Scripts\python.exe run_video.py --input outputs\stage12_1080p_final\pan_zoom\input.mp4 --roi 800 0 480 1080 --max-frames 60 --config configs\stage12.json --output outputs\video_1080p_roi_new
+..\env\court_detector\Scripts\python.exe scripts/evaluation/run_video.py --input outputs\stage12_1080p_final\pan_zoom\input.mp4 --roi 800 0 480 1080 --max-frames 60 --config configs\stage12.json --output outputs\video_1080p_roi_new
 ```
 
 产物：[视频入口报告](../outputs/video_1080p_roi/report.json)、[三路对比视频](../outputs/video_1080p_roi/comparison.mp4)、[预览](../outputs/video_1080p_roi/preview.jpg)。帧号 0–59、步长 1、时间戳 0–1966.67 ms 均已记录，视频回读为 60 帧。

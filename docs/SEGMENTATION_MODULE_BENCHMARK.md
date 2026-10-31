@@ -36,10 +36,10 @@
 已有基线快照时，在仓库根目录使用 CPU 视觉环境运行：
 
 ```text
-python scripts/benchmark_realtime.py --suites synthetic --live-frames 60 --output outputs/segmentation_only_reproduced
+python scripts/benchmarks/benchmark_realtime.py --suites synthetic --live-frames 60 --output outputs/segmentation_only_reproduced
 ```
 
-新克隆第一次运行，先单独执行 `python scripts/benchmark_realtime.py --create-snapshot` 从 Git 导出并校验 b509909。该命令只创建快照；随后再执行上面的计时命令。每次使用新的输出目录。
+新克隆第一次运行，先单独执行 `python scripts/benchmarks/benchmark_realtime.py --create-snapshot` 从 Git 导出并校验 b509909。该命令只创建快照；随后再执行上面的计时命令。每次使用新的输出目录。
 
 - [180 帧汇总](../outputs/segmentation_only_20261029/summary.json)；[运行时、源码 SHA 与总报告](../outputs/segmentation_only_20261029/report.json)。
 - 父线补充：[报告](../outputs/segmentation_only_20261029/synthetic_parent_rescue/report.json)、[逐帧记录](../outputs/segmentation_only_20261029/synthetic_parent_rescue/frames.jsonl)。

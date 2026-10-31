@@ -4,7 +4,7 @@ import unittest
 
 import numpy as np
 
-from scripts.check_protection_renderer import _data_and_ad
+from scripts.integration.check_protection_renderer import _data_and_ad
 from white_line.render_inputs import (PreparedFrameAdvertisement, StaticProjectedAdvertisement,
                                       identity_fixture_camera, project_ad_parameters)
 

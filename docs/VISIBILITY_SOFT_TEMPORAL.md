@@ -63,10 +63,10 @@ legacy_api = TemporalLineTracker(visibility_mode="legacy")   # 当前tracker中�
 以下命令在子项目目录运行，输出目录必须不存在或为空：
 
 ```powershell
-..\env\court_detector\Scripts\python.exe run_visibility_compare.py --output outputs\visibility_final_v2 --frames 40
-..\env\court_detector\Scripts\python.exe run_visibility_compare.py --output outputs\visibility_1080p_final_v2 --suites synthetic --cases pan_zoom --frames 60 --width 1920 --height 1080 --fps 30
-..\env\court_detector\Scripts\python.exe run_visibility_stress.py --output outputs\visibility_stress_final --frames 60
-..\env\court_detector\Scripts\python.exe render_visibility_focus.py --input outputs\visibility_final_v2
+..\env\court_detector\Scripts\python.exe scripts/evaluation/run_visibility_compare.py --output outputs\visibility_final_v2 --frames 40
+..\env\court_detector\Scripts\python.exe scripts/evaluation/run_visibility_compare.py --output outputs\visibility_1080p_final_v2 --suites synthetic --cases pan_zoom --frames 60 --width 1920 --height 1080 --fps 30
+..\env\court_detector\Scripts\python.exe scripts/evaluation/run_visibility_stress.py --output outputs\visibility_stress_final --frames 60
+..\env\court_detector\Scripts\python.exe scripts/visualization/render_visibility_focus.py --input outputs\visibility_final_v2
 ..\env\court_detector\Scripts\python.exe -m unittest discover -s tests -v
 ```
 

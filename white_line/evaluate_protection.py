@@ -61,8 +61,8 @@ def _source_hashes():
     files = list((PROJECT_ROOT / "white_line").rglob("*.py"))
     files += list((PROJECT_ROOT / "white_line" / "baselines").rglob("*.json"))
     files += list((PROJECT_ROOT / "configs").rglob("*.json"))
-    files += [PROJECT_ROOT / "run_protection_compare.py"]
-    for relative in ("scripts/prepare_protection_samples.py",):
+    files += [PROJECT_ROOT / "scripts/evaluation/run_protection_compare.py"]
+    for relative in ("scripts/data/prepare_protection_samples.py",):
         if (PROJECT_ROOT / relative).is_file():
             files.append(PROJECT_ROOT / relative)
     return {path.relative_to(PROJECT_ROOT).as_posix(): _sha256(path) for path in sorted(set(files))}
