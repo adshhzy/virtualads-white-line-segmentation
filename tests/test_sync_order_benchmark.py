@@ -7,7 +7,8 @@ import numpy as np
 
 from scripts.benchmarks.benchmark_synchronous_ordering import (arrival_permutation,
     bounded_batches, core_call_arguments, transformed_view, view_matrix)
-from white_line.full_line_scenes import PARENT_SEGMENTS_WORLD, CHILD_SEGMENTS_WORLD
+from white_line.full_line_scenes import (PARENT_SEGMENTS_WORLD, CHILD_SEGMENTS_WORLD,
+    iter_full_line_sequence)
 from white_line.projected_regions import project_regions
 
 
@@ -24,7 +25,7 @@ class SyncOrderingBenchmarkTests(unittest.TestCase):
         self.assertEqual([len(batch) for batch in batches], [2, 4, 4, 3])
         self.assertEqual([item for batch in batches for item in batch], list(range(13)))
 
-    def test_in_frame_views_project_one_or_two_parents_and_transform_motion(self):
+    def test_in_frame_views_project_one_two_or_three_parents_and_transform_motion(self):
         image = np.full((1080, 1920, 3), (30, 90, 40), np.uint8)
         matrix = np.array([[22.2, 0., 960.], [0., 12., 540.], [0., 0., 1.]])
         motion = np.array([[1., 0., 2.], [0., 1., -1.], [0., 0., 1.]])
@@ -34,12 +35,13 @@ class SyncOrderingBenchmarkTests(unittest.TestCase):
             motion_h=motion, force_cut=False, occlusion_mask=np.zeros(image.shape[:2], np.uint8),
             priors={}, parent_priors={}, metadata={})
         before = image.copy()
-        for view, expected in (('one', 1), ('two', 2)):
+        for view, expected in (('one', 1), ('two', 2), ('three', 3)):
             transform = view_matrix(view, image.shape[:2])
             packet = transformed_view(sample, view)
             np.testing.assert_array_equal(packet.world_to_image, transform @ matrix)
             np.testing.assert_array_equal(packet.motion_h, transform @ motion @ np.linalg.inv(transform))
             self.assertEqual(packet.image.shape, image.shape)
+            self.assertEqual(packet.metadata['expected_observed_parents'], expected)
             projected = project_regions(image.shape, packet.world_to_image,
                 segments=PARENT_SEGMENTS_WORLD, physical_line_width=.12)
             self.assertEqual(sum(region.bbox is not None for region in projected), expected)
@@ -48,6 +50,22 @@ class SyncOrderingBenchmarkTests(unittest.TestCase):
             self.assertTrue(np.all(source_corners >= 0))
             self.assertTrue(np.all(source_corners <= [1919., 1079.]))
         np.testing.assert_array_equal(image, before)
+
+    def test_three_parent_view_preserves_generator_pixels_geometry_and_occlusion(self):
+        # Keep the raw synthetic camera view: no scale/crop may hide the third
+        # parent or change the supplied calibration, image or foreground pixels.
+        for sample in iter_full_line_sequence('projection_jitter', warmup_frames=0,
+                live_frames=3, shape=(240, 426), seed=20261030):
+            packet = transformed_view(sample, 'three')
+            np.testing.assert_array_equal(view_matrix('three', sample.image.shape[:2]), np.eye(3))
+            np.testing.assert_array_equal(packet.image, sample.image)
+            np.testing.assert_array_equal(packet.occlusion_mask, sample.occlusion_mask)
+            np.testing.assert_array_equal(packet.world_to_image, sample.world_to_image)
+            np.testing.assert_array_equal(packet.motion_h, sample.motion_h)
+            parents = project_regions(packet.image.shape, packet.world_to_image,
+                segments=packet.parent_segments_world, physical_line_width=.12)
+            self.assertTrue(all(parent.bbox is not None for parent in parents))
+            self.assertEqual(packet.metadata['expected_observed_parents'], 3)
 
     def test_cut_kwargs_ignore_cross_shot_motion_without_mutating_packet(self):
         sample = SimpleNamespace(scene_id='main', occlusion_mask=None,

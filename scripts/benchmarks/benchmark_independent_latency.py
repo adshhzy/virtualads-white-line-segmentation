@@ -566,7 +566,7 @@ def run_benchmark(args, *, core_factory=None):
             worker_pipeline="independent_process metadata and worker_pipeline_ms are recorded separately; worker_core/envelope/return_delay are nested diagnostics and are not added to caller roundtrip",
             caller_identity="ordering.execution_thread_id identifies the synchronous API caller; independent_process PID metadata identifies a separate algorithm worker when present",
             cpu="caller_thread_cpu_ms is a diagnostic-only originating-thread counter, excluding worker threads/processes; Windows single-frame readings may be quantized to 0 or 15.625ms and can exceed wall time. Stage CPU is unavailable. Do not infer GIL wait or pure CPU from these counters or wall minus wait; compare independent process lanes as a separate execution architecture",
-            synthetic="1080p views are calibrated in-frame zoom/crops of the unchanged synthetic generator, not real broadcast validation",
+            synthetic="one/two-line views are calibrated in-frame zoom/crops; three-line view is the unchanged synthetic source with identity transform. Parent counts are checked per frame; use projection_jitter for a continuous three-parent workload. Not real broadcast validation",
             historical="recorded input and full output metadata/hash equality; not a remeasurement of old wall times"))
     (args.output/"execution_start.json").write_text(json.dumps(jsonable(report), indent=2)+"\n",
         encoding="utf-8")
@@ -616,7 +616,8 @@ def main(argv=None):
     parser.add_argument("--reference-records", type=Path)
     parser.add_argument("--suites", nargs="+", choices=("seven", "synthetic"), default=["seven", "synthetic"])
     parser.add_argument("--derived", action="store_true", help="Also evaluate transformed seven-photo sequences")
-    parser.add_argument("--views", nargs="+", choices=("one", "two"), default=["one", "two"])
+    parser.add_argument("--views", nargs="+", choices=("one", "two", "three"), default=["one", "two"],
+        help="one/two use zoomed crops; three uses the original full view (use projection_jitter to keep all three parents visible)")
     parser.add_argument("--case", choices=("parent_rescue", "projection_jitter", "zoom_cut_occlusion"), default="zoom_cut_occlusion")
     parser.add_argument("--live-frames", type=int, default=24)
     parser.add_argument("--warmup-frames", type=int, default=18)

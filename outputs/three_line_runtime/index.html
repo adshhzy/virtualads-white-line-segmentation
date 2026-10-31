@@ -1,0 +1,19 @@
+<!doctype html><meta charset=utf-8><title>三线同步白线模块实测</title>
+<style>body{font:16px system-ui;max-width:1300px;margin:30px auto;padding:0 20px}table{border-collapse:collapse}td,th{padding:9px;border:1px solid #bbb}img{width:100%;height:auto}pre{white-space:pre-wrap}</style>
+<h1>三线同步白线模块实测</h1>
+<p>1080p 已知标定合成数据；不是实际直播标定验证。每组600帧，逐帧独占与四线程同步调用分别测量。视频生成、预热、显式进程启动、相机估计、广告绘制和评分写盘不在计时；本帧复制、内部通信、计算、结果返回和并发资源等待在计时内。</p>
+<p>worker 子阶段嵌套于 caller 同步等待，不能与 caller 阶段重复相加。所有首帧、切镜、慢帧均保留。完整证据见 <a href='summary.json'>summary.json</a>。</p>
+<table><tr><th>配置</th><th>调用</th><th>均值ms</th><th>P95ms</th><th>P99ms</th><th>最大ms</th><th>≥10ms</th><th>最长慢帧串</th></tr>
+<tr><td>observers2</td><td>serial</td><td>9.540</td><td>10.101</td><td>10.425</td><td>11.092</td><td>51/600</td><td>4</td></tr>
+<tr><td>observers2</td><td>burst</td><td>10.517</td><td>11.500</td><td>12.041</td><td>12.825</td><td>510/600</td><td>37</td></tr>
+<tr><td>observers3</td><td>serial</td><td>6.873</td><td>7.390</td><td>7.827</td><td>8.060</td><td>0/600</td><td>0</td></tr>
+<tr><td>observers3</td><td>burst</td><td>8.232</td><td>9.664</td><td>10.146</td><td>10.395</td><td>10/600</td><td>1</td></tr>
+</table>
+<h2>observers2：通过=True</h2>
+<p>input_seq=0</p><a href='observers2/synthetic_1920x1080_three_line/review/000000.jpg'><img src='observers2/synthetic_1920x1080_three_line/review/000000.jpg'></a>
+<p>input_seq=300</p><a href='observers2/synthetic_1920x1080_three_line/review/000300.jpg'><img src='observers2/synthetic_1920x1080_three_line/review/000300.jpg'></a>
+<p>input_seq=599</p><a href='observers2/synthetic_1920x1080_three_line/review/000599.jpg'><img src='observers2/synthetic_1920x1080_three_line/review/000599.jpg'></a>
+<h2>observers3：通过=True</h2>
+<p>input_seq=0</p><a href='observers3/synthetic_1920x1080_three_line/review/000000.jpg'><img src='observers3/synthetic_1920x1080_three_line/review/000000.jpg'></a>
+<p>input_seq=300</p><a href='observers3/synthetic_1920x1080_three_line/review/000300.jpg'><img src='observers3/synthetic_1920x1080_three_line/review/000300.jpg'></a>
+<p>input_seq=599</p><a href='observers3/synthetic_1920x1080_three_line/review/000599.jpg'><img src='observers3/synthetic_1920x1080_three_line/review/000599.jpg'></a>

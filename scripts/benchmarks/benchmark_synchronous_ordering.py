@@ -61,11 +61,14 @@ def view_matrix(view, shape):
 
     At 1080p the one-line viewport is x=480..1440 around midfield. The two-line
     viewport is x=430..1906.9 and includes midfield plus the right penalty front.
-    Both source rectangles fit inside the original 1920x1080 frame.
+    Both source rectangles fit inside the original 1920x1080 frame. The
+    three-line view is the unmodified source frame, with an identity transform.
     """
     height, width = shape
+    if view == "three":
+        return np.eye(3, dtype=np.float64)
     if view not in ("one", "two"):
-        raise ValueError("view must be one or two")
+        raise ValueError("view must be one, two or three")
     zoom = 2. if view == "one" else 1.3
     left = width * (.25 if view == "one" else 430. / 1920.)
     top = height * (1 - 1 / zoom) * .5
@@ -88,8 +91,9 @@ def transformed_view(sample, view):
         packet.motion_h = transform @ packet.motion_h @ np.linalg.inv(transform)
     packet.metadata = dict(packet.metadata,
         benchmark_view=view, benchmark_view_transform=transform.tolist(),
-        benchmark_view_source="constant in-frame zoom/crop of the unchanged synthetic generator",
-        expected_observed_parents=1 if view == "one" else 2)
+        benchmark_view_source=("unchanged synthetic generator frame; identity transform without zoom/crop"
+            if view == "three" else "constant in-frame zoom/crop of the unchanged synthetic generator"),
+        expected_observed_parents={"one": 1, "two": 2, "three": 3}[view])
     return packet
 
 
@@ -433,7 +437,8 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--suites", nargs="+", choices=("seven", "synthetic"), default=["seven", "synthetic"])
-    parser.add_argument("--views", nargs="+", choices=("one", "two"), default=["one", "two"])
+    parser.add_argument("--views", nargs="+", choices=("one", "two", "three"), default=["one", "two"],
+        help="one/two use zoomed crops; three uses the original full view (use projection_jitter to keep all three parents visible)")
     parser.add_argument("--case", choices=("parent_rescue", "projection_jitter", "zoom_cut_occlusion"), default="zoom_cut_occlusion")
     parser.add_argument("--warmup-frames", type=int, default=18)
     parser.add_argument("--live-frames", type=int, default=24)
@@ -475,7 +480,7 @@ def main(argv=None):
             timing="core computation, admission/ordering wait, and whole blocking call latency reported separately",
             excluded="input generation/decoding, historical width warmup, startup, hash/scoring and report I/O",
             caution="bounded ordinal disorder is not a wall-clock waiting bound; this is a synthetic caller burst schedule",
-            projection_views="one/two-line views at the configured resolution are constant in-frame zoom/crops of unchanged synthetic source; not new broadcast footage"),
+            projection_views="one/two-line views are constant in-frame zoom/crops; three-line view is the unchanged synthetic source with identity transform. Parent counts are checked per frame; selected cases can move parents out of view, so use projection_jitter for a continuous three-parent workload. Not real broadcast footage"),
         datasets={})
     (args.output/"execution_start.json").write_text(json.dumps(jsonable(report), indent=2)+"\n", encoding="utf-8")
     jobs = []
