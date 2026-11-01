@@ -28,6 +28,8 @@
 
 ## 接入参数
 
+下例根据[单/双线同输入主测与反向复验](OBSERVER_WORKER_COMPARISON.md)更新为当前机器上独立模式的推荐 `observer_workers=3`。下文原有发布测量使用 2 个观察进程，数据仍按当时配置保留；此次没有改变构造默认值或检测算法。三进程多驻留 4 个观察进程，双线第三进程通常不接帧任务，收益与代价见新报告。
+
 ```python
 from white_line.full_line import FullLineSegmenter
 from white_line.synchronous_ordering import SynchronousOrderedSegmenter
@@ -36,7 +38,7 @@ core = FullLineSegmenter(
     width_profile=profile,
     estimate_motion=False,
     independent_workers=4,
-    observer_workers=2,
+    observer_workers=3,
     observer_execution="process",
     observer_granularity="auto",
     tile_group_size=2,

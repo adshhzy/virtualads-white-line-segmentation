@@ -1,0 +1,2268 @@
+{
+  "schema": "independent-latency-benchmark-v1",
+  "created_utc": "2026-11-01T21:46:54.756168+00:00",
+  "settings": {
+    "output": "outputs\\observer_workers_common\\observers2",
+    "reference_records": null,
+    "suites": [
+      "synthetic"
+    ],
+    "derived": false,
+    "views": [
+      "one",
+      "two"
+    ],
+    "case": "zoom_cut_occlusion",
+    "live_frames": 600,
+    "warmup_frames": 18,
+    "width": 1920,
+    "height": 1080,
+    "fps": 30.0,
+    "seed": 20261030,
+    "backend": "native",
+    "observer_workers": 2,
+    "observer_execution": "process",
+    "opencv_threads": 1,
+    "callers": 4,
+    "wait_timeout_s": 30.0,
+    "prepare_inputs": true,
+    "review": true,
+    "core_factory": "white_line.full_line:FullLineSegmenter",
+    "core_options_json": "{\"independent_workers\":4,\"observer_granularity\":\"auto\",\"tile_group_size\":2,\"diagnostics_level\":\"minimal\",\"raster_backend\":\"native\",\"observer_options\":{\"backend\":\"native\",\"compute_uncertainty\":false}}",
+    "core_options": {
+      "independent_workers": 4,
+      "observer_granularity": "auto",
+      "tile_group_size": 2,
+      "diagnostics_level": "minimal",
+      "raster_backend": "native",
+      "observer_options": {
+        "backend": "native",
+        "compute_uncertainty": false
+      }
+    }
+  },
+  "runtime": {
+    "opencv_version": "5.0.0",
+    "numpy_version": "2.5.2",
+    "platform": "Windows-11-10.0.26200-SP0",
+    "python_version": "3.12.14 (main, Aug 25 2026, 14:01:42) [MSC v.1944 64 bit (AMD64)]",
+    "python_executable": "E:\\dev\\virtualAds\\env\\court_detector\\Scripts\\python.exe",
+    "opencv_threads": 1,
+    "thread_environment": {
+      "OPENBLAS_NUM_THREADS": null,
+      "OMP_NUM_THREADS": null,
+      "MKL_NUM_THREADS": null,
+      "NUMEXPR_NUM_THREADS": null
+    },
+    "numpy_blas_configured_threads": [
+      {
+        "library": "E:\\dev\\virtualAds\\env\\basketcourt\\Lib\\site-packages\\numpy.libs\\libscipy_openblas64_-327b2e0bcffce2882e0dc04cdeb4eaa6.dll",
+        "getter": "scipy_openblas_get_num_threads64_",
+        "configured_thread_limit": 24
+      }
+    ],
+    "thread_note": "Configured limits, not a measurement of active native threads during each process call."
+  },
+  "core_factory": {
+    "module": "white_line.full_line",
+    "name": "FullLineSegmenter",
+    "source_path": "E:\\dev\\virtualAds\\white_line_segmentation\\white_line\\full_line.py",
+    "source_sha256": "145332588bb845bec57eedd6535966229276b561a8e5911bfb48b08449d7bf5a"
+  },
+  "native_backend": {
+    "requested": "native",
+    "resolved": "native",
+    "load_before_timing": true,
+    "status": {
+      "available": true,
+      "raster_available": true,
+      "reason": "loaded",
+      "abi": 1,
+      "source_path": "E:\\dev\\virtualAds\\white_line_segmentation\\white_line\\_native_lsd.c",
+      "source_sha256": "7e0a61b414056786be91fef411af197bd812d4f613f6ebb5554f210fce8cbb6c",
+      "manifest_path": "E:\\dev\\virtualAds\\white_line_segmentation\\white_line\\_native_bin\\manifest.json",
+      "manifest_sha256": "c82c9afd4b6a6c799b83ad89e6bb48ec4117fede5e80a39bd71902156c99639e",
+      "binary_path": "E:\\dev\\virtualAds\\white_line_segmentation\\white_line\\_native_bin\\lsd_native.dll",
+      "binary_sha256": "6002682cd3ff846a33610352964b3d9d477b7c4aae551ca972183f1e5c649a70",
+      "platform": "win32",
+      "machine": "AMD64",
+      "float64_normalization": true,
+      "float32_quality": true,
+      "workspace_elements": 10240,
+      "compiler": {
+        "path": "E:\\dev\\virtualAds\\white_line_segmentation\\outputs\\toolchains\\zig-x86_64-windows-0.17.0\\zig.exe",
+        "version": "0.17.0"
+      }
+    },
+    "files": {
+      "source": {
+        "path": "E:\\dev\\virtualAds\\white_line_segmentation\\white_line\\_native_lsd.c",
+        "sha256": "7e0a61b414056786be91fef411af197bd812d4f613f6ebb5554f210fce8cbb6c",
+        "bytes": 19459
+      },
+      "manifest": {
+        "path": "E:\\dev\\virtualAds\\white_line_segmentation\\white_line\\_native_bin\\manifest.json",
+        "sha256": "c82c9afd4b6a6c799b83ad89e6bb48ec4117fede5e80a39bd71902156c99639e",
+        "bytes": 1034
+      },
+      "binary": {
+        "path": "E:\\dev\\virtualAds\\white_line_segmentation\\white_line\\_native_bin\\lsd_native.dll",
+        "sha256": "6002682cd3ff846a33610352964b3d9d477b7c4aae551ca972183f1e5c649a70",
+        "bytes": 240128
+      }
+    }
+  },
+  "source_sha256_at_start": {
+    "configs/baseline.json": "5284754281c2aea1cba4dd4b012b593e3a59513bfdbe9de1e4249c91fb7e2f0e",
+    "configs/stage12.json": "128783c629c209cbeb4ada1c5c776d7d6ef1d275b6dac118d867eca077e5531b",
+    "configs/visibility_robust_weak.json": "1fc558aa6806437be7c03a779cb1cbfa29b272e1d045c87d1ae554748a398afb",
+    "configs/visibility_soft.json": "65260eec2f12f988d75bdf4446024e47bcb640fa4d6c7c8f83eea6dbb2c99073",
+    "pyproject.toml": "4e42dbea744008704e03ebecc77f8fa09a7afacc63000d13af8f1ffae6164ec8",
+    "requirements-baseline.txt": "12317433f69d3307d3f0d8fe8de3d2e98b37f40a13fac8b76ba3bdc892a490d2",
+    "requirements.txt": "cbf77f4e180c8c6d900bda30be060b5285d5ebea0e7e67eb99cdef023c1913ab",
+    "scripts/__init__.py": "d727ec515906f60bb21540516629d59f50df55e819f694376ffe480998f9e68e",
+    "scripts/audits/__init__.py": "b2f88c13be2ff0a47128c5688c57bf6b69a677054b79c1512be8a431ea5cb531",
+    "scripts/audits/audit_calibrated_artifacts.py": "13c28d3b55d8c515e149a5c9a1512ad63ae1f7deed4494eb902a193bd139f2c2",
+    "scripts/audits/audit_full_line_artifacts.py": "87f3239bf5295ea8a2aa4eea48744096386319b7d1ce86b3fce51e5b6e708398",
+    "scripts/audits/audit_independent_latency.py": "0a140e2cedac8c08dbd503384466b5772703bf1a91dbdb9bf0af251da0ee0059",
+    "scripts/audits/audit_processing_modes.py": "7a80d9c1a391193e7122f5c5d74d2a0d22dd4e61e4c8c142395a63a624c95a83",
+    "scripts/audits/audit_protection_artifacts.py": "100c5afddd07011711f5b549420a0e8c4b0c8a1b3745c4fb3545f807228304c3",
+    "scripts/audits/audit_refined_artifacts.py": "793108fdd726cbf500b579be340ec8124d0366fca5a2385077c12fdabf14e074",
+    "scripts/audits/audit_visibility_release.py": "2320f3bb6311e46e20babcdd8a904c2271833f688f95be72e68f1bf2edbdd6a7",
+    "scripts/audits/audit_width_warmup.py": "a88d5e3fcff204d661f7027e7e291dc92c145c829331325222628df746e8f5c1",
+    "scripts/audits/compare_visibility_runs.py": "5683a2b42d234b4e102a8a83e3bf4981ba71aa65d2672e874991c282edf1a76f",
+    "scripts/benchmarks/__init__.py": "b06a615a1edbf71f8e255d37817a9afa8928cde15cac795a1a72a63d4d4afee5",
+    "scripts/benchmarks/benchmark_independent_latency.py": "fada533bd24b05487a15bb3be82e106bf45de23d9016decab8cada6423efccbe",
+    "scripts/benchmarks/benchmark_realtime.py": "66d84e7eb18451a04052490eb34242a24da2f641237fcbb558d725b32252b808",
+    "scripts/benchmarks/benchmark_synchronous_ordering.py": "00bca3b72f674d0b46eca13de2d5a85e1206aa60c7766f16df9e05fcb3798acb",
+    "scripts/benchmarks/run_benchmark.py": "4a3548c6edea470fc5a1f5f98be1f7fd83939647974a7b9446080ac1614f7fc0",
+    "scripts/data/__init__.py": "ee2850d72fee6fa6e49527064ff849157239cacdd1c96e4d6f4e0fbcd63afbeb",
+    "scripts/data/prepare_calibrated_samples.py": "54196b3cd522e618cb90db593df894d5aa9db867a11b3395a9dc3deba1f42c28",
+    "scripts/data/prepare_public_holdout.py": "7c2b0d61aab342b5eb24adefbf31ffa0a297af500fabac7ff4df8879e830f037",
+    "scripts/development/__init__.py": "a91bbc20c62b00478481504fbaaf17a1b46e741910fc0935098dc78b49ae738a",
+    "scripts/development/build_native_lsd.py": "820d144f0caf38febaa02054477627d03e5a4c927677464ff0a22004e2065565",
+    "scripts/development/run_native_tests.py": "ec89269a098012ad197d8825c6c4d20193ba851d73eeaea6b40b761ae5753e4e",
+    "scripts/diagnostics/__init__.py": "b2261f8062463d047b6565015311e13a8be3d52639e00b5c507989c9d5065b75",
+    "scripts/diagnostics/diagnose_calibrated_temporal.py": "754c7868532a8fcd39e718f91306bc3488c2a68f1eb1f1df50b111c8cea26cb8",
+    "scripts/diagnostics/probe_refined_timing.py": "45a58c532c9a232a35c4a6c7e6ede3b1631c74ac7a1920cdf69ffe0f88e830c3",
+    "scripts/evaluation/__init__.py": "7cedda8e1e2e4d5fe4ae42c6091d3d59c8ac1a2855d9f3d1340885a9fbc0ec0d",
+    "scripts/evaluation/run_calibrated_demo.py": "357b508eba15c95a3c3fd2c2bb628cfc0b9e0eeebb6010fcc2df625c73ce804b",
+    "scripts/evaluation/run_compare.py": "c465f332dfc17444c8f368483b41149f22628ec97fe4438ba9ef10bfaa827e60",
+    "scripts/evaluation/run_full_line_compare.py": "04b91d67afcdc114b29396d32d3c47bad5a42826d3c91d66f7d38282d4099ee7",
+    "scripts/evaluation/run_protection_compare.py": "a3bdb0a1335335acc82f136177b5f15556d21cb6e0ccac95926c481c516ae550",
+    "scripts/evaluation/run_refined_compare.py": "0b749424dc5d5086327cd476b2db11d7be24646402ced8a5d21b69d2e277b789",
+    "scripts/evaluation/run_synthetic.py": "328cb89b10e0b5bb6e7fb631fadb012c79c15de8f5098bfbcf34658f5611a783",
+    "scripts/evaluation/run_video.py": "d6f72e5277254fb69c0bd5e8d835917786b4f6dcbf7cb76ccdb491315f9deeeb",
+    "scripts/evaluation/run_visibility_compare.py": "6450fc8aa0293682bc8bbe1397a3bef56d1ba3b8ed30ffa6561a38c866852e8d",
+    "scripts/evaluation/run_visibility_stress.py": "4964ce29d6360f04958fdf8297b6bff7430714bff2fc5adbf6575f503d358872",
+    "scripts/evaluation/run_weak_holdout.py": "ebf6fb1bbcb207534dd55895e8a745b124e39388dd1890d76b5726e6c511d715",
+    "scripts/integration/__init__.py": "cbec216a119d064c9a5058ba58ffa3f173406abef54ec5eabb356a9b30d2f985",
+    "scripts/integration/check_full_line_renderer.py": "b4f9985da0f2d7b4af40b688992af6ca3afcd17dadd636c82795916a27d5393d",
+    "scripts/integration/check_protection_renderer.py": "512c7759c8e8d5251664db561f1024bc97549d022b32d82c10cfabf1fc5f7bc3",
+    "scripts/integration/check_realtime_pipeline.py": "9f131debc972bba335d67709f81a011d5bf879044c80ac1d828261f4f24e156e",
+    "scripts/integration/check_refined_e2e.py": "125f5322356c4d5d2e955874d39fa0c9bb9f4536e658db9b498820fbd8cb6c6c",
+    "scripts/release/__init__.py": "a06e9d0e1fe5c6859eb28e949b1a39009e3583840b39fa325adbf60728a90295",
+    "scripts/release/collect_repository_artifacts.py": "628ab3eb249479aaacb2a583452677876c453854d51d245c6a44e5d54afdfac3",
+    "scripts/release/correct_protection_report_provenance.py": "99a0319d47aed5afdb45f418b5e68d5e6f8a9c96f051ebedd03d23819402434d",
+    "scripts/release/publish_refined_report.py": "aa0d4777fde31573a05f1bca9495e80752b218220d12682502323fb6971f377d",
+    "scripts/visualization/__init__.py": "51a0aecbeb6f5c83263b23afb0462fc03c07665599b8619986e2faad8d1450ed",
+    "scripts/visualization/render_protection_focus.py": "0c936c2800ca2b40c0010845a9ba680c00f74c8a0263feec9944f38cb4cd07b7",
+    "scripts/visualization/render_visibility_focus.py": "1d01399e0e7ca766bd1047077a2479a06f995ebf07e9deeeb1bd6101ab2eb491",
+    "scripts/visualization/run_sample_panels.py": "d3362f18172d6e5311ec451562e147de25cfc751ef70131ac8d19266d500f12a",
+    "white_line/__init__.py": "cc7adb894151e8b343a5817e4047942d81959152cc86ca2471e12f1204c578ae",
+    "white_line/_native_lsd.c": "7e0a61b414056786be91fef411af197bd812d4f613f6ebb5554f210fce8cbb6c",
+    "white_line/_native_lsd.py": "a9a6ac0ff50f05364137f016984d5e4fb035ae6488ba329839b4930034d86f7c",
+    "white_line/baseline.py": "be961eb5f8545849b9cb50a7cf50b2e41c9e7c9415d4191e5f88bb5259a2ed62",
+    "white_line/baselines/__init__.py": "6571c8e4411b70681f4b5a831971f107e146971ca6d4488ee12ea7584a3d7df0",
+    "white_line/baselines/calibrated_v1/__init__.py": "cc7adb894151e8b343a5817e4047942d81959152cc86ca2471e12f1204c578ae",
+    "white_line/baselines/calibrated_v1/calibrated_pipeline.py": "1502d8231a017049779ae444cb1d88892a7314f229224db68590132180a679f9",
+    "white_line/baselines/calibrated_v1/integration.py": "0f6a4ae6721852728ff497f09607dd026f90813fd0acb23c0126ba4464a476e6",
+    "white_line/baselines/calibrated_v1/observations.py": "c26897ee55965c9c602caf4b12c6b6d2fa59a6fc9426d01b61b5d1d4da5cefcd",
+    "white_line/baselines/calibrated_v1/pixel_temporal.py": "41fe765dce34e7726ca34ff29b9f91f8e5eca1c75c707efc7ed0cd70f41b7417",
+    "white_line/baselines/calibrated_v1/projected_regions.py": "4a6ce9a5fb89110479b6c07fdb625f07fe22c47f1f1e89b71528dfb0b56b0d2b",
+    "white_line/baselines/calibrated_v1/SNAPSHOT.json": "cb714088390e842ce7d8e1f6a21e91aaeb39884346d130b5ccb7ba5109efade5",
+    "white_line/baselines/calibrated_v1/soft_visibility.py": "ca736eee4ba5a2522c58e58612f18108aa146f7df9b7855e9fc06ac88653bf7e",
+    "white_line/baselines/full_line_v1/__init__.py": "cc7adb894151e8b343a5817e4047942d81959152cc86ca2471e12f1204c578ae",
+    "white_line/baselines/full_line_v1/baselines/__init__.py": "6571c8e4411b70681f4b5a831971f107e146971ca6d4488ee12ea7584a3d7df0",
+    "white_line/baselines/full_line_v1/baselines/calibrated_v1/__init__.py": "cc7adb894151e8b343a5817e4047942d81959152cc86ca2471e12f1204c578ae",
+    "white_line/baselines/full_line_v1/baselines/calibrated_v1/calibrated_pipeline.py": "1502d8231a017049779ae444cb1d88892a7314f229224db68590132180a679f9",
+    "white_line/baselines/full_line_v1/baselines/calibrated_v1/integration.py": "0f6a4ae6721852728ff497f09607dd026f90813fd0acb23c0126ba4464a476e6",
+    "white_line/baselines/full_line_v1/baselines/calibrated_v1/observations.py": "c26897ee55965c9c602caf4b12c6b6d2fa59a6fc9426d01b61b5d1d4da5cefcd",
+    "white_line/baselines/full_line_v1/baselines/calibrated_v1/pixel_temporal.py": "41fe765dce34e7726ca34ff29b9f91f8e5eca1c75c707efc7ed0cd70f41b7417",
+    "white_line/baselines/full_line_v1/baselines/calibrated_v1/projected_regions.py": "4a6ce9a5fb89110479b6c07fdb625f07fe22c47f1f1e89b71528dfb0b56b0d2b",
+    "white_line/baselines/full_line_v1/baselines/calibrated_v1/SNAPSHOT.json": "cb714088390e842ce7d8e1f6a21e91aaeb39884346d130b5ccb7ba5109efade5",
+    "white_line/baselines/full_line_v1/baselines/calibrated_v1/soft_visibility.py": "ca736eee4ba5a2522c58e58612f18108aa146f7df9b7855e9fc06ac88653bf7e",
+    "white_line/baselines/full_line_v1/block_lsd.py": "e5296ce151e7e0ad2eae776c93df76689c477614ef4c27ccbece0f9c7f1be4d1",
+    "white_line/baselines/full_line_v1/calibrated_pipeline.py": "1502d8231a017049779ae444cb1d88892a7314f229224db68590132180a679f9",
+    "white_line/baselines/full_line_v1/full_line.py": "645886552745afe0b51db37aa0e87f8f0a10c4551b394ba5f3657134ed63ba2b",
+    "white_line/baselines/full_line_v1/integration.py": "0f6a4ae6721852728ff497f09607dd026f90813fd0acb23c0126ba4464a476e6",
+    "white_line/baselines/full_line_v1/motion.py": "9b9daf95877681d164687919a7fdb3b6dfe4732f68f560d03bd440cdeb26b1fe",
+    "white_line/baselines/full_line_v1/observations.py": "c26897ee55965c9c602caf4b12c6b6d2fa59a6fc9426d01b61b5d1d4da5cefcd",
+    "white_line/baselines/full_line_v1/pixel_temporal.py": "41fe765dce34e7726ca34ff29b9f91f8e5eca1c75c707efc7ed0cd70f41b7417",
+    "white_line/baselines/full_line_v1/projected_regions.py": "4a6ce9a5fb89110479b6c07fdb625f07fe22c47f1f1e89b71528dfb0b56b0d2b",
+    "white_line/baselines/full_line_v1/protection.py": "dd5e60e8eb62fe7324b812ff6cd72778e900aba0f819f40d78cc676736c43a3c",
+    "white_line/baselines/full_line_v1/protection_compositing.py": "5d9ff3b3c1ab08747b9c10cf57695a8d68fcfb3f8b1826a32fc9d1b3e0ee209f",
+    "white_line/baselines/full_line_v1/SNAPSHOT.json": "f4444ea96e1b6514438537bc15e35fd78ead5281879ea8f98a9d62640f49d8bb",
+    "white_line/baselines/full_line_v1/soft_visibility.py": "ca736eee4ba5a2522c58e58612f18108aa146f7df9b7855e9fc06ac88653bf7e",
+    "white_line/baselines/full_line_v1/width_calibration.py": "e88d9800f72c2ceaae722333926b829711a15fdcb7cd308d50f821179d9bc9b3",
+    "white_line/baselines/protection_v1/__init__.py": "cc7adb894151e8b343a5817e4047942d81959152cc86ca2471e12f1204c578ae",
+    "white_line/baselines/protection_v1/baselines/__init__.py": "6571c8e4411b70681f4b5a831971f107e146971ca6d4488ee12ea7584a3d7df0",
+    "white_line/baselines/protection_v1/baselines/calibrated_v1/__init__.py": "cc7adb894151e8b343a5817e4047942d81959152cc86ca2471e12f1204c578ae",
+    "white_line/baselines/protection_v1/baselines/calibrated_v1/calibrated_pipeline.py": "1502d8231a017049779ae444cb1d88892a7314f229224db68590132180a679f9",
+    "white_line/baselines/protection_v1/baselines/calibrated_v1/integration.py": "0f6a4ae6721852728ff497f09607dd026f90813fd0acb23c0126ba4464a476e6",
+    "white_line/baselines/protection_v1/baselines/calibrated_v1/observations.py": "c26897ee55965c9c602caf4b12c6b6d2fa59a6fc9426d01b61b5d1d4da5cefcd",
+    "white_line/baselines/protection_v1/baselines/calibrated_v1/pixel_temporal.py": "41fe765dce34e7726ca34ff29b9f91f8e5eca1c75c707efc7ed0cd70f41b7417",
+    "white_line/baselines/protection_v1/baselines/calibrated_v1/projected_regions.py": "4a6ce9a5fb89110479b6c07fdb625f07fe22c47f1f1e89b71528dfb0b56b0d2b",
+    "white_line/baselines/protection_v1/baselines/calibrated_v1/SNAPSHOT.json": "cb714088390e842ce7d8e1f6a21e91aaeb39884346d130b5ccb7ba5109efade5",
+    "white_line/baselines/protection_v1/baselines/calibrated_v1/soft_visibility.py": "ca736eee4ba5a2522c58e58612f18108aa146f7df9b7855e9fc06ac88653bf7e",
+    "white_line/baselines/protection_v1/calibrated_pipeline.py": "1502d8231a017049779ae444cb1d88892a7314f229224db68590132180a679f9",
+    "white_line/baselines/protection_v1/integration.py": "0f6a4ae6721852728ff497f09607dd026f90813fd0acb23c0126ba4464a476e6",
+    "white_line/baselines/protection_v1/motion.py": "9b9daf95877681d164687919a7fdb3b6dfe4732f68f560d03bd440cdeb26b1fe",
+    "white_line/baselines/protection_v1/observations.py": "c26897ee55965c9c602caf4b12c6b6d2fa59a6fc9426d01b61b5d1d4da5cefcd",
+    "white_line/baselines/protection_v1/pixel_temporal.py": "41fe765dce34e7726ca34ff29b9f91f8e5eca1c75c707efc7ed0cd70f41b7417",
+    "white_line/baselines/protection_v1/projected_regions.py": "4a6ce9a5fb89110479b6c07fdb625f07fe22c47f1f1e89b71528dfb0b56b0d2b",
+    "white_line/baselines/protection_v1/protection.py": "dd5e60e8eb62fe7324b812ff6cd72778e900aba0f819f40d78cc676736c43a3c",
+    "white_line/baselines/protection_v1/protection_compositing.py": "5d9ff3b3c1ab08747b9c10cf57695a8d68fcfb3f8b1826a32fc9d1b3e0ee209f",
+    "white_line/baselines/protection_v1/SNAPSHOT.json": "241a828b6e73f38efef193f6477b48cca3cd38d6f46e5e72faad3b6538707d42",
+    "white_line/baselines/protection_v1/soft_visibility.py": "ca736eee4ba5a2522c58e58612f18108aa146f7df9b7855e9fc06ac88653bf7e",
+    "white_line/baselines/soft_v2/__init__.py": "cc7adb894151e8b343a5817e4047942d81959152cc86ca2471e12f1204c578ae",
+    "white_line/baselines/soft_v2/baseline.py": "be961eb5f8545849b9cb50a7cf50b2e41c9e7c9415d4191e5f88bb5259a2ed62",
+    "white_line/baselines/soft_v2/benchmark.py": "bff22688ad8f7e90c159cc4b92c935d7d6b4a0e6d093df9c92df4a8969d6a472",
+    "white_line/baselines/soft_v2/compare.py": "cc2fc812dc2a23462a2f18701ce0404a5e1765121341d1977210689dbdcd65e7",
+    "white_line/baselines/soft_v2/config.json": "63842203877f241c3916b92c4f03b1ff96c02e71856e2b021877b2f7119801ae",
+    "white_line/baselines/soft_v2/evaluate_synthetic.py": "fc5bc455e6c2d0d9c1f423e48670192ef6ce2dc38ab0af417d0545237cef6295",
+    "white_line/baselines/soft_v2/evaluate_video.py": "5e86b372b7c7d3a6faa60a16e756deed737116ab9e798d2e064923a66375e53d",
+    "white_line/baselines/soft_v2/evaluate_visibility.py": "ba806fff0982d4d7613646cbe5642cac4aee70b0083a4b5aa005809cace7c956",
+    "white_line/baselines/soft_v2/fixed.py": "2fdbea139aeb85ecb1fa68baefe6df50c3b24ff1d4987653c32403d2463d5a11",
+    "white_line/baselines/soft_v2/integration.py": "0f6a4ae6721852728ff497f09607dd026f90813fd0acb23c0126ba4464a476e6",
+    "white_line/baselines/soft_v2/legacy/__init__.py": "c22a339f9e788a314a34d7f3a21f7b56862a41ba38fbbca95e8def9968243926",
+    "white_line/baselines/soft_v2/legacy/lsd.py": "8c72b2c7f5cdd46b84146d892a9f9212a0104749fbdb7451d6667ca73bce0a96",
+    "white_line/baselines/soft_v2/legacy/segment_utils.py": "8205b6649894148659e5cb917608913a254cdb3ecec4c0384d6509b3fe02e43d",
+    "white_line/baselines/soft_v2/local_evidence.py": "3011f5d3b3b2212af441245e9a4cdbfda87d59435e389f548972b139fac66628",
+    "white_line/baselines/soft_v2/motion.py": "9b9daf95877681d164687919a7fdb3b6dfe4732f68f560d03bd440cdeb26b1fe",
+    "white_line/baselines/soft_v2/observations.py": "c26897ee55965c9c602caf4b12c6b6d2fa59a6fc9426d01b61b5d1d4da5cefcd",
+    "white_line/baselines/soft_v2/pixel_temporal.py": "5f49f057db77e08d63d7a3c68d9121b7bbd4ec748d1244a693b7c29d4c4f03f4",
+    "white_line/baselines/soft_v2/profiling.py": "c9ff6ef3019bd86088b818df50f7e4d6bee1472c792059939ea36c20cf6c9d82",
+    "white_line/baselines/soft_v2/SNAPSHOT.json": "55e5d17f12cb1bd73e35a4a50e9919fc0a15a797088565024d71e4c75b37d5f8",
+    "white_line/baselines/soft_v2/soft_visibility.py": "8d6c209caa4d6e74272188172dfedbf83e82ff50b470a71d7761566e72d80032",
+    "white_line/baselines/soft_v2/tracker.py": "49b1877da4c4acacefb762e984b4d4b71d60b01b397f5b1290fbe24cf7ac2255",
+    "white_line/baselines/stage12/__init__.py": "cc7adb894151e8b343a5817e4047942d81959152cc86ca2471e12f1204c578ae",
+    "white_line/baselines/stage12/baseline.py": "be961eb5f8545849b9cb50a7cf50b2e41c9e7c9415d4191e5f88bb5259a2ed62",
+    "white_line/baselines/stage12/benchmark.py": "bff22688ad8f7e90c159cc4b92c935d7d6b4a0e6d093df9c92df4a8969d6a472",
+    "white_line/baselines/stage12/compare.py": "cc2fc812dc2a23462a2f18701ce0404a5e1765121341d1977210689dbdcd65e7",
+    "white_line/baselines/stage12/config.json": "128783c629c209cbeb4ada1c5c776d7d6ef1d275b6dac118d867eca077e5531b",
+    "white_line/baselines/stage12/evaluate_synthetic.py": "fc5bc455e6c2d0d9c1f423e48670192ef6ce2dc38ab0af417d0545237cef6295",
+    "white_line/baselines/stage12/evaluate_video.py": "5e86b372b7c7d3a6faa60a16e756deed737116ab9e798d2e064923a66375e53d",
+    "white_line/baselines/stage12/fixed.py": "2fdbea139aeb85ecb1fa68baefe6df50c3b24ff1d4987653c32403d2463d5a11",
+    "white_line/baselines/stage12/integration.py": "0f6a4ae6721852728ff497f09607dd026f90813fd0acb23c0126ba4464a476e6",
+    "white_line/baselines/stage12/legacy/__init__.py": "c22a339f9e788a314a34d7f3a21f7b56862a41ba38fbbca95e8def9968243926",
+    "white_line/baselines/stage12/legacy/lsd.py": "8c72b2c7f5cdd46b84146d892a9f9212a0104749fbdb7451d6667ca73bce0a96",
+    "white_line/baselines/stage12/legacy/segment_utils.py": "8205b6649894148659e5cb917608913a254cdb3ecec4c0384d6509b3fe02e43d",
+    "white_line/baselines/stage12/local_evidence.py": "3011f5d3b3b2212af441245e9a4cdbfda87d59435e389f548972b139fac66628",
+    "white_line/baselines/stage12/motion.py": "9b9daf95877681d164687919a7fdb3b6dfe4732f68f560d03bd440cdeb26b1fe",
+    "white_line/baselines/stage12/observations.py": "c26897ee55965c9c602caf4b12c6b6d2fa59a6fc9426d01b61b5d1d4da5cefcd",
+    "white_line/baselines/stage12/profiling.py": "c9ff6ef3019bd86088b818df50f7e4d6bee1472c792059939ea36c20cf6c9d82",
+    "white_line/baselines/stage12/SNAPSHOT.json": "7586b000640e2b113f9c9e403d79044087eaefaecda29213e5d6ee30cfed7f15",
+    "white_line/baselines/stage12/tracker.py": "f9bae546d4242a1c03afb3cc83f0bce697ae6e27a7e93180f7fd39b894833b26",
+    "white_line/baselines/weak_v3/__init__.py": "cc7adb894151e8b343a5817e4047942d81959152cc86ca2471e12f1204c578ae",
+    "white_line/baselines/weak_v3/baseline.py": "be961eb5f8545849b9cb50a7cf50b2e41c9e7c9415d4191e5f88bb5259a2ed62",
+    "white_line/baselines/weak_v3/benchmark.py": "bff22688ad8f7e90c159cc4b92c935d7d6b4a0e6d093df9c92df4a8969d6a472",
+    "white_line/baselines/weak_v3/compare.py": "cc2fc812dc2a23462a2f18701ce0404a5e1765121341d1977210689dbdcd65e7",
+    "white_line/baselines/weak_v3/config.json": "83701fc621564d667ce172c93f0e528cbeb9273033034f3aa2236ed63bb21cf4",
+    "white_line/baselines/weak_v3/evaluate_synthetic.py": "fc5bc455e6c2d0d9c1f423e48670192ef6ce2dc38ab0af417d0545237cef6295",
+    "white_line/baselines/weak_v3/evaluate_video.py": "5e86b372b7c7d3a6faa60a16e756deed737116ab9e798d2e064923a66375e53d",
+    "white_line/baselines/weak_v3/evaluate_visibility.py": "0211ad471c70442c053f47fc90376d803cbcf0ce26a03e48fc4b50a614dc22fa",
+    "white_line/baselines/weak_v3/fixed.py": "2fdbea139aeb85ecb1fa68baefe6df50c3b24ff1d4987653c32403d2463d5a11",
+    "white_line/baselines/weak_v3/integration.py": "0f6a4ae6721852728ff497f09607dd026f90813fd0acb23c0126ba4464a476e6",
+    "white_line/baselines/weak_v3/legacy/__init__.py": "c22a339f9e788a314a34d7f3a21f7b56862a41ba38fbbca95e8def9968243926",
+    "white_line/baselines/weak_v3/legacy/lsd.py": "8c72b2c7f5cdd46b84146d892a9f9212a0104749fbdb7451d6667ca73bce0a96",
+    "white_line/baselines/weak_v3/legacy/segment_utils.py": "8205b6649894148659e5cb917608913a254cdb3ecec4c0384d6509b3fe02e43d",
+    "white_line/baselines/weak_v3/local_evidence.py": "3011f5d3b3b2212af441245e9a4cdbfda87d59435e389f548972b139fac66628",
+    "white_line/baselines/weak_v3/motion.py": "9b9daf95877681d164687919a7fdb3b6dfe4732f68f560d03bd440cdeb26b1fe",
+    "white_line/baselines/weak_v3/observations.py": "c26897ee55965c9c602caf4b12c6b6d2fa59a6fc9426d01b61b5d1d4da5cefcd",
+    "white_line/baselines/weak_v3/pixel_temporal.py": "6a47ba1291e511caf985c4172e7f5f592236ec884f00a722c0f18e9f38cf778d",
+    "white_line/baselines/weak_v3/profiling.py": "c9ff6ef3019bd86088b818df50f7e4d6bee1472c792059939ea36c20cf6c9d82",
+    "white_line/baselines/weak_v3/SNAPSHOT.json": "91ec0698c8759e5c34b6d02602d7dfba9836ba1fa89e876250e80f59bd9ebcc4",
+    "white_line/baselines/weak_v3/soft_visibility.py": "2b8d70a3168085ed210fece6478f9e2f508f0b268567f26b4c7e389b7a64489b",
+    "white_line/baselines/weak_v3/tracker.py": "56bc1b97fcdbc1c01ce950ca88675457c05af88479009c0b3b6a7f9a67c5c80b",
+    "white_line/baselines/weak_v3/weak_visibility_scene.py": "5277a3e14914fc23bd9bb62c874228c2afc5d4e33f088e83d97f07a40e278261",
+    "white_line/benchmark.py": "bff22688ad8f7e90c159cc4b92c935d7d6b4a0e6d093df9c92df4a8969d6a472",
+    "white_line/block_lsd.py": "2f8f809c931cba96a224029b9b5cbd6d005694bb04edcd9a77230b2b77869c8a",
+    "white_line/calibrated_data.py": "0f291a97cfc590f3164651f08d69e2b2b1a595d1ee9b30f3c5809c23d320f335",
+    "white_line/calibrated_pipeline.py": "1502d8231a017049779ae444cb1d88892a7314f229224db68590132180a679f9",
+    "white_line/compare.py": "cc2fc812dc2a23462a2f18701ce0404a5e1765121341d1977210689dbdcd65e7",
+    "white_line/evaluate_calibrated.py": "2c49f866b55c0b0c6f5bbb4dfa16c139fdc66da2e0324d036e9e0aecda78010a",
+    "white_line/evaluate_full_line.py": "0a896403810330d2813404c82fa4c67d54a38b0b1420a132a45d326e25c7db86",
+    "white_line/evaluate_protection.py": "b57ff790c3ae36b9916551331b4c0aa4bcbbcff0a5e04207a51e01e889ee513c",
+    "white_line/evaluate_refined.py": "0fd70f91877da2da71ff9ad251cbd5cf8aa5dbd930774722b51a15c95bf4bf0e",
+    "white_line/evaluate_synthetic.py": "fc5bc455e6c2d0d9c1f423e48670192ef6ce2dc38ab0af417d0545237cef6295",
+    "white_line/evaluate_video.py": "5e86b372b7c7d3a6faa60a16e756deed737116ab9e798d2e064923a66375e53d",
+    "white_line/evaluate_visibility.py": "d05e717f4b93204d7ca6ddf11499938d8e3ee5c9c73bc376b54c54e962f8ae14",
+    "white_line/fixed.py": "2fdbea139aeb85ecb1fa68baefe6df50c3b24ff1d4987653c32403d2463d5a11",
+    "white_line/full_line.py": "145332588bb845bec57eedd6535966229276b561a8e5911bfb48b08449d7bf5a",
+    "white_line/full_line_scenes.py": "4dcf72eef268a83b546e038f1e282a48045187e6d46d957d8b7675046c4139f0",
+    "white_line/geometry_filter.py": "cbaee05bfd0dfbf92b08c48be0e91502e72cd4bef3158172606f9c8eac0ebd24",
+    "white_line/independent_process.py": "f07186e1c0735c64ab1ff681e92a042ae17a672544b7575f3f4a58f34d9ba6d4",
+    "white_line/integration.py": "0f6a4ae6721852728ff497f09607dd026f90813fd0acb23c0126ba4464a476e6",
+    "white_line/legacy/__init__.py": "c22a339f9e788a314a34d7f3a21f7b56862a41ba38fbbca95e8def9968243926",
+    "white_line/legacy/lsd.py": "8c72b2c7f5cdd46b84146d892a9f9212a0104749fbdb7451d6667ca73bce0a96",
+    "white_line/legacy/segment_utils.py": "8205b6649894148659e5cb917608913a254cdb3ecec4c0384d6509b3fe02e43d",
+    "white_line/local_evidence.py": "3011f5d3b3b2212af441245e9a4cdbfda87d59435e389f548972b139fac66628",
+    "white_line/motion.py": "9b9daf95877681d164687919a7fdb3b6dfe4732f68f560d03bd440cdeb26b1fe",
+    "white_line/observation_preprocessing.py": "28f396c1dda71aec9f06ee29c81dab0f4d19ad6efb59921c985dda58e2293e87",
+    "white_line/observations.py": "05aa3379d0161b3cf38da237d55c80ab8a7f4c2b25a1fadd1b4581cbdbf78163",
+    "white_line/ordered_pipeline.py": "8d5d79b9a5aa5b9e40aebdeb2dd1b8aebc38e26fb551180d07487340c2c44460",
+    "white_line/parallel_observation.py": "cc3a92da7cb5855252dbd04b304935e5306cac10f049769a8039367eb42f8dd7",
+    "white_line/pixel_temporal.py": "41fe765dce34e7726ca34ff29b9f91f8e5eca1c75c707efc7ed0cd70f41b7417",
+    "white_line/profile_observation.py": "f3f5f92b0c76516391ff12d96dfe3a5ee6a483e4aee34850e8067e3a6dce4399",
+    "white_line/profiling.py": "c9ff6ef3019bd86088b818df50f7e4d6bee1472c792059939ea36c20cf6c9d82",
+    "white_line/projected_regions.py": "2134da41064eb15e6d75258ad7bbd4ff62430e2f36d9fed2301dde7476b7dba1",
+    "white_line/protection.py": "e4d305fbbc79f5216c373140ca533ea2d3025ad7314c61cd568a04dd811664c1",
+    "white_line/protection_compositing.py": "5d9ff3b3c1ab08747b9c10cf57695a8d68fcfb3f8b1826a32fc9d1b3e0ee209f",
+    "white_line/protection_scenes.py": "427891423036282ea3dc394da07afa3312eef3045a1171ff53f8590364b5ff1c",
+    "white_line/soft_visibility.py": "ca736eee4ba5a2522c58e58612f18108aa146f7df9b7855e9fc06ac88653bf7e",
+    "white_line/synchronous_ordering.py": "3031db16b19daa5d5a3b3e976e864833379852932d2d78a1ce953fd0a66d3de8",
+    "white_line/tracker.py": "1f0743e0ee6459d5f714b6e9f9215182706c298b697f6e32380a9777501f77a3",
+    "white_line/weak_visibility_scene.py": "5277a3e14914fc23bd9bb62c874228c2afc5d4e33f088e83d97f07a40e278261",
+    "white_line/width_calibration.py": "66a25ef8f1997cb03d30527d8844b25636faff1e30537f8e4c41b72fa292f604"
+  },
+  "datasets": {
+    "synthetic_1920x1080_one_line": {
+      "report_path": "synthetic_1920x1080_one_line/report.json",
+      "report_sha256": "6050ad9b543f7fae3145b9b2187a47e1f34d410d477380fa2de0b86f40645909",
+      "summary": {
+        "frames": 600,
+        "processed": 600,
+        "failed_frames": 0,
+        "dropped_frames": 0,
+        "serial_burst_numeric_exact_frames": 600,
+        "serial_burst_bitwise_exact_frames": 600,
+        "historical_compared_frames": 0,
+        "historical_exact_frames": 0,
+        "serial": {
+          "call_wall_ms": {
+            "count": 600,
+            "mean": 5.944162835561049,
+            "p50": 5.903850018512458,
+            "p95": 6.478464970132336,
+            "max": 9.680899907834828,
+            "p99": 6.908746975241227
+          },
+          "caller_thread_cpu_ms": {
+            "count": 600,
+            "mean": 1.1197916666666667,
+            "p50": 0.0,
+            "p95": 15.625,
+            "max": 15.625,
+            "p99": 15.625
+          },
+          "core_total_ms": {
+            "count": 600,
+            "mean": 5.937003999909696,
+            "p50": 5.8975000865757465,
+            "p95": 6.4720549213234335,
+            "max": 9.668500046245754,
+            "p99": 6.900469028623773
+          },
+          "stages_elapsed_ms": {
+            "frame_copy": {
+              "count": 600,
+              "mean": 0.45508516641954583,
+              "p50": 0.44505001278594136,
+              "p95": 0.5430100602097809,
+              "max": 1.1369999265298247,
+              "p99": 0.7530010282061994
+            },
+            "frame_lane_wait": {
+              "count": 600,
+              "mean": 0.009350166850102445,
+              "p50": 0.00879995059221983,
+              "p95": 0.011699972674250603,
+              "max": 0.11700007598847151,
+              "p99": 0.014610994840040793
+            },
+            "frame_output_copy": {
+              "count": 600,
+              "mean": 0.05117233202327043,
+              "p50": 0.039350008592009544,
+              "p95": 0.0870049640070647,
+              "max": 0.20869995933026075,
+              "p99": 0.1046409818809479
+            },
+            "frame_roundtrip": {
+              "count": 600,
+              "mean": 5.318674335139804,
+              "p50": 5.2771500195376575,
+              "p95": 5.789699970046058,
+              "max": 8.669800008647144,
+              "p99": 6.34953902917914
+            },
+            "frame_send": {
+              "count": 600,
+              "mean": 0.06734449862657736,
+              "p50": 0.0619000056758523,
+              "p95": 0.08462005644105373,
+              "max": 0.4608000162988901,
+              "p99": 0.2075689507182687
+            },
+            "frame_startup": {
+              "count": 600,
+              "mean": 0.0,
+              "p50": 0.0,
+              "p95": 0.0,
+              "max": 0.0,
+              "p99": 0.0
+            },
+            "frame_validation": {
+              "count": 600,
+              "mean": 0.008701832848601043,
+              "p50": 0.008399947546422482,
+              "p95": 0.010699970880523324,
+              "max": 0.034100026823580265,
+              "p99": 0.014906997093930834
+            },
+            "other_elapsed": {
+              "count": 600,
+              "mean": 0.02667566800179581,
+              "p50": 0.02529995981603861,
+              "p95": 0.03230501315556466,
+              "max": 0.07480010390281677,
+              "p99": 0.03902394673787055
+            }
+          },
+          "observer_task_elapsed_ms": {
+            "lsd": {
+              "count": 600,
+              "mean": 2.9053728284391886,
+              "p50": 2.889750001486391,
+              "p95": 3.197430120781063,
+              "max": 4.161600139923394,
+              "p99": 3.457051010336727
+            },
+            "merge_fit": {
+              "count": 600,
+              "mean": 0.5465396672176818,
+              "p50": 0.5041999975219369,
+              "p95": 0.7016099872998893,
+              "max": 1.1757999891415238,
+              "p99": 0.8560069976374506
+            },
+            "native_evidence": {
+              "count": 600,
+              "mean": 1.0235910049717252,
+              "p50": 1.0045998496934772,
+              "p95": 1.21575006050989,
+              "max": 1.6593001782894135,
+              "p99": 1.533404920483008
+            },
+            "planning": {
+              "count": 600,
+              "mean": 0.040667002904228866,
+              "p50": 0.038499943912029266,
+              "p95": 0.048240018077194656,
+              "max": 0.3375000087544322,
+              "p99": 0.07470898679457603
+            },
+            "preparation": {
+              "count": 600,
+              "mean": 0.016033501403095823,
+              "p50": 0.015500001609325409,
+              "p95": 0.019010028336197127,
+              "max": 0.033400021493434906,
+              "p99": 0.028999987989664078
+            },
+            "sampling": {
+              "count": 600,
+              "mean": 1.2037354985174413,
+              "p50": 1.1880999081768095,
+              "p95": 1.416120067005977,
+              "max": 1.9409001106396317,
+              "p99": 1.6432260524015871
+            },
+            "svd": {
+              "count": 600,
+              "mean": 0.3083029981159295,
+              "p50": 0.2643499756231904,
+              "p95": 0.4560449800919741,
+              "max": 0.9138000896200538,
+              "p99": 0.547750093974173
+            },
+            "tile_processing": {
+              "count": 600,
+              "mean": 5.214943839237094,
+              "p50": 5.171150027308613,
+              "p95": 5.765095114475115,
+              "max": 7.715500076301396,
+              "p99": 6.340198194375262
+            },
+            "total": {
+              "count": 600,
+              "mean": 3.8539566666198275,
+              "p50": 3.8295500562526286,
+              "p95": 4.297960008261724,
+              "max": 6.126900087110698,
+              "p99": 4.533957061357796
+            },
+            "uncertainty": {
+              "count": 600,
+              "mean": 0.0,
+              "p50": 0.0,
+              "p95": 0.0,
+              "max": 0.0,
+              "p99": 0.0
+            }
+          },
+          "independent_process_ms": {
+            "attach_ms": {
+              "count": 600,
+              "mean": 0.0034301646519452333,
+              "p50": 0.003300025127828121,
+              "p95": 0.00409991480410099,
+              "max": 0.012999982573091984,
+              "p99": 0.006204047240316864
+            },
+            "caller_output_copy_ms": {
+              "count": 600,
+              "mean": 0.05117233202327043,
+              "p50": 0.039350008592009544,
+              "p95": 0.0870049640070647,
+              "max": 0.20869995933026075,
+              "p99": 0.1046409818809479
+            },
+            "copy_ms": {
+              "count": 600,
+              "mean": 0.45508516641954583,
+              "p50": 0.44505001278594136,
+              "p95": 0.5430100602097809,
+              "max": 1.1369999265298247,
+              "p99": 0.7530010282061994
+            },
+            "lane_capacity_wait_ms": {
+              "count": 600,
+              "mean": 0.0,
+              "p50": 0.0,
+              "p95": 0.0,
+              "max": 0.0,
+              "p99": 0.0
+            },
+            "lane_entry_ms": {
+              "count": 600,
+              "mean": 0.008629998774267733,
+              "p50": 0.00809994526207447,
+              "p95": 0.010799971641972661,
+              "max": 0.11610006913542747,
+              "p99": 0.013611987233161916
+            },
+            "lane_lock_wait_ms": {
+              "count": 600,
+              "mean": 0.0007201680758347114,
+              "p50": 0.000700005330145359,
+              "p95": 0.001100008375942707,
+              "max": 0.001800013706088066,
+              "p99": 0.001300009898841381
+            },
+            "lane_wait_ms": {
+              "count": 600,
+              "mean": 0.009350166850102445,
+              "p50": 0.00879995059221983,
+              "p95": 0.011699972674250603,
+              "max": 0.11700007598847151,
+              "p99": 0.014610994840040793
+            },
+            "pool_total_ms": {
+              "count": 600,
+              "mean": 5.915454502877158,
+              "p50": 5.874350026715547,
+              "p95": 6.451449997257441,
+              "max": 9.631699998863041,
+              "p99": 6.881322999252005
+            },
+            "queue_delay_ms": {
+              "count": 600,
+              "mean": 0.1429083338007331,
+              "p50": 0.1358500448986888,
+              "p95": 0.1868099090643227,
+              "max": 0.5053000058978796,
+              "p99": 0.27962091844528913
+            },
+            "return_delay_ms": {
+              "count": 600,
+              "mean": 0.23711733423018208,
+              "p50": 0.2313000150024891,
+              "p95": 0.31649997108615935,
+              "max": 0.49189990386366844,
+              "p99": 0.39160795509815216
+            },
+            "send_ms": {
+              "count": 600,
+              "mean": 0.06734449862657736,
+              "p50": 0.0619000056758523,
+              "p95": 0.08462005644105373,
+              "max": 0.4608000162988901,
+              "p99": 0.2075689507182687
+            },
+            "startup_this_call_ms": {
+              "count": 600,
+              "mean": 0.0,
+              "p50": 0.0,
+              "p95": 0.0,
+              "max": 0.0,
+              "p99": 0.0
+            },
+            "validation_ms": {
+              "count": 600,
+              "mean": 0.008701832848601043,
+              "p50": 0.008399947546422482,
+              "p95": 0.010699970880523324,
+              "max": 0.034100026823580265,
+              "p99": 0.014906997093930834
+            },
+            "wait_worker_and_return_ms": {
+              "count": 600,
+              "mean": 5.318674335139804,
+              "p50": 5.2771500195376575,
+              "p95": 5.789699970046058,
+              "max": 8.669800008647144,
+              "p99": 6.34953902917914
+            },
+            "worker_core_ms": {
+              "count": 600,
+              "mean": 4.976598333062914,
+              "p50": 4.931450006552041,
+              "p95": 5.443605006439611,
+              "max": 8.011500001884997,
+              "p99": 5.985673057148233
+            },
+            "worker_envelope_ms": {
+              "count": 600,
+              "mean": 5.0059931657354655,
+              "p50": 4.958349978551269,
+              "p95": 5.4722849919926375,
+              "max": 8.054799982346594,
+              "p99": 6.043773035053164
+            },
+            "worker_output_copy_ms": {
+              "count": 600,
+              "mean": 0.02596466802060604,
+              "p50": 0.024499953724443913,
+              "p95": 0.030314998002722846,
+              "max": 0.3122000489383936,
+              "p99": 0.05484206718392666
+            }
+          },
+          "call_wall_below_10ms_frames": 600,
+          "call_wall_at_or_above_10ms_frames": 0,
+          "call_wall_at_or_above_10ms_ratio": 0.0,
+          "slow_frames_10ms": {
+            "threshold_ms": 10.0,
+            "comparison": ">=",
+            "order": "source_input_seq",
+            "frames": 600,
+            "slow_frames": 0,
+            "slow_ratio": 0.0,
+            "run_count": 0,
+            "longest_run_frames": 0,
+            "run_length_distribution": {},
+            "longest_run_start_input_seq": null,
+            "longest_run_end_input_seq": null
+          },
+          "stages_thread_cpu_ms": null,
+          "worker_pipeline": {
+            "frames": 600,
+            "core_total_ms": {
+              "count": 600,
+              "mean": 4.9491489977420615,
+              "p50": 4.904599976725876,
+              "p95": 5.410744989058003,
+              "max": 7.965400000102818,
+              "p99": 5.948465006658807
+            },
+            "stages_elapsed_ms": {
+              "input_validation": {
+                "count": 600,
+                "mean": 0.06572616538808991,
+                "p50": 0.06264995317906141,
+                "p95": 0.07432498387061057,
+                "max": 0.44620002154260874,
+                "p99": 0.15145198791287834
+              },
+              "motion": {
+                "count": 600,
+                "mean": 0.0,
+                "p50": 0.0,
+                "p95": 0.0,
+                "max": 0.0,
+                "p99": 0.0
+              },
+              "observation_after_resource_wait_elapsed": {
+                "count": 600,
+                "mean": 3.930174666456878,
+                "p50": 3.9084500167518854,
+                "p95": 4.3710799829568705,
+                "max": 6.2058999901637435,
+                "p99": 4.619678015587851
+              },
+              "observation_resource_wait": {
+                "count": 600,
+                "mean": 0.0005958341838171085,
+                "p50": 0.000600004568696022,
+                "p95": 0.000800006091594696,
+                "max": 0.001400010660290718,
+                "p99": 0.001100008375942707
+              },
+              "other_elapsed": {
+                "count": 600,
+                "mean": 0.14596482913475484,
+                "p50": 0.14285003999248147,
+                "p95": 0.1629249600227922,
+                "max": 0.31420018058270216,
+                "p99": 0.2137759956531226
+              },
+              "position_correction": {
+                "count": 600,
+                "mean": 0.07098099779492865,
+                "p50": 0.06870005745440722,
+                "p95": 0.08059992105700076,
+                "max": 0.15789992175996304,
+                "p99": 0.11805596761405462
+              },
+              "projection": {
+                "count": 600,
+                "mean": 0.5282161677799498,
+                "p50": 0.5121000576764345,
+                "p95": 0.6409551016986369,
+                "max": 1.4996000099927187,
+                "p99": 0.8453969180118291
+              },
+              "protection_raster": {
+                "count": 600,
+                "mean": 0.20371616759803146,
+                "p50": 0.1991500030271709,
+                "p95": 0.2266849798616021,
+                "max": 0.6273000035434961,
+                "p99": 0.3269110433757304
+              },
+              "shared_preparation": {
+                "count": 600,
+                "mean": 0.0037741694056118527,
+                "p50": 0.003600027412176132,
+                "p95": 0.004400033503770828,
+                "max": 0.016700010746717453,
+                "p99": 0.005709042306989424
+              }
+            },
+            "stages_thread_cpu_ms": null
+          }
+        },
+        "burst": {
+          "call_wall_ms": {
+            "count": 600,
+            "mean": 6.797932333623369,
+            "p50": 6.651950010564178,
+            "p95": 8.052545075770468,
+            "max": 10.750400018878281,
+            "p99": 8.899720003828405
+          },
+          "caller_thread_cpu_ms": {
+            "count": 600,
+            "mean": 1.0416666666666667,
+            "p50": 0.0,
+            "p95": 15.625,
+            "max": 15.625,
+            "p99": 15.625
+          },
+          "core_total_ms": {
+            "count": 600,
+            "mean": 6.781898498884402,
+            "p50": 6.6356000024825335,
+            "p95": 8.037574961781502,
+            "max": 10.729700094088912,
+            "p99": 8.88951292610727
+          },
+          "stages_elapsed_ms": {
+            "frame_copy": {
+              "count": 600,
+              "mean": 0.8187778330951309,
+              "p50": 0.8570000063627958,
+              "p95": 1.099114987300709,
+              "max": 1.5745999990031123,
+              "p99": 1.2448339315596966
+            },
+            "frame_lane_wait": {
+              "count": 600,
+              "mean": 0.16054633519767472,
+              "p50": 0.08200004231184721,
+              "p95": 0.7725599512923509,
+              "max": 1.1876999633386731,
+              "p99": 0.9241260506678372
+            },
+            "frame_output_copy": {
+              "count": 600,
+              "mean": 0.0865479971980676,
+              "p50": 0.06669998401775956,
+              "p95": 0.24137997534126027,
+              "max": 0.4260999849066138,
+              "p99": 0.3405289154034107
+            },
+            "frame_roundtrip": {
+              "count": 600,
+              "mean": 5.589993999844107,
+              "p50": 5.435949948150665,
+              "p95": 6.7351400561165065,
+              "max": 9.420700022019446,
+              "p99": 7.539349015569314
+            },
+            "frame_send": {
+              "count": 600,
+              "mean": 0.09902150001532088,
+              "p50": 0.05854998016729951,
+              "p95": 0.2913050004281098,
+              "max": 1.0377001017332077,
+              "p99": 0.5348179978318512
+            },
+            "frame_startup": {
+              "count": 600,
+              "mean": 0.0,
+              "p50": 0.0,
+              "p95": 0.0,
+              "max": 0.0,
+              "p99": 0.0
+            },
+            "frame_validation": {
+              "count": 600,
+              "mean": 0.005260667336794238,
+              "p50": 0.005999929271638393,
+              "p95": 0.00820495188236236,
+              "max": 0.027399975806474686,
+              "p99": 0.010699965059757233
+            },
+            "other_elapsed": {
+              "count": 600,
+              "mean": 0.021750166197307408,
+              "p50": 0.020600040443241596,
+              "p95": 0.030525005422532534,
+              "max": 0.17379980999976397,
+              "p99": 0.04518287722021334
+            }
+          },
+          "observer_task_elapsed_ms": {
+            "lsd": {
+              "count": 600,
+              "mean": 2.9343371654006964,
+              "p50": 2.9056500061415136,
+              "p95": 3.2997050904668868,
+              "max": 4.932600073516369,
+              "p99": 3.6609149340074505
+            },
+            "merge_fit": {
+              "count": 600,
+              "mean": 0.5635073342515776,
+              "p50": 0.5077000241726637,
+              "p95": 0.7407750468701123,
+              "max": 1.4767000684514642,
+              "p99": 1.0472560557536779
+            },
+            "native_evidence": {
+              "count": 600,
+              "mean": 1.027850834458756,
+              "p50": 0.9939999436028302,
+              "p95": 1.251534873154014,
+              "max": 2.0183002343401313,
+              "p99": 1.5734971046913415
+            },
+            "planning": {
+              "count": 600,
+              "mean": 0.03999516755963365,
+              "p50": 0.038100057281553745,
+              "p95": 0.049810030031949275,
+              "max": 0.09870005305856466,
+              "p99": 0.07019806769676498
+            },
+            "preparation": {
+              "count": 600,
+              "mean": 0.016209498862735927,
+              "p50": 0.015700003132224083,
+              "p95": 0.01941503142006694,
+              "max": 0.032100011594593525,
+              "p99": 0.02840309869498014
+            },
+            "sampling": {
+              "count": 600,
+              "mean": 1.2721648334991187,
+              "p50": 1.2398500693961978,
+              "p95": 1.5846698486711828,
+              "max": 2.2339001297950745,
+              "p99": 1.824857919709756
+            },
+            "svd": {
+              "count": 600,
+              "mean": 0.3187730017816648,
+              "p50": 0.2665499923750758,
+              "p95": 0.4708050866611302,
+              "max": 1.1368999257683754,
+              "p99": 0.6922460289206351
+            },
+            "tile_processing": {
+              "count": 600,
+              "mean": 5.319173169943194,
+              "p50": 5.193950026296079,
+              "p95": 6.171724747400731,
+              "max": 8.709099958650768,
+              "p99": 6.903720948612317
+            },
+            "total": {
+              "count": 600,
+              "mean": 4.12025549953493,
+              "p50": 3.92995000584051,
+              "p95": 5.262280022725463,
+              "max": 7.486799964681268,
+              "p99": 5.83927598199807
+            },
+            "uncertainty": {
+              "count": 600,
+              "mean": 0.0,
+              "p50": 0.0,
+              "p95": 0.0,
+              "max": 0.0,
+              "p99": 0.0
+            }
+          },
+          "independent_process_ms": {
+            "attach_ms": {
+              "count": 600,
+              "mean": 0.0038030025704453387,
+              "p50": 0.003400025889277458,
+              "p95": 0.005700043402612209,
+              "max": 0.016900012269616127,
+              "p99": 0.00982507364824412
+            },
+            "caller_output_copy_ms": {
+              "count": 600,
+              "mean": 0.0865479971980676,
+              "p50": 0.06669998401775956,
+              "p95": 0.24137997534126027,
+              "max": 0.4260999849066138,
+              "p99": 0.3405289154034107
+            },
+            "copy_ms": {
+              "count": 600,
+              "mean": 0.8187778330951309,
+              "p50": 0.8570000063627958,
+              "p95": 1.099114987300709,
+              "max": 1.5745999990031123,
+              "p99": 1.2448339315596966
+            },
+            "lane_capacity_wait_ms": {
+              "count": 600,
+              "mean": 0.0,
+              "p50": 0.0,
+              "p95": 0.0,
+              "max": 0.0,
+              "p99": 0.0
+            },
+            "lane_entry_ms": {
+              "count": 600,
+              "mean": 0.024396334774792194,
+              "p50": 0.008300004992634058,
+              "p95": 0.07692000363022088,
+              "max": 0.17610006034374237,
+              "p99": 0.11070102802477777
+            },
+            "lane_lock_wait_ms": {
+              "count": 600,
+              "mean": 0.13615000042288253,
+              "p50": 0.07409998215734959,
+              "p95": 0.7579199562314897,
+              "max": 1.1799000203609467,
+              "p99": 0.9093059389851987
+            },
+            "lane_wait_ms": {
+              "count": 600,
+              "mean": 0.16054633519767472,
+              "p50": 0.08200004231184721,
+              "p95": 0.7725599512923509,
+              "max": 1.1876999633386731,
+              "p99": 0.9241260506678372
+            },
+            "pool_total_ms": {
+              "count": 600,
+              "mean": 6.766602832940407,
+              "p50": 6.620300002396107,
+              "p95": 8.024244976695625,
+              "max": 10.711199953220785,
+              "p99": 8.878513959934933
+            },
+            "queue_delay_ms": {
+              "count": 600,
+              "mean": 0.13442549815711877,
+              "p50": 0.12535002315416932,
+              "p95": 0.20391003345139314,
+              "max": 0.38839993067085743,
+              "p99": 0.2875309775117784
+            },
+            "return_delay_ms": {
+              "count": 600,
+              "mean": 0.2702778344973922,
+              "p50": 0.2313000150024891,
+              "p95": 0.4504999436903745,
+              "max": 0.7881999481469393,
+              "p99": 0.658540007425472
+            },
+            "send_ms": {
+              "count": 600,
+              "mean": 0.09902150001532088,
+              "p50": 0.05854998016729951,
+              "p95": 0.2913050004281098,
+              "max": 1.0377001017332077,
+              "p99": 0.5348179978318512
+            },
+            "startup_this_call_ms": {
+              "count": 600,
+              "mean": 0.0,
+              "p50": 0.0,
+              "p95": 0.0,
+              "max": 0.0,
+              "p99": 0.0
+            },
+            "validation_ms": {
+              "count": 600,
+              "mean": 0.005260667336794238,
+              "p50": 0.005999929271638393,
+              "p95": 0.00820495188236236,
+              "max": 0.027399975806474686,
+              "p99": 0.010699965059757233
+            },
+            "wait_worker_and_return_ms": {
+              "count": 600,
+              "mean": 5.589993999844107,
+              "p50": 5.435949948150665,
+              "p95": 6.7351400561165065,
+              "max": 9.420700022019446,
+              "p99": 7.539349015569314
+            },
+            "worker_core_ms": {
+              "count": 600,
+              "mean": 5.25402833300177,
+              "p50": 5.056049965787679,
+              "p95": 6.405439990339801,
+              "max": 9.11039998754859,
+              "p99": 7.2132129746023566
+            },
+            "worker_envelope_ms": {
+              "count": 600,
+              "mean": 5.2843121672049165,
+              "p50": 5.083999945782125,
+              "p95": 6.455549912061542,
+              "max": 9.14290000218898,
+              "p99": 7.252892043907195
+            },
+            "worker_output_copy_ms": {
+              "count": 600,
+              "mean": 0.026480831632701058,
+              "p50": 0.024700071662664413,
+              "p95": 0.035315036075189696,
+              "max": 0.3056999994441867,
+              "p99": 0.05400206078775227
+            }
+          },
+          "call_wall_below_10ms_frames": 598,
+          "call_wall_at_or_above_10ms_frames": 2,
+          "call_wall_at_or_above_10ms_ratio": 0.0033333333333333335,
+          "slow_frames_10ms": {
+            "threshold_ms": 10.0,
+            "comparison": ">=",
+            "order": "source_input_seq",
+            "frames": 600,
+            "slow_frames": 2,
+            "slow_ratio": 0.0033333333333333335,
+            "run_count": 1,
+            "longest_run_frames": 2,
+            "run_length_distribution": {
+              "2": 1
+            },
+            "longest_run_start_input_seq": 366,
+            "longest_run_end_input_seq": 367
+          },
+          "stages_thread_cpu_ms": null,
+          "worker_pipeline": {
+            "frames": 600,
+            "core_total_ms": {
+              "count": 600,
+              "mean": 5.223945166023138,
+              "p50": 5.0264999736100435,
+              "p95": 6.376895011635496,
+              "max": 9.073799941688776,
+              "p99": 7.174540028208867
+            },
+            "stages_elapsed_ms": {
+              "input_validation": {
+                "count": 600,
+                "mean": 0.0698730000294745,
+                "p50": 0.06370001938194036,
+                "p95": 0.08834497421048577,
+                "max": 0.26730005629360676,
+                "p99": 0.19152505556121413
+              },
+              "motion": {
+                "count": 600,
+                "mean": 0.0,
+                "p50": 0.0,
+                "p95": 0.0,
+                "max": 0.0,
+                "p99": 0.0
+              },
+              "observation_after_resource_wait_elapsed": {
+                "count": 600,
+                "mean": 4.197358832073708,
+                "p50": 4.009650030639023,
+                "p95": 5.337865016190335,
+                "max": 7.584500010125339,
+                "p99": 5.914883975638076
+              },
+              "observation_resource_wait": {
+                "count": 600,
+                "mean": 0.0006518344162032008,
+                "p50": 0.000600004568696022,
+                "p95": 0.000900006853044033,
+                "max": 0.013399985618889332,
+                "p99": 0.0013010099064558736
+              },
+              "other_elapsed": {
+                "count": 600,
+                "mean": 0.1508011626234899,
+                "p50": 0.145650003105402,
+                "p95": 0.1786048582289368,
+                "max": 0.3188998671248555,
+                "p99": 0.23472304106689987
+              },
+              "position_correction": {
+                "count": 600,
+                "mean": 0.07305100055721898,
+                "p50": 0.0697999494150281,
+                "p95": 0.08509506005793802,
+                "max": 0.19920000340789557,
+                "p99": 0.1269550342112779
+              },
+              "projection": {
+                "count": 600,
+                "mean": 0.5190443334868178,
+                "p50": 0.5023999838158488,
+                "p95": 0.640719983493909,
+                "max": 1.097499975003302,
+                "p99": 0.8947850577533242
+              },
+              "protection_raster": {
+                "count": 600,
+                "mean": 0.20933283415312567,
+                "p50": 0.20330003462731838,
+                "p95": 0.2576499828137457,
+                "max": 0.5780999781563878,
+                "p99": 0.3212079999502748
+              },
+              "shared_preparation": {
+                "count": 600,
+                "mean": 0.00383216868309925,
+                "p50": 0.003700028173625469,
+                "p95": 0.004400033503770828,
+                "max": 0.016300007700920105,
+                "p99": 0.007902060169726608
+              }
+            },
+            "stages_thread_cpu_ms": null
+          }
+        }
+      }
+    },
+    "synthetic_1920x1080_two_line": {
+      "report_path": "synthetic_1920x1080_two_line/report.json",
+      "report_sha256": "c3a8bda9500b58a22578b4b0090604e0ecd2c53037db95a3a4da18be75ad1e58",
+      "summary": {
+        "frames": 600,
+        "processed": 600,
+        "failed_frames": 0,
+        "dropped_frames": 0,
+        "serial_burst_numeric_exact_frames": 600,
+        "serial_burst_bitwise_exact_frames": 600,
+        "historical_compared_frames": 0,
+        "historical_exact_frames": 0,
+        "serial": {
+          "call_wall_ms": {
+            "count": 600,
+            "mean": 8.095772332356622,
+            "p50": 8.051949960645288,
+            "p95": 8.689299930119887,
+            "max": 9.864400024525821,
+            "p99": 9.061789078405127
+          },
+          "caller_thread_cpu_ms": {
+            "count": 600,
+            "mean": 0.8854166666666666,
+            "p50": 0.0,
+            "p95": 15.625,
+            "max": 15.625,
+            "p99": 15.625
+          },
+          "core_total_ms": {
+            "count": 600,
+            "mean": 8.088973665726371,
+            "p50": 8.045649970881641,
+            "p95": 8.682924992172047,
+            "max": 9.85709996894002,
+            "p99": 9.054382022004575
+          },
+          "stages_elapsed_ms": {
+            "frame_copy": {
+              "count": 600,
+              "mean": 0.4323523334460333,
+              "p50": 0.43020001612603664,
+              "p95": 0.5017099785618484,
+              "max": 0.7036000024527311,
+              "p99": 0.5471299751661718
+            },
+            "frame_lane_wait": {
+              "count": 600,
+              "mean": 0.00854599813465029,
+              "p50": 0.008200062438845634,
+              "p95": 0.010900082997977734,
+              "max": 0.01409999094903469,
+              "p99": 0.011999974958598614
+            },
+            "frame_output_copy": {
+              "count": 600,
+              "mean": 0.06916450123147418,
+              "p50": 0.059150042943656445,
+              "p95": 0.11469994205981493,
+              "max": 0.2546999603509903,
+              "p99": 0.14831096515990794
+            },
+            "frame_roundtrip": {
+              "count": 600,
+              "mean": 7.48157133270676,
+              "p50": 7.4421000317670405,
+              "p95": 8.072039991384372,
+              "max": 9.300600038841367,
+              "p99": 8.453426989726722
+            },
+            "frame_send": {
+              "count": 600,
+              "mean": 0.062109831681785486,
+              "p50": 0.057349971029907465,
+              "p95": 0.07831501425243913,
+              "max": 0.22389995865523815,
+              "p99": 0.12624502996914086
+            },
+            "frame_startup": {
+              "count": 600,
+              "mean": 0.0,
+              "p50": 0.0,
+              "p95": 0.0,
+              "max": 0.0,
+              "p99": 0.0
+            },
+            "frame_validation": {
+              "count": 600,
+              "mean": 0.008332168799825013,
+              "p50": 0.00800006091594696,
+              "p95": 0.010199961252510548,
+              "max": 0.05740008782595396,
+              "p99": 0.011300970800220965
+            },
+            "other_elapsed": {
+              "count": 600,
+              "mean": 0.02689749972584347,
+              "p50": 0.025499961338937283,
+              "p95": 0.03220012877136469,
+              "max": 0.09759992826730013,
+              "p99": 0.042402088874951005
+            }
+          },
+          "observer_task_elapsed_ms": {
+            "lsd": {
+              "count": 600,
+              "mean": 4.2766871555553125,
+              "p50": 4.268999793566763,
+              "p95": 4.7026301675941795,
+              "max": 5.520700244233012,
+              "p99": 4.92084109922871
+            },
+            "merge_fit": {
+              "count": 600,
+              "mean": 1.0231949961356197,
+              "p50": 0.9710000013001263,
+              "p95": 1.2500099721364675,
+              "max": 1.5708999708294868,
+              "p99": 1.3506210397463292
+            },
+            "native_evidence": {
+              "count": 600,
+              "mean": 1.543577842336769,
+              "p50": 1.5205499366857111,
+              "p95": 1.7979651747737078,
+              "max": 2.200599992647767,
+              "p99": 2.0737998432014138
+            },
+            "planning": {
+              "count": 600,
+              "mean": 0.12870733257538328,
+              "p50": 0.12480001896619797,
+              "p95": 0.16179995727725327,
+              "max": 0.2758000046014786,
+              "p99": 0.2261088602244854
+            },
+            "preparation": {
+              "count": 600,
+              "mean": 0.043815498938784,
+              "p50": 0.04199997056275606,
+              "p95": 0.055704958504065864,
+              "max": 0.1867001410573721,
+              "p99": 0.0839130557142198
+            },
+            "sampling": {
+              "count": 600,
+              "mean": 1.7714053413753088,
+              "p50": 1.7528000171296299,
+              "p95": 2.032999903894961,
+              "max": 2.809999859891832,
+              "p99": 2.2705548244994125
+            },
+            "svd": {
+              "count": 600,
+              "mean": 0.5739244995250677,
+              "p50": 0.5189999938011169,
+              "p95": 0.782920024357736,
+              "max": 0.9955000132322311,
+              "p99": 0.9063191467430443
+            },
+            "tile_processing": {
+              "count": 600,
+              "mean": 7.6849681660921005,
+              "p50": 7.671700092032552,
+              "p95": 8.516099979169663,
+              "max": 9.554599993862212,
+              "p99": 9.119841055944562
+            },
+            "total": {
+              "count": 600,
+              "mean": 8.96236249517339,
+              "p50": 8.951749943662435,
+              "p95": 9.827604977181181,
+              "max": 11.014000046998262,
+              "p99": 10.450510943774134
+            },
+            "uncertainty": {
+              "count": 600,
+              "mean": 0.0,
+              "p50": 0.0,
+              "p95": 0.0,
+              "max": 0.0,
+              "p99": 0.0
+            }
+          },
+          "independent_process_ms": {
+            "attach_ms": {
+              "count": 600,
+              "mean": 0.003203500139837464,
+              "p50": 0.003100023604929447,
+              "p95": 0.003800028935074806,
+              "max": 0.007300055585801601,
+              "p99": 0.004599919775500894
+            },
+            "caller_output_copy_ms": {
+              "count": 600,
+              "mean": 0.06916450123147418,
+              "p50": 0.059150042943656445,
+              "p95": 0.11469994205981493,
+              "max": 0.2546999603509903,
+              "p99": 0.14831096515990794
+            },
+            "copy_ms": {
+              "count": 600,
+              "mean": 0.4323523334460333,
+              "p50": 0.43020001612603664,
+              "p95": 0.5017099785618484,
+              "max": 0.7036000024527311,
+              "p99": 0.5471299751661718
+            },
+            "lane_capacity_wait_ms": {
+              "count": 600,
+              "mean": 0.0,
+              "p50": 0.0,
+              "p95": 0.0,
+              "max": 0.0,
+              "p99": 0.0
+            },
+            "lane_entry_ms": {
+              "count": 600,
+              "mean": 0.007957165750364462,
+              "p50": 0.0076999422162771225,
+              "p95": 0.010300078429281712,
+              "max": 0.013300101272761822,
+              "p99": 0.011299969628453255
+            },
+            "lane_lock_wait_ms": {
+              "count": 600,
+              "mean": 0.0005888323842858275,
+              "p50": 0.000600004568696022,
+              "p95": 0.000805000308901067,
+              "max": 0.001600012183189392,
+              "p99": 0.001100008375942707
+            },
+            "lane_wait_ms": {
+              "count": 600,
+              "mean": 0.00854599813465029,
+              "p50": 0.008200062438845634,
+              "p95": 0.010900082997977734,
+              "max": 0.01409999094903469,
+              "p99": 0.011999974958598614
+            },
+            "pool_total_ms": {
+              "count": 600,
+              "mean": 8.067250500122706,
+              "p50": 8.023949980270118,
+              "p95": 8.663729962427169,
+              "max": 9.833300020545721,
+              "p99": 9.034022984560579
+            },
+            "queue_delay_ms": {
+              "count": 600,
+              "mean": 0.1316773313252876,
+              "p50": 0.1238000113517046,
+              "p95": 0.1763600565027445,
+              "max": 0.318799982778728,
+              "p99": 0.22355495602823788
+            },
+            "return_delay_ms": {
+              "count": 600,
+              "mean": 0.2527916677839433,
+              "p50": 0.2477500238455832,
+              "p95": 0.3076300141401588,
+              "max": 0.5906000733375549,
+              "p99": 0.36529198638163496
+            },
+            "send_ms": {
+              "count": 600,
+              "mean": 0.062109831681785486,
+              "p50": 0.057349971029907465,
+              "p95": 0.07831501425243913,
+              "max": 0.22389995865523815,
+              "p99": 0.12624502996914086
+            },
+            "startup_this_call_ms": {
+              "count": 600,
+              "mean": 0.0,
+              "p50": 0.0,
+              "p95": 0.0,
+              "max": 0.0,
+              "p99": 0.0
+            },
+            "validation_ms": {
+              "count": 600,
+              "mean": 0.008332168799825013,
+              "p50": 0.00800006091594696,
+              "p95": 0.010199961252510548,
+              "max": 0.05740008782595396,
+              "p99": 0.011300970800220965
+            },
+            "wait_worker_and_return_ms": {
+              "count": 600,
+              "mean": 7.48157133270676,
+              "p50": 7.4421000317670405,
+              "p95": 8.072039991384372,
+              "max": 9.300600038841367,
+              "p99": 8.453426989726722
+            },
+            "worker_core_ms": {
+              "count": 600,
+              "mean": 7.124346165025297,
+              "p50": 7.081500021740794,
+              "p95": 7.716964971041307,
+              "max": 8.937900071032345,
+              "p99": 8.084903972921893
+            },
+            "worker_envelope_ms": {
+              "count": 600,
+              "mean": 7.159212165279314,
+              "p50": 7.115249987691641,
+              "p95": 7.750724995275959,
+              "max": 8.9725999860093,
+              "p99": 8.119576004100963
+            },
+            "worker_output_copy_ms": {
+              "count": 600,
+              "mean": 0.03166250011418015,
+              "p50": 0.03029999788850546,
+              "p95": 0.03600504132919013,
+              "max": 0.16830000095069408,
+              "p99": 0.06950506241992116
+            }
+          },
+          "call_wall_below_10ms_frames": 600,
+          "call_wall_at_or_above_10ms_frames": 0,
+          "call_wall_at_or_above_10ms_ratio": 0.0,
+          "slow_frames_10ms": {
+            "threshold_ms": 10.0,
+            "comparison": ">=",
+            "order": "source_input_seq",
+            "frames": 600,
+            "slow_frames": 0,
+            "slow_ratio": 0.0,
+            "run_count": 0,
+            "longest_run_frames": 0,
+            "run_length_distribution": {},
+            "longest_run_start_input_seq": null,
+            "longest_run_end_input_seq": null
+          },
+          "stages_thread_cpu_ms": null,
+          "worker_pipeline": {
+            "frames": 600,
+            "core_total_ms": {
+              "count": 600,
+              "mean": 7.095165996773479,
+              "p50": 7.051500026136637,
+              "p95": 7.690174999879673,
+              "max": 8.909199968911707,
+              "p99": 8.058701005065814
+            },
+            "stages_elapsed_ms": {
+              "input_validation": {
+                "count": 600,
+                "mean": 0.06444533413741738,
+                "p50": 0.06230000872164965,
+                "p95": 0.0758149952162057,
+                "max": 0.20180002320557833,
+                "p99": 0.12100499006919563
+              },
+              "motion": {
+                "count": 600,
+                "mean": 0.0,
+                "p50": 0.0,
+                "p95": 0.0,
+                "max": 0.0,
+                "p99": 0.0
+              },
+              "observation_after_resource_wait_elapsed": {
+                "count": 600,
+                "mean": 5.728571500512771,
+                "p50": 5.693350045476109,
+                "p95": 6.2660399824380875,
+                "max": 7.538100006058812,
+                "p99": 6.692222966812551
+              },
+              "observation_resource_wait": {
+                "count": 600,
+                "mean": 0.000623000863318642,
+                "p50": 0.000500003807246685,
+                "p95": 0.000800006091594696,
+                "max": 0.029400107450783253,
+                "p99": 0.0010010076221078626
+              },
+              "other_elapsed": {
+                "count": 600,
+                "mean": 0.23643399840996912,
+                "p50": 0.23095012875273824,
+                "p95": 0.2727449813392012,
+                "max": 0.3887999337166548,
+                "p99": 0.34285516361705953
+              },
+              "position_correction": {
+                "count": 600,
+                "mean": 0.1751779989960293,
+                "p50": 0.1703500165604055,
+                "p95": 0.20519993267953396,
+                "max": 0.5361000075936317,
+                "p99": 0.26812506141141057
+              },
+              "projection": {
+                "count": 600,
+                "mean": 0.5652893359850472,
+                "p50": 0.5476000369526446,
+                "p95": 0.7018199888989329,
+                "max": 1.0252000065520406,
+                "p99": 0.7833159109577535
+              },
+              "protection_raster": {
+                "count": 600,
+                "mean": 0.3209683287423104,
+                "p50": 0.31129998387768865,
+                "p95": 0.3919149632565677,
+                "max": 0.5973000079393387,
+                "p99": 0.47204787028022105
+              },
+              "shared_preparation": {
+                "count": 600,
+                "mean": 0.0036564991266156235,
+                "p50": 0.003500026650726795,
+                "p95": 0.004199915565550327,
+                "max": 0.03269989974796772,
+                "p99": 0.004702920559793708
+              }
+            },
+            "stages_thread_cpu_ms": null
+          }
+        },
+        "burst": {
+          "call_wall_ms": {
+            "count": 600,
+            "mean": 8.930370502445536,
+            "p50": 8.885449904482812,
+            "p95": 9.78677001548931,
+            "max": 11.507199960760772,
+            "p99": 10.905797035666183
+          },
+          "caller_thread_cpu_ms": {
+            "count": 600,
+            "mean": 0.703125,
+            "p50": 0.0,
+            "p95": 0.0,
+            "max": 15.625,
+            "p99": 15.625
+          },
+          "core_total_ms": {
+            "count": 600,
+            "mean": 8.915098998307561,
+            "p50": 8.868499950040132,
+            "p95": 9.773330029565841,
+            "max": 11.489999946206808,
+            "p99": 10.895379957510158
+          },
+          "stages_elapsed_ms": {
+            "frame_copy": {
+              "count": 600,
+              "mean": 0.7577718299580738,
+              "p50": 0.7580000092275441,
+              "p95": 1.0340099572204053,
+              "max": 1.869400031864643,
+              "p99": 1.2543649994768193
+            },
+            "frame_lane_wait": {
+              "count": 600,
+              "mean": 0.2033364976523444,
+              "p50": 0.08130003698170185,
+              "p95": 0.8740200195461512,
+              "max": 1.6777000855654478,
+              "p99": 0.9703289368189868
+            },
+            "frame_output_copy": {
+              "count": 600,
+              "mean": 0.1313413334234307,
+              "p50": 0.10375003330409527,
+              "p95": 0.3085449105128645,
+              "max": 0.6074999691918492,
+              "p99": 0.43345903977751726
+            },
+            "frame_roundtrip": {
+              "count": 600,
+              "mean": 7.679040167519513,
+              "p50": 7.621700060553849,
+              "p95": 8.464285061927512,
+              "max": 10.334899998269975,
+              "p99": 9.620953021803869
+            },
+            "frame_send": {
+              "count": 600,
+              "mean": 0.11694933520630002,
+              "p50": 0.05914998473599553,
+              "p95": 0.35127999726682857,
+              "max": 1.402699970640242,
+              "p99": 0.6122120027430352
+            },
+            "frame_startup": {
+              "count": 600,
+              "mean": 0.0,
+              "p50": 0.0,
+              "p95": 0.0,
+              "max": 0.0,
+              "p99": 0.0
+            },
+            "frame_validation": {
+              "count": 600,
+              "mean": 0.005050001006262998,
+              "p50": 0.005799985956400633,
+              "p95": 0.007900060154497623,
+              "max": 0.019999919459223747,
+              "p99": 0.010703080333769318
+            },
+            "other_elapsed": {
+              "count": 600,
+              "mean": 0.021609833541636665,
+              "p50": 0.020400038920342922,
+              "p95": 0.026609969791024913,
+              "max": 0.21500000730156898,
+              "p99": 0.039837069343775476
+            }
+          },
+          "observer_task_elapsed_ms": {
+            "lsd": {
+              "count": 600,
+              "mean": 4.290504332748242,
+              "p50": 4.268549848347902,
+              "p95": 4.693629971006884,
+              "max": 5.906999809667468,
+              "p99": 5.258519877679646
+            },
+            "merge_fit": {
+              "count": 600,
+              "mean": 1.0272328342155863,
+              "p50": 0.9662500233389437,
+              "p95": 1.274009922053665,
+              "max": 1.9522999646142125,
+              "p99": 1.4059009950142354
+            },
+            "native_evidence": {
+              "count": 600,
+              "mean": 1.5113028313498944,
+              "p50": 1.4889498706907034,
+              "p95": 1.7654100491199642,
+              "max": 2.451899810694158,
+              "p99": 2.093199644004926
+            },
+            "planning": {
+              "count": 600,
+              "mean": 0.14777499871949354,
+              "p50": 0.12139999307692051,
+              "p95": 0.31331494683399796,
+              "max": 0.553299905732274,
+              "p99": 0.357862930977717
+            },
+            "preparation": {
+              "count": 600,
+              "mean": 0.05473299611670276,
+              "p50": 0.042650033719837666,
+              "p95": 0.10111505980603396,
+              "max": 0.3866999177262187,
+              "p99": 0.17920496757142246
+            },
+            "sampling": {
+              "count": 600,
+              "mean": 1.7980990023352206,
+              "p50": 1.778250269126147,
+              "p95": 2.105719974497333,
+              "max": 3.1683999113738537,
+              "p99": 2.3614189366344362
+            },
+            "svd": {
+              "count": 600,
+              "mean": 0.5754821747541428,
+              "p50": 0.5151500226929784,
+              "p95": 0.8105598913971334,
+              "max": 1.5016000252217054,
+              "p99": 0.9133720863610505
+            },
+            "tile_processing": {
+              "count": 600,
+              "mean": 7.693670330918394,
+              "p50": 7.665899931453168,
+              "p95": 8.536265033762902,
+              "max": 10.78020001295954,
+              "p99": 9.628485857974738
+            },
+            "total": {
+              "count": 600,
+              "mean": 9.004664832997756,
+              "p50": 8.970499970018864,
+              "p95": 9.968555002706125,
+              "max": 12.269999948330224,
+              "p99": 11.10774592380039
+            },
+            "uncertainty": {
+              "count": 600,
+              "mean": 0.0,
+              "p50": 0.0,
+              "p95": 0.0,
+              "max": 0.0,
+              "p99": 0.0
+            }
+          },
+          "independent_process_ms": {
+            "attach_ms": {
+              "count": 600,
+              "mean": 0.004057834351745744,
+              "p50": 0.0034999102354049683,
+              "p95": 0.0062050414271652655,
+              "max": 0.11090002954006195,
+              "p99": 0.013917104806750997
+            },
+            "caller_output_copy_ms": {
+              "count": 600,
+              "mean": 0.1313413334234307,
+              "p50": 0.10375003330409527,
+              "p95": 0.3085449105128645,
+              "max": 0.6074999691918492,
+              "p99": 0.43345903977751726
+            },
+            "copy_ms": {
+              "count": 600,
+              "mean": 0.7577718299580738,
+              "p50": 0.7580000092275441,
+              "p95": 1.0340099572204053,
+              "max": 1.869400031864643,
+              "p99": 1.2543649994768193
+            },
+            "lane_capacity_wait_ms": {
+              "count": 600,
+              "mean": 0.0,
+              "p50": 0.0,
+              "p95": 0.0,
+              "max": 0.0,
+              "p99": 0.0
+            },
+            "lane_entry_ms": {
+              "count": 600,
+              "mean": 0.025477833308589954,
+              "p50": 0.008300063200294971,
+              "p95": 0.07331008673645555,
+              "max": 0.8822000818327069,
+              "p99": 0.0965470366645604
+            },
+            "lane_lock_wait_ms": {
+              "count": 600,
+              "mean": 0.17785866434375444,
+              "p50": 0.07369997911155224,
+              "p95": 0.8498250623233616,
+              "max": 1.2815999798476696,
+              "p99": 0.9460499847773461
+            },
+            "lane_wait_ms": {
+              "count": 600,
+              "mean": 0.2033364976523444,
+              "p50": 0.08130003698170185,
+              "p95": 0.8740200195461512,
+              "max": 1.6777000855654478,
+              "p99": 0.9703289368189868
+            },
+            "pool_total_ms": {
+              "count": 600,
+              "mean": 8.899631329695694,
+              "p50": 8.853300008922815,
+              "p95": 9.76242995238863,
+              "max": 11.475099949166179,
+              "p99": 10.884553990326822
+            },
+            "queue_delay_ms": {
+              "count": 600,
+              "mean": 0.13490916947678974,
+              "p50": 0.12405001325532794,
+              "p95": 0.2107649750541895,
+              "max": 0.5151999648660421,
+              "p99": 0.32082599704153825
+            },
+            "return_delay_ms": {
+              "count": 600,
+              "mean": 0.2956116641871631,
+              "p50": 0.25355006800964475,
+              "p95": 0.5032649904023855,
+              "max": 1.043899916112423,
+              "p99": 0.6739840086083858
+            },
+            "send_ms": {
+              "count": 600,
+              "mean": 0.11694933520630002,
+              "p50": 0.05914998473599553,
+              "p95": 0.35127999726682857,
+              "max": 1.402699970640242,
+              "p99": 0.6122120027430352
+            },
+            "startup_this_call_ms": {
+              "count": 600,
+              "mean": 0.0,
+              "p50": 0.0,
+              "p95": 0.0,
+              "max": 0.0,
+              "p99": 0.0
+            },
+            "validation_ms": {
+              "count": 600,
+              "mean": 0.005050001006262998,
+              "p50": 0.005799985956400633,
+              "p95": 0.007900060154497623,
+              "max": 0.019999919459223747,
+              "p99": 0.010703080333769318
+            },
+            "wait_worker_and_return_ms": {
+              "count": 600,
+              "mean": 7.679040167519513,
+              "p50": 7.621700060553849,
+              "p95": 8.464285061927512,
+              "max": 10.334899998269975,
+              "p99": 9.620953021803869
+            },
+            "worker_core_ms": {
+              "count": 600,
+              "mean": 7.327818498985532,
+              "p50": 7.2404999518767,
+              "p95": 8.066435053478925,
+              "max": 10.012999991886318,
+              "p99": 9.26443298929371
+            },
+            "worker_envelope_ms": {
+              "count": 600,
+              "mean": 7.365468669061859,
+              "p50": 7.280250021722168,
+              "p95": 8.130944980075583,
+              "max": 10.050000040791929,
+              "p99": 9.29873801767826
+            },
+            "worker_output_copy_ms": {
+              "count": 600,
+              "mean": 0.03359233572458228,
+              "p50": 0.03190001007169485,
+              "p95": 0.039939954876899685,
+              "max": 0.12149999383836985,
+              "p99": 0.07101207389496265
+            }
+          },
+          "call_wall_below_10ms_frames": 580,
+          "call_wall_at_or_above_10ms_frames": 20,
+          "call_wall_at_or_above_10ms_ratio": 0.03333333333333333,
+          "slow_frames_10ms": {
+            "threshold_ms": 10.0,
+            "comparison": ">=",
+            "order": "source_input_seq",
+            "frames": 600,
+            "slow_frames": 20,
+            "slow_ratio": 0.03333333333333333,
+            "run_count": 17,
+            "longest_run_frames": 2,
+            "run_length_distribution": {
+              "1": 14,
+              "2": 3
+            },
+            "longest_run_start_input_seq": 260,
+            "longest_run_end_input_seq": 261
+          },
+          "stages_thread_cpu_ms": null,
+          "worker_pipeline": {
+            "frames": 600,
+            "core_total_ms": {
+              "count": 600,
+              "mean": 7.294551000231877,
+              "p50": 7.204699912108481,
+              "p95": 8.033700042869894,
+              "max": 9.9802000913769,
+              "p99": 9.234877997078001
+            },
+            "stages_elapsed_ms": {
+              "input_validation": {
+                "count": 600,
+                "mean": 0.07043016686414678,
+                "p50": 0.06420002318918705,
+                "p95": 0.0872149656061083,
+                "max": 0.27899991255253553,
+                "p99": 0.2526070608291775
+              },
+              "motion": {
+                "count": 600,
+                "mean": 0.0,
+                "p50": 0.0,
+                "p95": 0.0,
+                "max": 0.0,
+                "p99": 0.0
+              },
+              "observation_after_resource_wait_elapsed": {
+                "count": 600,
+                "mean": 5.909704169025645,
+                "p50": 5.837300035636872,
+                "p95": 6.637555011548101,
+                "max": 8.651599986478686,
+                "p99": 7.779239971423521
+              },
+              "observation_resource_wait": {
+                "count": 600,
+                "mean": 0.0006394992427279552,
+                "p50": 0.000600004568696022,
+                "p95": 0.000800006091594696,
+                "max": 0.005999929271638393,
+                "p99": 0.001100008375942707
+              },
+              "other_elapsed": {
+                "count": 600,
+                "mean": 0.24345783322739104,
+                "p50": 0.23634993704035878,
+                "p95": 0.2826650452334433,
+                "max": 0.4697999684140086,
+                "p99": 0.35457713995128864
+              },
+              "position_correction": {
+                "count": 600,
+                "mean": 0.18215566776537648,
+                "p50": 0.17690006643533707,
+                "p95": 0.2166100137401371,
+                "max": 0.4960000514984131,
+                "p99": 0.3019130858592689
+              },
+              "projection": {
+                "count": 600,
+                "mean": 0.5560035017939905,
+                "p50": 0.5398999783210456,
+                "p95": 0.6808999518398194,
+                "max": 1.2462000595405698,
+                "p99": 0.8551339898258445
+              },
+              "protection_raster": {
+                "count": 600,
+                "mean": 0.3282126646566515,
+                "p50": 0.31759991543367505,
+                "p95": 0.3997099003754555,
+                "max": 0.54390006698668,
+                "p99": 0.47615201561711706
+              },
+              "shared_preparation": {
+                "count": 600,
+                "mean": 0.003947497655948003,
+                "p50": 0.003800028935074806,
+                "p95": 0.004500034265220165,
+                "max": 0.01850002445280552,
+                "p99": 0.005923928692936876
+              }
+            },
+            "stages_thread_cpu_ms": null
+          }
+        }
+      }
+    }
+  },
+  "timing_semantics": {
+    "serial": "direct independent core call, one frame at a time",
+    "burst": "up to four simultaneous caller threads, synchronous independent adapter",
+    "all_frames": "every supplied frame returns to its originating caller; no skipping",
+    "source": "input calibration/motion supplied; no camera estimation, GPU or ad rendering",
+    "excluded": "generation/decoding, frozen physical-width warmup, observer startup, scoring and I/O",
+    "startup_preparation": "--prepare-inputs passes only first-frame shape/mask dtype to explicit startup for allocation, page touch and attachment; returned startup info preserves actual allocated bytes/no-images metadata; no user pixels, LSD, projection, raster or submitted frame are hidden in this option",
+    "first_frame": "first live calls are included; no timed-frame priming or discarded outliers",
+    "tail_metrics": "P99 uses NumPy percentile with the same interpolation as P95; >=10ms ratio and consecutive slow-frame runs use dataset source input_seq order, not thread completion order",
+    "elapsed_partition": "in-process core stages, or caller lane_wait/validation/copy/send/roundtrip/other when a frame-process pool is used; roundtrip contains worker execution and is never added to worker timers",
+    "observation_after_wait": "elapsed observation minus explicit resource wait; includes scheduling, locks, IPC and worker execution, not pure CPU",
+    "observer_subtimers": "LSD/sampling/SVD are summed parent-task wall intervals, nested in observation; they overlap under parallelism and cannot be added to the core partition",
+    "worker_pipeline": "independent_process metadata and worker_pipeline_ms are recorded separately; worker_core/envelope/return_delay are nested diagnostics and are not added to caller roundtrip",
+    "caller_identity": "ordering.execution_thread_id identifies the synchronous API caller; independent_process PID metadata identifies a separate algorithm worker when present",
+    "cpu": "caller_thread_cpu_ms is a diagnostic-only originating-thread counter, excluding worker threads/processes; Windows single-frame readings may be quantized to 0 or 15.625ms and can exceed wall time. Stage CPU is unavailable. Do not infer GIL wait or pure CPU from these counters or wall minus wait; compare independent process lanes as a separate execution architecture",
+    "synthetic": "one/two-line views are calibrated in-frame zoom/crops; three-line view is the unchanged synthetic source with identity transform. Parent counts are checked per frame; use projection_jitter for a continuous three-parent workload. Not real broadcast validation",
+    "historical": "recorded input and full output metadata/hash equality; not a remeasurement of old wall times"
+  },
+  "source_sha256_at_end": {
+    "configs/baseline.json": "5284754281c2aea1cba4dd4b012b593e3a59513bfdbe9de1e4249c91fb7e2f0e",
+    "configs/stage12.json": "128783c629c209cbeb4ada1c5c776d7d6ef1d275b6dac118d867eca077e5531b",
+    "configs/visibility_robust_weak.json": "1fc558aa6806437be7c03a779cb1cbfa29b272e1d045c87d1ae554748a398afb",
+    "configs/visibility_soft.json": "65260eec2f12f988d75bdf4446024e47bcb640fa4d6c7c8f83eea6dbb2c99073",
+    "pyproject.toml": "4e42dbea744008704e03ebecc77f8fa09a7afacc63000d13af8f1ffae6164ec8",
+    "requirements-baseline.txt": "12317433f69d3307d3f0d8fe8de3d2e98b37f40a13fac8b76ba3bdc892a490d2",
+    "requirements.txt": "cbf77f4e180c8c6d900bda30be060b5285d5ebea0e7e67eb99cdef023c1913ab",
+    "scripts/__init__.py": "d727ec515906f60bb21540516629d59f50df55e819f694376ffe480998f9e68e",
+    "scripts/audits/__init__.py": "b2f88c13be2ff0a47128c5688c57bf6b69a677054b79c1512be8a431ea5cb531",
+    "scripts/audits/audit_calibrated_artifacts.py": "13c28d3b55d8c515e149a5c9a1512ad63ae1f7deed4494eb902a193bd139f2c2",
+    "scripts/audits/audit_full_line_artifacts.py": "87f3239bf5295ea8a2aa4eea48744096386319b7d1ce86b3fce51e5b6e708398",
+    "scripts/audits/audit_independent_latency.py": "0a140e2cedac8c08dbd503384466b5772703bf1a91dbdb9bf0af251da0ee0059",
+    "scripts/audits/audit_processing_modes.py": "7a80d9c1a391193e7122f5c5d74d2a0d22dd4e61e4c8c142395a63a624c95a83",
+    "scripts/audits/audit_protection_artifacts.py": "100c5afddd07011711f5b549420a0e8c4b0c8a1b3745c4fb3545f807228304c3",
+    "scripts/audits/audit_refined_artifacts.py": "793108fdd726cbf500b579be340ec8124d0366fca5a2385077c12fdabf14e074",
+    "scripts/audits/audit_visibility_release.py": "2320f3bb6311e46e20babcdd8a904c2271833f688f95be72e68f1bf2edbdd6a7",
+    "scripts/audits/audit_width_warmup.py": "a88d5e3fcff204d661f7027e7e291dc92c145c829331325222628df746e8f5c1",
+    "scripts/audits/compare_visibility_runs.py": "5683a2b42d234b4e102a8a83e3bf4981ba71aa65d2672e874991c282edf1a76f",
+    "scripts/benchmarks/__init__.py": "b06a615a1edbf71f8e255d37817a9afa8928cde15cac795a1a72a63d4d4afee5",
+    "scripts/benchmarks/benchmark_independent_latency.py": "fada533bd24b05487a15bb3be82e106bf45de23d9016decab8cada6423efccbe",
+    "scripts/benchmarks/benchmark_realtime.py": "66d84e7eb18451a04052490eb34242a24da2f641237fcbb558d725b32252b808",
+    "scripts/benchmarks/benchmark_synchronous_ordering.py": "00bca3b72f674d0b46eca13de2d5a85e1206aa60c7766f16df9e05fcb3798acb",
+    "scripts/benchmarks/run_benchmark.py": "4a3548c6edea470fc5a1f5f98be1f7fd83939647974a7b9446080ac1614f7fc0",
+    "scripts/data/__init__.py": "ee2850d72fee6fa6e49527064ff849157239cacdd1c96e4d6f4e0fbcd63afbeb",
+    "scripts/data/prepare_calibrated_samples.py": "54196b3cd522e618cb90db593df894d5aa9db867a11b3395a9dc3deba1f42c28",
+    "scripts/data/prepare_public_holdout.py": "7c2b0d61aab342b5eb24adefbf31ffa0a297af500fabac7ff4df8879e830f037",
+    "scripts/development/__init__.py": "a91bbc20c62b00478481504fbaaf17a1b46e741910fc0935098dc78b49ae738a",
+    "scripts/development/build_native_lsd.py": "820d144f0caf38febaa02054477627d03e5a4c927677464ff0a22004e2065565",
+    "scripts/development/run_native_tests.py": "ec89269a098012ad197d8825c6c4d20193ba851d73eeaea6b40b761ae5753e4e",
+    "scripts/diagnostics/__init__.py": "b2261f8062463d047b6565015311e13a8be3d52639e00b5c507989c9d5065b75",
+    "scripts/diagnostics/diagnose_calibrated_temporal.py": "754c7868532a8fcd39e718f91306bc3488c2a68f1eb1f1df50b111c8cea26cb8",
+    "scripts/diagnostics/probe_refined_timing.py": "45a58c532c9a232a35c4a6c7e6ede3b1631c74ac7a1920cdf69ffe0f88e830c3",
+    "scripts/evaluation/__init__.py": "7cedda8e1e2e4d5fe4ae42c6091d3d59c8ac1a2855d9f3d1340885a9fbc0ec0d",
+    "scripts/evaluation/run_calibrated_demo.py": "357b508eba15c95a3c3fd2c2bb628cfc0b9e0eeebb6010fcc2df625c73ce804b",
+    "scripts/evaluation/run_compare.py": "c465f332dfc17444c8f368483b41149f22628ec97fe4438ba9ef10bfaa827e60",
+    "scripts/evaluation/run_full_line_compare.py": "04b91d67afcdc114b29396d32d3c47bad5a42826d3c91d66f7d38282d4099ee7",
+    "scripts/evaluation/run_protection_compare.py": "a3bdb0a1335335acc82f136177b5f15556d21cb6e0ccac95926c481c516ae550",
+    "scripts/evaluation/run_refined_compare.py": "0b749424dc5d5086327cd476b2db11d7be24646402ced8a5d21b69d2e277b789",
+    "scripts/evaluation/run_synthetic.py": "328cb89b10e0b5bb6e7fb631fadb012c79c15de8f5098bfbcf34658f5611a783",
+    "scripts/evaluation/run_video.py": "d6f72e5277254fb69c0bd5e8d835917786b4f6dcbf7cb76ccdb491315f9deeeb",
+    "scripts/evaluation/run_visibility_compare.py": "6450fc8aa0293682bc8bbe1397a3bef56d1ba3b8ed30ffa6561a38c866852e8d",
+    "scripts/evaluation/run_visibility_stress.py": "4964ce29d6360f04958fdf8297b6bff7430714bff2fc5adbf6575f503d358872",
+    "scripts/evaluation/run_weak_holdout.py": "ebf6fb1bbcb207534dd55895e8a745b124e39388dd1890d76b5726e6c511d715",
+    "scripts/integration/__init__.py": "cbec216a119d064c9a5058ba58ffa3f173406abef54ec5eabb356a9b30d2f985",
+    "scripts/integration/check_full_line_renderer.py": "b4f9985da0f2d7b4af40b688992af6ca3afcd17dadd636c82795916a27d5393d",
+    "scripts/integration/check_protection_renderer.py": "512c7759c8e8d5251664db561f1024bc97549d022b32d82c10cfabf1fc5f7bc3",
+    "scripts/integration/check_realtime_pipeline.py": "9f131debc972bba335d67709f81a011d5bf879044c80ac1d828261f4f24e156e",
+    "scripts/integration/check_refined_e2e.py": "125f5322356c4d5d2e955874d39fa0c9bb9f4536e658db9b498820fbd8cb6c6c",
+    "scripts/release/__init__.py": "a06e9d0e1fe5c6859eb28e949b1a39009e3583840b39fa325adbf60728a90295",
+    "scripts/release/collect_repository_artifacts.py": "628ab3eb249479aaacb2a583452677876c453854d51d245c6a44e5d54afdfac3",
+    "scripts/release/correct_protection_report_provenance.py": "99a0319d47aed5afdb45f418b5e68d5e6f8a9c96f051ebedd03d23819402434d",
+    "scripts/release/publish_refined_report.py": "aa0d4777fde31573a05f1bca9495e80752b218220d12682502323fb6971f377d",
+    "scripts/visualization/__init__.py": "51a0aecbeb6f5c83263b23afb0462fc03c07665599b8619986e2faad8d1450ed",
+    "scripts/visualization/render_protection_focus.py": "0c936c2800ca2b40c0010845a9ba680c00f74c8a0263feec9944f38cb4cd07b7",
+    "scripts/visualization/render_visibility_focus.py": "1d01399e0e7ca766bd1047077a2479a06f995ebf07e9deeeb1bd6101ab2eb491",
+    "scripts/visualization/run_sample_panels.py": "d3362f18172d6e5311ec451562e147de25cfc751ef70131ac8d19266d500f12a",
+    "white_line/__init__.py": "cc7adb894151e8b343a5817e4047942d81959152cc86ca2471e12f1204c578ae",
+    "white_line/_native_lsd.c": "7e0a61b414056786be91fef411af197bd812d4f613f6ebb5554f210fce8cbb6c",
+    "white_line/_native_lsd.py": "a9a6ac0ff50f05364137f016984d5e4fb035ae6488ba329839b4930034d86f7c",
+    "white_line/baseline.py": "be961eb5f8545849b9cb50a7cf50b2e41c9e7c9415d4191e5f88bb5259a2ed62",
+    "white_line/baselines/__init__.py": "6571c8e4411b70681f4b5a831971f107e146971ca6d4488ee12ea7584a3d7df0",
+    "white_line/baselines/calibrated_v1/__init__.py": "cc7adb894151e8b343a5817e4047942d81959152cc86ca2471e12f1204c578ae",
+    "white_line/baselines/calibrated_v1/calibrated_pipeline.py": "1502d8231a017049779ae444cb1d88892a7314f229224db68590132180a679f9",
+    "white_line/baselines/calibrated_v1/integration.py": "0f6a4ae6721852728ff497f09607dd026f90813fd0acb23c0126ba4464a476e6",
+    "white_line/baselines/calibrated_v1/observations.py": "c26897ee55965c9c602caf4b12c6b6d2fa59a6fc9426d01b61b5d1d4da5cefcd",
+    "white_line/baselines/calibrated_v1/pixel_temporal.py": "41fe765dce34e7726ca34ff29b9f91f8e5eca1c75c707efc7ed0cd70f41b7417",
+    "white_line/baselines/calibrated_v1/projected_regions.py": "4a6ce9a5fb89110479b6c07fdb625f07fe22c47f1f1e89b71528dfb0b56b0d2b",
+    "white_line/baselines/calibrated_v1/SNAPSHOT.json": "cb714088390e842ce7d8e1f6a21e91aaeb39884346d130b5ccb7ba5109efade5",
+    "white_line/baselines/calibrated_v1/soft_visibility.py": "ca736eee4ba5a2522c58e58612f18108aa146f7df9b7855e9fc06ac88653bf7e",
+    "white_line/baselines/full_line_v1/__init__.py": "cc7adb894151e8b343a5817e4047942d81959152cc86ca2471e12f1204c578ae",
+    "white_line/baselines/full_line_v1/baselines/__init__.py": "6571c8e4411b70681f4b5a831971f107e146971ca6d4488ee12ea7584a3d7df0",
+    "white_line/baselines/full_line_v1/baselines/calibrated_v1/__init__.py": "cc7adb894151e8b343a5817e4047942d81959152cc86ca2471e12f1204c578ae",
+    "white_line/baselines/full_line_v1/baselines/calibrated_v1/calibrated_pipeline.py": "1502d8231a017049779ae444cb1d88892a7314f229224db68590132180a679f9",
+    "white_line/baselines/full_line_v1/baselines/calibrated_v1/integration.py": "0f6a4ae6721852728ff497f09607dd026f90813fd0acb23c0126ba4464a476e6",
+    "white_line/baselines/full_line_v1/baselines/calibrated_v1/observations.py": "c26897ee55965c9c602caf4b12c6b6d2fa59a6fc9426d01b61b5d1d4da5cefcd",
+    "white_line/baselines/full_line_v1/baselines/calibrated_v1/pixel_temporal.py": "41fe765dce34e7726ca34ff29b9f91f8e5eca1c75c707efc7ed0cd70f41b7417",
+    "white_line/baselines/full_line_v1/baselines/calibrated_v1/projected_regions.py": "4a6ce9a5fb89110479b6c07fdb625f07fe22c47f1f1e89b71528dfb0b56b0d2b",
+    "white_line/baselines/full_line_v1/baselines/calibrated_v1/SNAPSHOT.json": "cb714088390e842ce7d8e1f6a21e91aaeb39884346d130b5ccb7ba5109efade5",
+    "white_line/baselines/full_line_v1/baselines/calibrated_v1/soft_visibility.py": "ca736eee4ba5a2522c58e58612f18108aa146f7df9b7855e9fc06ac88653bf7e",
+    "white_line/baselines/full_line_v1/block_lsd.py": "e5296ce151e7e0ad2eae776c93df76689c477614ef4c27ccbece0f9c7f1be4d1",
+    "white_line/baselines/full_line_v1/calibrated_pipeline.py": "1502d8231a017049779ae444cb1d88892a7314f229224db68590132180a679f9",
+    "white_line/baselines/full_line_v1/full_line.py": "645886552745afe0b51db37aa0e87f8f0a10c4551b394ba5f3657134ed63ba2b",
+    "white_line/baselines/full_line_v1/integration.py": "0f6a4ae6721852728ff497f09607dd026f90813fd0acb23c0126ba4464a476e6",
+    "white_line/baselines/full_line_v1/motion.py": "9b9daf95877681d164687919a7fdb3b6dfe4732f68f560d03bd440cdeb26b1fe",
+    "white_line/baselines/full_line_v1/observations.py": "c26897ee55965c9c602caf4b12c6b6d2fa59a6fc9426d01b61b5d1d4da5cefcd",
+    "white_line/baselines/full_line_v1/pixel_temporal.py": "41fe765dce34e7726ca34ff29b9f91f8e5eca1c75c707efc7ed0cd70f41b7417",
+    "white_line/baselines/full_line_v1/projected_regions.py": "4a6ce9a5fb89110479b6c07fdb625f07fe22c47f1f1e89b71528dfb0b56b0d2b",
+    "white_line/baselines/full_line_v1/protection.py": "dd5e60e8eb62fe7324b812ff6cd72778e900aba0f819f40d78cc676736c43a3c",
+    "white_line/baselines/full_line_v1/protection_compositing.py": "5d9ff3b3c1ab08747b9c10cf57695a8d68fcfb3f8b1826a32fc9d1b3e0ee209f",
+    "white_line/baselines/full_line_v1/SNAPSHOT.json": "f4444ea96e1b6514438537bc15e35fd78ead5281879ea8f98a9d62640f49d8bb",
+    "white_line/baselines/full_line_v1/soft_visibility.py": "ca736eee4ba5a2522c58e58612f18108aa146f7df9b7855e9fc06ac88653bf7e",
+    "white_line/baselines/full_line_v1/width_calibration.py": "e88d9800f72c2ceaae722333926b829711a15fdcb7cd308d50f821179d9bc9b3",
+    "white_line/baselines/protection_v1/__init__.py": "cc7adb894151e8b343a5817e4047942d81959152cc86ca2471e12f1204c578ae",
+    "white_line/baselines/protection_v1/baselines/__init__.py": "6571c8e4411b70681f4b5a831971f107e146971ca6d4488ee12ea7584a3d7df0",
+    "white_line/baselines/protection_v1/baselines/calibrated_v1/__init__.py": "cc7adb894151e8b343a5817e4047942d81959152cc86ca2471e12f1204c578ae",
+    "white_line/baselines/protection_v1/baselines/calibrated_v1/calibrated_pipeline.py": "1502d8231a017049779ae444cb1d88892a7314f229224db68590132180a679f9",
+    "white_line/baselines/protection_v1/baselines/calibrated_v1/integration.py": "0f6a4ae6721852728ff497f09607dd026f90813fd0acb23c0126ba4464a476e6",
+    "white_line/baselines/protection_v1/baselines/calibrated_v1/observations.py": "c26897ee55965c9c602caf4b12c6b6d2fa59a6fc9426d01b61b5d1d4da5cefcd",
+    "white_line/baselines/protection_v1/baselines/calibrated_v1/pixel_temporal.py": "41fe765dce34e7726ca34ff29b9f91f8e5eca1c75c707efc7ed0cd70f41b7417",
+    "white_line/baselines/protection_v1/baselines/calibrated_v1/projected_regions.py": "4a6ce9a5fb89110479b6c07fdb625f07fe22c47f1f1e89b71528dfb0b56b0d2b",
+    "white_line/baselines/protection_v1/baselines/calibrated_v1/SNAPSHOT.json": "cb714088390e842ce7d8e1f6a21e91aaeb39884346d130b5ccb7ba5109efade5",
+    "white_line/baselines/protection_v1/baselines/calibrated_v1/soft_visibility.py": "ca736eee4ba5a2522c58e58612f18108aa146f7df9b7855e9fc06ac88653bf7e",
+    "white_line/baselines/protection_v1/calibrated_pipeline.py": "1502d8231a017049779ae444cb1d88892a7314f229224db68590132180a679f9",
+    "white_line/baselines/protection_v1/integration.py": "0f6a4ae6721852728ff497f09607dd026f90813fd0acb23c0126ba4464a476e6",
+    "white_line/baselines/protection_v1/motion.py": "9b9daf95877681d164687919a7fdb3b6dfe4732f68f560d03bd440cdeb26b1fe",
+    "white_line/baselines/protection_v1/observations.py": "c26897ee55965c9c602caf4b12c6b6d2fa59a6fc9426d01b61b5d1d4da5cefcd",
+    "white_line/baselines/protection_v1/pixel_temporal.py": "41fe765dce34e7726ca34ff29b9f91f8e5eca1c75c707efc7ed0cd70f41b7417",
+    "white_line/baselines/protection_v1/projected_regions.py": "4a6ce9a5fb89110479b6c07fdb625f07fe22c47f1f1e89b71528dfb0b56b0d2b",
+    "white_line/baselines/protection_v1/protection.py": "dd5e60e8eb62fe7324b812ff6cd72778e900aba0f819f40d78cc676736c43a3c",
+    "white_line/baselines/protection_v1/protection_compositing.py": "5d9ff3b3c1ab08747b9c10cf57695a8d68fcfb3f8b1826a32fc9d1b3e0ee209f",
+    "white_line/baselines/protection_v1/SNAPSHOT.json": "241a828b6e73f38efef193f6477b48cca3cd38d6f46e5e72faad3b6538707d42",
+    "white_line/baselines/protection_v1/soft_visibility.py": "ca736eee4ba5a2522c58e58612f18108aa146f7df9b7855e9fc06ac88653bf7e",
+    "white_line/baselines/soft_v2/__init__.py": "cc7adb894151e8b343a5817e4047942d81959152cc86ca2471e12f1204c578ae",
+    "white_line/baselines/soft_v2/baseline.py": "be961eb5f8545849b9cb50a7cf50b2e41c9e7c9415d4191e5f88bb5259a2ed62",
+    "white_line/baselines/soft_v2/benchmark.py": "bff22688ad8f7e90c159cc4b92c935d7d6b4a0e6d093df9c92df4a8969d6a472",
+    "white_line/baselines/soft_v2/compare.py": "cc2fc812dc2a23462a2f18701ce0404a5e1765121341d1977210689dbdcd65e7",
+    "white_line/baselines/soft_v2/config.json": "63842203877f241c3916b92c4f03b1ff96c02e71856e2b021877b2f7119801ae",
+    "white_line/baselines/soft_v2/evaluate_synthetic.py": "fc5bc455e6c2d0d9c1f423e48670192ef6ce2dc38ab0af417d0545237cef6295",
+    "white_line/baselines/soft_v2/evaluate_video.py": "5e86b372b7c7d3a6faa60a16e756deed737116ab9e798d2e064923a66375e53d",
+    "white_line/baselines/soft_v2/evaluate_visibility.py": "ba806fff0982d4d7613646cbe5642cac4aee70b0083a4b5aa005809cace7c956",
+    "white_line/baselines/soft_v2/fixed.py": "2fdbea139aeb85ecb1fa68baefe6df50c3b24ff1d4987653c32403d2463d5a11",
+    "white_line/baselines/soft_v2/integration.py": "0f6a4ae6721852728ff497f09607dd026f90813fd0acb23c0126ba4464a476e6",
+    "white_line/baselines/soft_v2/legacy/__init__.py": "c22a339f9e788a314a34d7f3a21f7b56862a41ba38fbbca95e8def9968243926",
+    "white_line/baselines/soft_v2/legacy/lsd.py": "8c72b2c7f5cdd46b84146d892a9f9212a0104749fbdb7451d6667ca73bce0a96",
+    "white_line/baselines/soft_v2/legacy/segment_utils.py": "8205b6649894148659e5cb917608913a254cdb3ecec4c0384d6509b3fe02e43d",
+    "white_line/baselines/soft_v2/local_evidence.py": "3011f5d3b3b2212af441245e9a4cdbfda87d59435e389f548972b139fac66628",
+    "white_line/baselines/soft_v2/motion.py": "9b9daf95877681d164687919a7fdb3b6dfe4732f68f560d03bd440cdeb26b1fe",
+    "white_line/baselines/soft_v2/observations.py": "c26897ee55965c9c602caf4b12c6b6d2fa59a6fc9426d01b61b5d1d4da5cefcd",
+    "white_line/baselines/soft_v2/pixel_temporal.py": "5f49f057db77e08d63d7a3c68d9121b7bbd4ec748d1244a693b7c29d4c4f03f4",
+    "white_line/baselines/soft_v2/profiling.py": "c9ff6ef3019bd86088b818df50f7e4d6bee1472c792059939ea36c20cf6c9d82",
+    "white_line/baselines/soft_v2/SNAPSHOT.json": "55e5d17f12cb1bd73e35a4a50e9919fc0a15a797088565024d71e4c75b37d5f8",
+    "white_line/baselines/soft_v2/soft_visibility.py": "8d6c209caa4d6e74272188172dfedbf83e82ff50b470a71d7761566e72d80032",
+    "white_line/baselines/soft_v2/tracker.py": "49b1877da4c4acacefb762e984b4d4b71d60b01b397f5b1290fbe24cf7ac2255",
+    "white_line/baselines/stage12/__init__.py": "cc7adb894151e8b343a5817e4047942d81959152cc86ca2471e12f1204c578ae",
+    "white_line/baselines/stage12/baseline.py": "be961eb5f8545849b9cb50a7cf50b2e41c9e7c9415d4191e5f88bb5259a2ed62",
+    "white_line/baselines/stage12/benchmark.py": "bff22688ad8f7e90c159cc4b92c935d7d6b4a0e6d093df9c92df4a8969d6a472",
+    "white_line/baselines/stage12/compare.py": "cc2fc812dc2a23462a2f18701ce0404a5e1765121341d1977210689dbdcd65e7",
+    "white_line/baselines/stage12/config.json": "128783c629c209cbeb4ada1c5c776d7d6ef1d275b6dac118d867eca077e5531b",
+    "white_line/baselines/stage12/evaluate_synthetic.py": "fc5bc455e6c2d0d9c1f423e48670192ef6ce2dc38ab0af417d0545237cef6295",
+    "white_line/baselines/stage12/evaluate_video.py": "5e86b372b7c7d3a6faa60a16e756deed737116ab9e798d2e064923a66375e53d",
+    "white_line/baselines/stage12/fixed.py": "2fdbea139aeb85ecb1fa68baefe6df50c3b24ff1d4987653c32403d2463d5a11",
+    "white_line/baselines/stage12/integration.py": "0f6a4ae6721852728ff497f09607dd026f90813fd0acb23c0126ba4464a476e6",
+    "white_line/baselines/stage12/legacy/__init__.py": "c22a339f9e788a314a34d7f3a21f7b56862a41ba38fbbca95e8def9968243926",
+    "white_line/baselines/stage12/legacy/lsd.py": "8c72b2c7f5cdd46b84146d892a9f9212a0104749fbdb7451d6667ca73bce0a96",
+    "white_line/baselines/stage12/legacy/segment_utils.py": "8205b6649894148659e5cb917608913a254cdb3ecec4c0384d6509b3fe02e43d",
+    "white_line/baselines/stage12/local_evidence.py": "3011f5d3b3b2212af441245e9a4cdbfda87d59435e389f548972b139fac66628",
+    "white_line/baselines/stage12/motion.py": "9b9daf95877681d164687919a7fdb3b6dfe4732f68f560d03bd440cdeb26b1fe",
+    "white_line/baselines/stage12/observations.py": "c26897ee55965c9c602caf4b12c6b6d2fa59a6fc9426d01b61b5d1d4da5cefcd",
+    "white_line/baselines/stage12/profiling.py": "c9ff6ef3019bd86088b818df50f7e4d6bee1472c792059939ea36c20cf6c9d82",
+    "white_line/baselines/stage12/SNAPSHOT.json": "7586b000640e2b113f9c9e403d79044087eaefaecda29213e5d6ee30cfed7f15",
+    "white_line/baselines/stage12/tracker.py": "f9bae546d4242a1c03afb3cc83f0bce697ae6e27a7e93180f7fd39b894833b26",
+    "white_line/baselines/weak_v3/__init__.py": "cc7adb894151e8b343a5817e4047942d81959152cc86ca2471e12f1204c578ae",
+    "white_line/baselines/weak_v3/baseline.py": "be961eb5f8545849b9cb50a7cf50b2e41c9e7c9415d4191e5f88bb5259a2ed62",
+    "white_line/baselines/weak_v3/benchmark.py": "bff22688ad8f7e90c159cc4b92c935d7d6b4a0e6d093df9c92df4a8969d6a472",
+    "white_line/baselines/weak_v3/compare.py": "cc2fc812dc2a23462a2f18701ce0404a5e1765121341d1977210689dbdcd65e7",
+    "white_line/baselines/weak_v3/config.json": "83701fc621564d667ce172c93f0e528cbeb9273033034f3aa2236ed63bb21cf4",
+    "white_line/baselines/weak_v3/evaluate_synthetic.py": "fc5bc455e6c2d0d9c1f423e48670192ef6ce2dc38ab0af417d0545237cef6295",
+    "white_line/baselines/weak_v3/evaluate_video.py": "5e86b372b7c7d3a6faa60a16e756deed737116ab9e798d2e064923a66375e53d",
+    "white_line/baselines/weak_v3/evaluate_visibility.py": "0211ad471c70442c053f47fc90376d803cbcf0ce26a03e48fc4b50a614dc22fa",
+    "white_line/baselines/weak_v3/fixed.py": "2fdbea139aeb85ecb1fa68baefe6df50c3b24ff1d4987653c32403d2463d5a11",
+    "white_line/baselines/weak_v3/integration.py": "0f6a4ae6721852728ff497f09607dd026f90813fd0acb23c0126ba4464a476e6",
+    "white_line/baselines/weak_v3/legacy/__init__.py": "c22a339f9e788a314a34d7f3a21f7b56862a41ba38fbbca95e8def9968243926",
+    "white_line/baselines/weak_v3/legacy/lsd.py": "8c72b2c7f5cdd46b84146d892a9f9212a0104749fbdb7451d6667ca73bce0a96",
+    "white_line/baselines/weak_v3/legacy/segment_utils.py": "8205b6649894148659e5cb917608913a254cdb3ecec4c0384d6509b3fe02e43d",
+    "white_line/baselines/weak_v3/local_evidence.py": "3011f5d3b3b2212af441245e9a4cdbfda87d59435e389f548972b139fac66628",
+    "white_line/baselines/weak_v3/motion.py": "9b9daf95877681d164687919a7fdb3b6dfe4732f68f560d03bd440cdeb26b1fe",
+    "white_line/baselines/weak_v3/observations.py": "c26897ee55965c9c602caf4b12c6b6d2fa59a6fc9426d01b61b5d1d4da5cefcd",
+    "white_line/baselines/weak_v3/pixel_temporal.py": "6a47ba1291e511caf985c4172e7f5f592236ec884f00a722c0f18e9f38cf778d",
+    "white_line/baselines/weak_v3/profiling.py": "c9ff6ef3019bd86088b818df50f7e4d6bee1472c792059939ea36c20cf6c9d82",
+    "white_line/baselines/weak_v3/SNAPSHOT.json": "91ec0698c8759e5c34b6d02602d7dfba9836ba1fa89e876250e80f59bd9ebcc4",
+    "white_line/baselines/weak_v3/soft_visibility.py": "2b8d70a3168085ed210fece6478f9e2f508f0b268567f26b4c7e389b7a64489b",
+    "white_line/baselines/weak_v3/tracker.py": "56bc1b97fcdbc1c01ce950ca88675457c05af88479009c0b3b6a7f9a67c5c80b",
+    "white_line/baselines/weak_v3/weak_visibility_scene.py": "5277a3e14914fc23bd9bb62c874228c2afc5d4e33f088e83d97f07a40e278261",
+    "white_line/benchmark.py": "bff22688ad8f7e90c159cc4b92c935d7d6b4a0e6d093df9c92df4a8969d6a472",
+    "white_line/block_lsd.py": "2f8f809c931cba96a224029b9b5cbd6d005694bb04edcd9a77230b2b77869c8a",
+    "white_line/calibrated_data.py": "0f291a97cfc590f3164651f08d69e2b2b1a595d1ee9b30f3c5809c23d320f335",
+    "white_line/calibrated_pipeline.py": "1502d8231a017049779ae444cb1d88892a7314f229224db68590132180a679f9",
+    "white_line/compare.py": "cc2fc812dc2a23462a2f18701ce0404a5e1765121341d1977210689dbdcd65e7",
+    "white_line/evaluate_calibrated.py": "2c49f866b55c0b0c6f5bbb4dfa16c139fdc66da2e0324d036e9e0aecda78010a",
+    "white_line/evaluate_full_line.py": "0a896403810330d2813404c82fa4c67d54a38b0b1420a132a45d326e25c7db86",
+    "white_line/evaluate_protection.py": "b57ff790c3ae36b9916551331b4c0aa4bcbbcff0a5e04207a51e01e889ee513c",
+    "white_line/evaluate_refined.py": "0fd70f91877da2da71ff9ad251cbd5cf8aa5dbd930774722b51a15c95bf4bf0e",
+    "white_line/evaluate_synthetic.py": "fc5bc455e6c2d0d9c1f423e48670192ef6ce2dc38ab0af417d0545237cef6295",
+    "white_line/evaluate_video.py": "5e86b372b7c7d3a6faa60a16e756deed737116ab9e798d2e064923a66375e53d",
+    "white_line/evaluate_visibility.py": "d05e717f4b93204d7ca6ddf11499938d8e3ee5c9c73bc376b54c54e962f8ae14",
+    "white_line/fixed.py": "2fdbea139aeb85ecb1fa68baefe6df50c3b24ff1d4987653c32403d2463d5a11",
+    "white_line/full_line.py": "145332588bb845bec57eedd6535966229276b561a8e5911bfb48b08449d7bf5a",
+    "white_line/full_line_scenes.py": "4dcf72eef268a83b546e038f1e282a48045187e6d46d957d8b7675046c4139f0",
+    "white_line/geometry_filter.py": "cbaee05bfd0dfbf92b08c48be0e91502e72cd4bef3158172606f9c8eac0ebd24",
+    "white_line/independent_process.py": "f07186e1c0735c64ab1ff681e92a042ae17a672544b7575f3f4a58f34d9ba6d4",
+    "white_line/integration.py": "0f6a4ae6721852728ff497f09607dd026f90813fd0acb23c0126ba4464a476e6",
+    "white_line/legacy/__init__.py": "c22a339f9e788a314a34d7f3a21f7b56862a41ba38fbbca95e8def9968243926",
+    "white_line/legacy/lsd.py": "8c72b2c7f5cdd46b84146d892a9f9212a0104749fbdb7451d6667ca73bce0a96",
+    "white_line/legacy/segment_utils.py": "8205b6649894148659e5cb917608913a254cdb3ecec4c0384d6509b3fe02e43d",
+    "white_line/local_evidence.py": "3011f5d3b3b2212af441245e9a4cdbfda87d59435e389f548972b139fac66628",
+    "white_line/motion.py": "9b9daf95877681d164687919a7fdb3b6dfe4732f68f560d03bd440cdeb26b1fe",
+    "white_line/observation_preprocessing.py": "28f396c1dda71aec9f06ee29c81dab0f4d19ad6efb59921c985dda58e2293e87",
+    "white_line/observations.py": "05aa3379d0161b3cf38da237d55c80ab8a7f4c2b25a1fadd1b4581cbdbf78163",
+    "white_line/ordered_pipeline.py": "8d5d79b9a5aa5b9e40aebdeb2dd1b8aebc38e26fb551180d07487340c2c44460",
+    "white_line/parallel_observation.py": "cc3a92da7cb5855252dbd04b304935e5306cac10f049769a8039367eb42f8dd7",
+    "white_line/pixel_temporal.py": "41fe765dce34e7726ca34ff29b9f91f8e5eca1c75c707efc7ed0cd70f41b7417",
+    "white_line/profile_observation.py": "f3f5f92b0c76516391ff12d96dfe3a5ee6a483e4aee34850e8067e3a6dce4399",
+    "white_line/profiling.py": "c9ff6ef3019bd86088b818df50f7e4d6bee1472c792059939ea36c20cf6c9d82",
+    "white_line/projected_regions.py": "2134da41064eb15e6d75258ad7bbd4ff62430e2f36d9fed2301dde7476b7dba1",
+    "white_line/protection.py": "e4d305fbbc79f5216c373140ca533ea2d3025ad7314c61cd568a04dd811664c1",
+    "white_line/protection_compositing.py": "5d9ff3b3c1ab08747b9c10cf57695a8d68fcfb3f8b1826a32fc9d1b3e0ee209f",
+    "white_line/protection_scenes.py": "427891423036282ea3dc394da07afa3312eef3045a1171ff53f8590364b5ff1c",
+    "white_line/soft_visibility.py": "ca736eee4ba5a2522c58e58612f18108aa146f7df9b7855e9fc06ac88653bf7e",
+    "white_line/synchronous_ordering.py": "3031db16b19daa5d5a3b3e976e864833379852932d2d78a1ce953fd0a66d3de8",
+    "white_line/tracker.py": "1f0743e0ee6459d5f714b6e9f9215182706c298b697f6e32380a9777501f77a3",
+    "white_line/weak_visibility_scene.py": "5277a3e14914fc23bd9bb62c874228c2afc5d4e33f088e83d97f07a40e278261",
+    "white_line/width_calibration.py": "66a25ef8f1997cb03d30527d8844b25636faff1e30537f8e4c41b72fa292f604"
+  },
+  "reference_files_sha256": {},
+  "summary": {
+    "frames": 1200,
+    "processed": 1200,
+    "failed_frames": 0,
+    "dropped_frames": 0,
+    "serial_burst_numeric_exact_frames": 1200,
+    "serial_burst_bitwise_exact_frames": 1200,
+    "historical_compared_frames": 0,
+    "historical_exact_frames": 0
+  },
+  "status": "exact"
+}
