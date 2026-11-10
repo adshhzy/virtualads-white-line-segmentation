@@ -2,6 +2,12 @@
 
 virtualAds 内独立的足球白直线检测/分割优化子项目，来自[原始讨论](https://chatgpt.com/c/6adb4360-3e00-83ec-8c27-b344f1ff12b8)。业务入口接收完整图像与逐帧标定，仅保护中圈内中线、左右禁区弧下直线三个固定子段。新入口预热冻结场次线宽，沿整条物理父线分块观察并修正位置，再输出广告保留原视频所需的 `protection_alpha`；原 `visible_mask` 与上一版保护入口继续保留。原始附件、自动单目标 tracker 与历史基线完整保留。
 
+## 接回原系统
+
+外部已经提供白线投影端点和像素线宽时，使用 `process_projected()`。完整输入/返回合同、多线程同步调用、有序与独立模式切换、ROI `protection_alpha` 到原 GPU renderer 的接法，见[外部投影接入文档](docs/PROJECTED_ENDPOINTS_INTEGRATION.md)。可直接运行[完整示例](scripts/integration/projected_endpoints_demo.py)，并查看[已验证的 1080p 接入演示](outputs/projected_endpoints_integration_release/python/index.html)。
+
+交给 coding agent 融合时，先让它阅读根目录的 [AGENT.md](AGENT.md)；[AGENTS.md](AGENTS.md) 提供自动发现入口。两份说明明确原系统与子模块的职责、同步接口、帧身份、坐标/线宽和合成语义，检测核心与冻结历史基线保持不变。
+
 ## 代码与工具目录
 
 运行脚本按用途集中到 `scripts/`，根目录只保留项目说明和配置。核心导入仍使用 `white_line.full_line`、`white_line.synchronous_ordering` 等原路径。目录职责、常用入口和全部旧路径迁移表见[代码库结构](docs/REPOSITORY_STRUCTURE.md)。历史基线和已发布结果保留原始字节；文档中的现行命令使用新脚本路径。

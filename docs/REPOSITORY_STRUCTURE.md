@@ -138,3 +138,12 @@ from white_line.protection_compositing import attach_protection
 | `scripts/publish_refined_report.py` | `scripts/release/publish_refined_report.py` |
 | `scripts/render_protection_focus.py` | `scripts/visualization/render_protection_focus.py` |
 | `scripts/run_native_tests.py` | `scripts/development/run_native_tests.py` |
+
+## 外部投影接入交接
+
+- [AGENT.md](../AGENT.md) 是 coding agent 融合任务的阅读入口，[AGENTS.md](../AGENTS.md) 转到该说明。
+- [PROJECTED_ENDPOINTS_INTEGRATION.md](PROJECTED_ENDPOINTS_INTEGRATION.md) 定义输入/返回、同步并发、模式切换、错误和合成合同。
+- [projected_endpoints_demo.py](../scripts/integration/projected_endpoints_demo.py) 提供外部端点/线宽 → 分割 → 参考广告合成的完整可运行示例。
+- [test_projected_endpoints_demo.py](../tests/test_projected_endpoints_demo.py) 验证该接入边界。
+
+这些文件不改变核心算法或冻结基线；部署业务导入仍来自 `white_line`，示例脚本用于阅读、运行和适配，不成为新增运行库依赖。
