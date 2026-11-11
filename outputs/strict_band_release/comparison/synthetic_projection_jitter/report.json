@@ -1,0 +1,440 @@
+{
+  "name": "synthetic_projection_jitter",
+  "frames": 60,
+  "methods": [
+    "baseline",
+    "current",
+    "strict_inside_aa",
+    "strict_unbounded"
+  ],
+  "startup_ms": {
+    "baseline": 0.22330000138026662,
+    "current": 0.11799999992945231,
+    "strict_inside_aa": 0.08929999967222102,
+    "strict_unbounded": 0.08100000195554458
+  },
+  "constructor_arguments": {
+    "baseline": {
+      "estimate_motion": false,
+      "diagnostics_level": "full",
+      "observer_options": {
+        "backend": "native",
+        "compute_uncertainty": false
+      },
+      "raster_backend": "native"
+    },
+    "current": {
+      "estimate_motion": false,
+      "diagnostics_level": "full",
+      "observer_options": {
+        "backend": "native",
+        "compute_uncertainty": false
+      },
+      "raster_backend": "native"
+    },
+    "strict_inside_aa": {
+      "estimate_motion": false,
+      "diagnostics_level": "full",
+      "observer_options": {
+        "backend": "native",
+        "compute_uncertainty": false
+      },
+      "raster_backend": "native",
+      "inside_feather_px": 0.5
+    },
+    "strict_unbounded": {
+      "estimate_motion": false,
+      "diagnostics_level": "full",
+      "observer_options": {
+        "backend": "native",
+        "compute_uncertainty": false
+      },
+      "raster_backend": "native",
+      "independent_correction_px": null
+    }
+  },
+  "summary": {
+    "baseline": {
+      "call_wall_ms": {
+        "count": 60,
+        "mean": 67.11442333356293,
+        "p50": 66.20630000179517,
+        "p95": 87.41600500197819,
+        "p99": 89.42917900090833,
+        "max": 89.67810000103782
+      },
+      "slow_at_or_above_10ms": 60,
+      "outside_input_prior_mass": {
+        "count": 60,
+        "mean": 1827.5268472577154,
+        "p50": 1712.0482483290825,
+        "p95": 2385.391603205919,
+        "p99": 2407.2979152335815,
+        "max": 2420.4680186170003
+      },
+      "outside_own_geometry_mass": {
+        "count": 60,
+        "mean": 1500.5508718359395,
+        "p50": 1507.052480330533,
+        "p95": 1559.0484366678288,
+        "p99": 1598.2391495580741,
+        "max": 1640.8123981707795
+      },
+      "total_outside_own_geometry_pixels": 126484,
+      "alpha_l1_over_union_mass": {
+        "count": 59,
+        "mean": 0.09678636719228649,
+        "p50": 0.09600430779796958,
+        "p95": 0.11790384139047197,
+        "p99": 0.13258156139220598,
+        "max": 0.14304811947880683
+      },
+      "ad_residual_color_mae": {
+        "count": 59,
+        "mean": 0.005046398641569997,
+        "p50": 0.005085508855517516,
+        "p95": 0.006050862709710633,
+        "p99": 0.0061739625188681,
+        "max": 0.006195829683192961
+      },
+      "effective_ad_alpha_mae": {
+        "count": 59,
+        "mean": 0.00021909363009888953,
+        "p50": 0.00019353653235406912,
+        "p95": 0.0003357917701508686,
+        "p99": 0.0003565240141230572,
+        "max": 0.00036777478365093534
+      },
+      "normal_endpoint_mae_px": {
+        "count": 177,
+        "mean": 0.02591816120088553,
+        "p50": 0.019528891492767486,
+        "p95": 0.06422613203517416,
+        "p99": 0.087836902650888,
+        "max": 0.12549501262204746
+      },
+      "observations_used": 180,
+      "observation_use_switches": 0,
+      "parent_frames": 180,
+      "ground_truth": {
+        "paint_intrusion_ratio": 0.0014642542558226392,
+        "normal_endpoint_mae_px": {
+          "count": 180,
+          "mean": 0.125457995559978,
+          "p50": 0.12484390145684471,
+          "p95": 0.18247088973369516,
+          "p99": 0.20043488158682418,
+          "max": 0.20750330248189383
+        },
+        "outside_true_footprint_protection_mass": {
+          "count": 60,
+          "mean": 1038.4564116424704,
+          "p50": 1041.091278124336,
+          "p95": 1095.9997313195254,
+          "p99": 1106.752458070363,
+          "max": 1107.9500891194639
+        },
+        "missing_paint_protection_mass": {
+          "count": 60,
+          "mean": 877.2,
+          "p50": 881.5,
+          "p95": 915.0,
+          "p99": 951.64,
+          "max": 954.0
+        }
+      }
+    },
+    "current": {
+      "call_wall_ms": {
+        "count": 60,
+        "mean": 65.43380333296227,
+        "p50": 66.65090000024065,
+        "p95": 76.90381499869545,
+        "p99": 77.93210899795668,
+        "max": 78.65479999964009
+      },
+      "slow_at_or_above_10ms": 60,
+      "outside_input_prior_mass": {
+        "count": 60,
+        "mean": 667.7333333333333,
+        "p50": 716.0,
+        "p95": 991.4,
+        "p99": 1008.56,
+        "max": 1018.0
+      },
+      "outside_own_geometry_mass": {
+        "count": 60,
+        "mean": 0.0,
+        "p50": 0.0,
+        "p95": 0.0,
+        "p99": 0.0,
+        "max": 0.0
+      },
+      "total_outside_own_geometry_pixels": 0,
+      "alpha_l1_over_union_mass": {
+        "count": 59,
+        "mean": 0.36498656673486274,
+        "p50": 0.3757751987231055,
+        "p95": 0.5060910777899962,
+        "p99": 0.520527571145628,
+        "max": 0.52530671890161
+      },
+      "ad_residual_color_mae": {
+        "count": 59,
+        "mean": 0.0051224514072231355,
+        "p50": 0.005152512802352917,
+        "p95": 0.006105127124018635,
+        "p99": 0.006250401044021339,
+        "max": 0.006260875314301522
+      },
+      "effective_ad_alpha_mae": {
+        "count": 59,
+        "mean": 0.0003823126732097643,
+        "p50": 0.00038485083294845544,
+        "p95": 0.0005873094362564873,
+        "p99": 0.0006326234855482724,
+        "max": 0.0006378798382384132
+      },
+      "normal_endpoint_mae_px": {
+        "count": 177,
+        "mean": 0.506156085855177,
+        "p50": 0.49627099500365546,
+        "p95": 0.9396830077383511,
+        "p99": 0.9684429000005381,
+        "max": 0.9841621667870317
+      },
+      "observations_used": 180,
+      "observation_use_switches": 0,
+      "parent_frames": 180,
+      "ground_truth": {
+        "paint_intrusion_ratio": 0.2150428874437123,
+        "normal_endpoint_mae_px": {
+          "count": 180,
+          "mean": 0.5514052091005684,
+          "p50": 0.4498750057653271,
+          "p95": 1.2088478987264788,
+          "p99": 1.2695189739028507,
+          "max": 1.2830919564642445
+        },
+        "outside_true_footprint_protection_mass": {
+          "count": 60,
+          "mean": 147.01666666666668,
+          "p50": 46.5,
+          "p95": 480.34999999999997,
+          "p99": 505.04999999999995,
+          "max": 508.0
+        },
+        "missing_paint_protection_mass": {
+          "count": 60,
+          "mean": 711.6833333333333,
+          "p50": 733.0,
+          "p95": 885.05,
+          "p99": 900.6899999999999,
+          "max": 906.0
+        }
+      }
+    },
+    "strict_inside_aa": {
+      "call_wall_ms": {
+        "count": 60,
+        "mean": 69.85771166655468,
+        "p50": 68.91759999780334,
+        "p95": 89.97891999970307,
+        "p99": 95.4179400004432,
+        "max": 95.98670000195852
+      },
+      "slow_at_or_above_10ms": 60,
+      "outside_input_prior_mass": {
+        "count": 60,
+        "mean": 527.1267342727925,
+        "p50": 594.0800436495331,
+        "p95": 837.9841548569897,
+        "p99": 866.7981674065442,
+        "max": 882.3186814915457
+      },
+      "outside_own_geometry_mass": {
+        "count": 60,
+        "mean": 0.0,
+        "p50": 0.0,
+        "p95": 0.0,
+        "p99": 0.0,
+        "max": 0.0
+      },
+      "total_outside_own_geometry_pixels": 0,
+      "alpha_l1_over_union_mass": {
+        "count": 59,
+        "mean": 0.40759134666473584,
+        "p50": 0.41643072996243397,
+        "p95": 0.5906149614613538,
+        "p99": 0.6106965835072109,
+        "max": 0.6124772344813846
+      },
+      "ad_residual_color_mae": {
+        "count": 59,
+        "mean": 0.005116792708397205,
+        "p50": 0.005146722956001796,
+        "p95": 0.006095535632529512,
+        "p99": 0.006244975429096826,
+        "max": 0.00625483891869207
+      },
+      "effective_ad_alpha_mae": {
+        "count": 59,
+        "mean": 0.00036673269244424705,
+        "p50": 0.0003764935907858129,
+        "p95": 0.0005879252504459442,
+        "p99": 0.0006438195892461303,
+        "max": 0.0006479536975760957
+      },
+      "normal_endpoint_mae_px": {
+        "count": 177,
+        "mean": 0.506156085855177,
+        "p50": 0.49627099500365546,
+        "p95": 0.9396830077383511,
+        "p99": 0.9684429000005381,
+        "max": 0.9841621667870317
+      },
+      "observations_used": 180,
+      "observation_use_switches": 0,
+      "parent_frames": 180,
+      "ground_truth": {
+        "paint_intrusion_ratio": 0.31778188961502707,
+        "normal_endpoint_mae_px": {
+          "count": 180,
+          "mean": 0.5514052091005684,
+          "p50": 0.4498750057653271,
+          "p95": 1.2088478987264788,
+          "p99": 1.2695189739028507,
+          "max": 1.2830919564642445
+        },
+        "outside_true_footprint_protection_mass": {
+          "count": 60,
+          "mean": 84.2789780066148,
+          "p50": 6.581111169673932,
+          "p95": 348.9569051741239,
+          "p99": 365.7995384437221,
+          "max": 373.5073281638324
+        },
+        "missing_paint_protection_mass": {
+          "count": 60,
+          "mean": 618.4614876063321,
+          "p50": 655.0146593263132,
+          "p95": 770.1347146173946,
+          "p99": 774.0437714344439,
+          "max": 776.4011652447662
+        }
+      }
+    },
+    "strict_unbounded": {
+      "call_wall_ms": {
+        "count": 60,
+        "mean": 69.61528666688537,
+        "p50": 68.61910000043281,
+        "p95": 85.61164999864558,
+        "p99": 92.72414699891668,
+        "max": 94.7517999993579
+      },
+      "slow_at_or_above_10ms": 60,
+      "outside_input_prior_mass": {
+        "count": 60,
+        "mean": 912.6,
+        "p50": 956.5,
+        "p95": 1574.2,
+        "p99": 1582.6399999999999,
+        "max": 1585.0
+      },
+      "outside_own_geometry_mass": {
+        "count": 60,
+        "mean": 0.0,
+        "p50": 0.0,
+        "p95": 0.0,
+        "p99": 0.0,
+        "max": 0.0
+      },
+      "total_outside_own_geometry_pixels": 0,
+      "alpha_l1_over_union_mass": {
+        "count": 59,
+        "mean": 0.2570736873346531,
+        "p50": 0.2604269211552845,
+        "p95": 0.3078296932108237,
+        "p99": 0.32056912668806253,
+        "max": 0.3214030414861358
+      },
+      "ad_residual_color_mae": {
+        "count": 59,
+        "mean": 0.00508086974678175,
+        "p50": 0.005121958150814086,
+        "p95": 0.006085010362545659,
+        "p99": 0.006212538726791018,
+        "max": 0.006235500385242678
+      },
+      "effective_ad_alpha_mae": {
+        "count": 59,
+        "mean": 0.00028110800907971644,
+        "p50": 0.0002530683467862907,
+        "p95": 0.0004107044066845035,
+        "p99": 0.00041482756379836665,
+        "max": 0.00041754055165966125
+      },
+      "normal_endpoint_mae_px": {
+        "count": 177,
+        "mean": 0.02591816120088553,
+        "p50": 0.019528891492767486,
+        "p95": 0.06422613203517416,
+        "p99": 0.087836902650888,
+        "max": 0.12549501262204746
+      },
+      "observations_used": 180,
+      "observation_use_switches": 0,
+      "parent_frames": 180,
+      "ground_truth": {
+        "paint_intrusion_ratio": 0.08924682329160842,
+        "normal_endpoint_mae_px": {
+          "count": 180,
+          "mean": 0.125457995559978,
+          "p50": 0.12484390145684471,
+          "p95": 0.18247088973369516,
+          "p99": 0.20043488158682418,
+          "max": 0.20750330248189383
+        },
+        "outside_true_footprint_protection_mass": {
+          "count": 60,
+          "mean": 4.416666666666667,
+          "p50": 4.0,
+          "p95": 9.0,
+          "p99": 10.409999999999997,
+          "max": 11.0
+        },
+        "missing_paint_protection_mass": {
+          "count": 60,
+          "mean": 868.6833333333333,
+          "p50": 874.0,
+          "p95": 908.6999999999999,
+          "p99": 942.8199999999999,
+          "max": 944.0
+        }
+      }
+    }
+  },
+  "checkpoints": [
+    {
+      "index": 0,
+      "path": "frames/00000"
+    },
+    {
+      "index": 20,
+      "path": "frames/00020"
+    },
+    {
+      "index": 30,
+      "path": "frames/00030"
+    },
+    {
+      "index": 59,
+      "path": "frames/00059"
+    }
+  ],
+  "metric_note": "Photo metrics use geometry/support proxies, not paint or grass ground truth. Image thresholds never construct or modify algorithm protection. Derived photo motion is generated, not a real continuous broadcast recording.",
+  "input_contract": "external projected endpoint/width process_projected; no camera estimator",
+  "timing_scope": "synchronous call only; generation/projection/composition/metrics/IO excluded",
+  "source_truth": "independent synthetic coverage"
+}
