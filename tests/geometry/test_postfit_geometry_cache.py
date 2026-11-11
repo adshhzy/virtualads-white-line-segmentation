@@ -63,7 +63,11 @@ class PostfitGeometryCacheTests(unittest.TestCase):
         parent_priors = priors(y0=30., y1=210.)
         image = frame()
         for offset in (-5., 0., 5.):
-            with FullLineSegmenter(estimate_motion=False, processing_mode='independent') as core:
+            # This fixture proves byte compatibility of the historical profile.
+            # The default strict/bounded profile is tested separately.
+            with FullLineSegmenter(estimate_motion=False, processing_mode='independent',
+                    protection_policy='expanded', margin_px=.75, feather_px=1., end_margin_px=1.,
+                    independent_correction_px=None) as core:
                 parent = LineGeometry([160., 30.], [160., 210.], 4., 4.)
                 observed = observation(parent, dx=offset)
                 with patch('white_line.full_line.observe_full_line', return_value=observed):

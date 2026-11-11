@@ -4,12 +4,14 @@
 
 本仓库提供足球白线保护子模块。当前集成目标是：外部系统提供原始 BGR 帧、白线投影端点及完整像素线宽；模块同步返回规定子段的保护 alpha；原 VirtualAds 渲染器把保护与完整前景取 max 后合成广告。相机参数估计、视频解码/编码、广告版位投影继续属于原系统。
 
+当前 `FullLineSegmenter` 默认 strict：外边距/外羽化/端点延长为零，几何内 alpha=1；独立模式只做以本帧投影为锚的有限校正，默认上限同时受 2px 和可见子段宽度限制。迁移前阅读 [严格保护与兼容参数](docs/STRICT_PROTECTION_BAND.md)，不要从旧性能报告推断当前默认策略。
+
 先读：
 
 1. [外部投影接口与完整接入合同](docs/PROJECTED_ENDPOINTS_INTEGRATION.md)。
 2. [完整可运行示例](examples/projected_endpoints_demo.py)。
 3. [两种模式与生命周期](docs/PROCESSING_MODES.md)、[同步重排约定](docs/SYNCHRONOUS_ORDERING.md)。
-4. 按需读 [代码结构](docs/REPOSITORY_STRUCTURE.md)、[目录迁移](docs/CODE_LAYOUT_MIGRATION.md)、[性能配置](docs/TILE_GROUPS.md)、[观察进程比较](docs/OBSERVER_WORKER_COMPARISON.md)。历史报告不是当前机器的实时保证。
+4. 阅读 [严格保护与独立校正](docs/STRICT_PROTECTION_BAND.md)；按需读 [代码结构](docs/REPOSITORY_STRUCTURE.md)、[目录迁移](docs/CODE_LAYOUT_MIGRATION.md)、[性能配置](docs/TILE_GROUPS.md)、[观察进程比较](docs/OBSERVER_WORKER_COMPARISON.md)。历史报告不是当前机器的实时保证。
 
 `AGENT.md` 是本项目约定的交接文件，并非所有 coding agent 都会自动发现的文件名。给 agent 的任务提示应明确包含“请先阅读白线子项目根目录的 AGENT.md 和其中的接入文档”；如项目另有 `AGENTS.md` 自动入口，按其链接阅读本文件。本文没有额外权限确认步骤。
 
@@ -49,10 +51,12 @@
 - 输入原图为 BGR `uint8 H×W×3`，端点为全图坐标。`widths` 两端完整宽度为 `(0,64]` 像素。裁剪、缩放、去畸变时所有几何及遮挡必须同步转换。
 - `process_projected()` 不测量真实世界线宽，不自动稳定外部相机尺度；最终宽度保持当前外部子段投影值。相机缩放抖动可能传入宽度。
 - `protection_alpha` 是 ROI 局部 float32 `[0,1]`，1 保留当前原视频，0 允许广告。它不是白漆概率，不涂白、不修复缺漆。缺漆处保留草地，草地槽仍需验收。
+- `FullLineSegmenter` 默认 `protection_policy="strict"`、三项外扩参数为 0、`inside_feather_px=0`，几何内完整保留、外部为零；向内 AA 非默认，细线可能侵漆。strict 相对校正后几何，不保证相对真实漆边无误差。旧独立函数/`ProtectedWhiteLineSegmenter` 仍默认 expanded，不能统一改写所有默认值。
+- 独立默认 `independent_correction_px=2`、`independent_correction_width_ratio=1`，限制整个子段足迹相对本帧投影的刚性校正；0 纯投影，`None` 恢复旧独立修正。它没有历史，不能当成相邻帧速度限制或上游标定去抖。有序位置跟踪保持原 EMA/adaptive，默认 alpha 仍改为 strict。
 - 主入口 `visible_mask=None`，旧可见性基线保持可用但不能乘回保护图造成孔洞。不要将 `raw_protection_alpha` 与修正 alpha 合并；raw 是对照。
 - `status="protected"` 不保证本帧 LSD 成功；查父线 diagnostics 的 `observation_used/history_used`，无观测可以回退投影/历史。低标定质量可能输出全零 alpha。
-- 遮挡观察 mask 的非零像素用于排除定位证据；最终合成仍需完整人物保护。0/255 观察 mask 转成 `[0,1]` 后才可用于合成。不同保护取 max，已羽化保护只羽化一次，renderer `mask_radius=0`。`make_protection_renderer()` 会内部设定该值，调用 helper 不得再传 `mask_radius`（显式 0 也拒绝）。
-- 每帧使用本帧原始 `data_dict` 调一次 `attach_protection()`，不递归积累上帧返回的 `mask_coor_list`。
+- 遮挡观察 mask 的非零像素用于排除定位证据；最终合成仍需完整人物保护。0/255 观察 mask 转成 `[0,1]` 后才可用于合成。不同保护取 max，renderer `mask_radius=0`，不得为 strict 条带再次增加外羽化；可选向内过渡也不重复处理。`make_protection_renderer()` 会内部设定该值，调用 helper 不得再传 `mask_radius`（显式 0 也拒绝）。
+- 每帧使用本帧原始 `data_dict` 调一次 `attach_protection()`，不递归积累上帧返回的 `mask_coor_list`。新接入可从第一次调用就启用 `reject_repeated=True`（`render_with_protection` 也接受），拒绝重用已标记返回字典；该检查不识别未标记旧缓存，不做颜色阈值。
 - 有序同镜头帧编号/源时间戳递增，`input_seq` 只覆盖会提交的主镜头任务。切镜、返回主镜头或物理目标身份变化时明确重置。像素入口不自动识别替换同 ID 的业务语义。
 - `estimate_motion=False` 且未提供 `motion_h` 时，不宣称已有运动对齐平滑。像素入口没有相机 H 可推运动；示例运动来自外部已知数据，原系统需提供真实运动或显式开启图像运动估计。
 - 核心、内部资源、包装器关闭/超时异常不可吞掉后继续冒充完整处理。等待超时会中止该流，不会静默跳帧。失败帧应按错误原因重试或由业务显式重建流和水位。
@@ -71,7 +75,7 @@ python -m unittest discover -s tests -t . -v
 
 默认示例每阶段 12 帧、共 36 帧，覆盖有序→独立→有序切换、四线程批内逆序、单/双/三线和切镜。外部帧包/同步调用/参考合成分别在 `ExternalProjectedFrame`、`process_external_frame()`、`composite_external_ad()`；`create_processor()` 负责初始化和显式资源预启动。查看新输出目录下 `report.json`、`index.html` 与 `reviews/`，既有输出目录不会被覆盖。可通过 `--frames-per-phase`、`--width`、`--height` 调整示例规模。示例只依赖基本检测包及 OpenCV 写 PNG，不要求 Pillow、GPU 或真实比赛视频。
 
-随接入文档保存的演示证据：[便携版查看页](outputs/projected_endpoints_integration_release/python/index.html)、[便携版报告](outputs/projected_endpoints_integration_release/python/report.json)、[native-process 报告](outputs/projected_endpoints_integration_release/native/report.json)。这些运行各 36 帧，使用 CPU 参考合成；GPU 接入片段仅核对已有父项目源码接口，本次没有重测 GPU。
+此前接入合同演示的历史证据（不是本次 strict 对照）：[便携版查看页](outputs/projected_endpoints_integration_release/python/index.html)、[便携版报告](outputs/projected_endpoints_integration_release/python/report.json)、[native-process 报告](outputs/projected_endpoints_integration_release/native/report.json)。这些运行各 36 帧，使用 CPU 参考合成；GPU 接入片段仅核对已有父项目源码接口，本次没有重测 GPU。
 
 部署机有兼容 C 编译器时，可验证原生路径：
 
@@ -81,7 +85,7 @@ python examples/projected_endpoints_demo.py --runtime native-process --output ou
 python scripts/development/run_native_tests.py
 ```
 
-Windows 进程创建置于 `if __name__ == "__main__":` 内。不要在生产直播调用中编译；不要把当前 CPU 专用构建直接复制到其他 CPU。原生测试用真实脚本入口，不能用 `python -` 启动 Windows multiprocessing。建议的 4 帧工作进程、3 观察进程、auto 分组、minimal 诊断和 native 后端是显式性能配置，不是构造默认值；见接入文档。不要无授权修改调用方 GC、全局 OpenCV/BLAS、CPU 亲和性或系统电源配置。
+Windows 进程创建置于 `if __name__ == "__main__":` 内。更新 strict C 栅格源码后显式重建并检查 `strict_raster_available`；显式 native 缺能力报错，auto 使用 Python strict 回退，不改成 expanded。不要在生产直播调用中编译；不要把当前 CPU 专用构建直接复制到其他 CPU。原生测试用真实脚本入口，不能用 `python -` 启动 Windows multiprocessing。建议的 4 帧工作进程、3 观察进程、auto 分组、minimal 诊断和 native 后端是显式性能配置，不是构造默认值；见接入文档。不要无授权修改调用方 GC、全局 OpenCV/BLAS、CPU 亲和性或系统电源配置。
 
 融合后的最小验收结果应能回答：
 

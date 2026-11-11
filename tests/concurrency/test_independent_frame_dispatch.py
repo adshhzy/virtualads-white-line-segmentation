@@ -35,8 +35,8 @@ class IndependentFrameDispatchTests(unittest.TestCase):
         self.assertTrue(comparison["numeric_exact"], comparison)
         self.assertTrue(comparison["bitwise_exact"], comparison)
 
-    def local_result(self, method, image, fid, pts, **arguments):
-        with self.frozen() as local:
+    def local_result(self, method, image, fid, pts, *, processing_mode='independent', **arguments):
+        with self.frozen(processing_mode=processing_mode) as local:
             return getattr(local, method)(image, fid, pts, force_cut=True, **arguments)
 
     def assert_dispatch(self, result, workers):
@@ -81,7 +81,7 @@ class IndependentFrameDispatchTests(unittest.TestCase):
             raise errors[0]
         return results, callers
 
-    def test_world_and_projected_dispatch_match_fresh_ordered_local_pixels(self):
+    def test_world_and_projected_dispatch_match_fresh_independent_local_pixels(self):
         with self.frozen(processing_mode="independent", independent_workers=1) as core:
             core.start_observers(processing_mode="independent")
             before = tracking_state(core)
@@ -154,7 +154,8 @@ class IndependentFrameDispatchTests(unittest.TestCase):
             self.assertEqual(tracking_state(core), before)
             self.assertEqual(core._independent_pool.snapshot()["completed"], 4)
             adapter.set_processing_mode("ordered", first_input_seq=40)
-            expected = self.local_result("process", frame(), 1, 33., scene_id="new", **world_arguments())
+            expected = self.local_result("process", frame(), 1, 33., processing_mode='ordered',
+                                         scene_id="new", **world_arguments())
             actual = adapter.process(frame(), 1, 33., input_seq=40, shot_seq=0,
                 scene_id="new", motion_h=np.eye(3), motion_from_input_seq=999, **world_arguments())
             self.assert_exact(expected, actual)
@@ -212,7 +213,7 @@ class IndependentFrameDispatchTests(unittest.TestCase):
             profile = core.freeze_widths(.12)
             self.assertTrue(old_pool.snapshot()["closed"])
             self.assertIsNone(core._independent_pool)
-            with FullLineSegmenter(**self.options(width_profile=profile)) as local:
+            with FullLineSegmenter(**self.options(width_profile=profile, processing_mode='independent')) as local:
                 expected = local.process(frame(), 3, 0., force_cut=True, **world_arguments())
             actual = core.process(frame(), 3, 0., **world_arguments())
             self.assert_exact(expected, actual)
@@ -227,7 +228,7 @@ class IndependentFrameDispatchTests(unittest.TestCase):
         with FullLineSegmenter(processing_mode="independent", independent_workers=1, **options) as core:
             self.assertTrue(core.start_observers(processing_mode="independent")["started"])
             actual = core.process_projected(frame(), 7, 0., priors=priors())
-            with FullLineSegmenter(**options) as local:
+            with FullLineSegmenter(processing_mode='independent', **options) as local:
                 expected = local.process_projected(frame(), 7, 0., priors=priors(), force_cut=True)
             self.assert_exact(expected, actual)
             self.assert_dispatch(actual, 1)

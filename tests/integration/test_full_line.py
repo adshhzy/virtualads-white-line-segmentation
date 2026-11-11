@@ -270,7 +270,8 @@ class FullLineTests(unittest.TestCase):
         self.assertEqual(scopes, [200., 60.])
 
     def test_alpha_is_finite_child_not_full_parent_or_crop(self):
-        segmenter = FullLineSegmenter(estimate_motion=False, margin_px=0., feather_px=0., end_margin_px=0.)
+        segmenter = FullLineSegmenter(estimate_motion=False, margin_px=0., feather_px=0., end_margin_px=0.,
+                                      inside_feather_px=0.)
         with patch("white_line.full_line.observe_full_line", side_effect=exact_observer):
             result = segmenter.process_projected(frame(), 0, 0., priors=priors(y0=90., y1=150.), parent_priors=priors(y0=20., y1=220.))
         alpha = result.compose_protection_alpha()
@@ -316,7 +317,8 @@ class FullLineTests(unittest.TestCase):
         self.assertAlmostEqual(region.protection_geometry.width, 600.)
         expected = protection_alpha(image.shape[:2], region.protection_geometry,
             margin_px=segmenter.margin_px, feather_px=segmenter.feather_px,
-            end_margin_px=segmenter.end_margin_px)
+            end_margin_px=segmenter.end_margin_px, policy=segmenter.protection_policy,
+            inside_feather_px=segmenter.inside_feather_px)
         np.testing.assert_allclose(result.compose_protection_alpha(), expected, rtol=0, atol=1e-6)
         # The visible rotated side boundary reaches past the old endpoint crop.
         self.assertGreater(float(expected[:88].sum() + expected[153:].sum()), 0.)

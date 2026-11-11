@@ -63,8 +63,8 @@ class IndependentFrameTests(unittest.TestCase):
         kwargs.setdefault('observer_options', {'backend': 'python'})
         return frozen_segmenter(**kwargs)
 
-    def fresh_world_result(self, image, frame_id, pts, scene, arguments):
-        with self.new_world_core() as fresh:
+    def fresh_world_result(self, image, frame_id, pts, scene, arguments, *, processing_mode='independent'):
+        with self.new_world_core(processing_mode=processing_mode) as fresh:
             return fresh.process(image, frame_id, pts, scene_id=scene,
                 force_cut=True, motion_h=np.eye(3), **arguments)
 
@@ -93,7 +93,7 @@ class IndependentFrameTests(unittest.TestCase):
                 raise error
         return results
 
-    def test_world_constructor_mode_matches_a_fresh_force_cut_for_each_input(self):
+    def test_world_constructor_mode_matches_a_fresh_independent_core_for_each_input(self):
         packets = [(90, 900., 'shot-z', 0), (2, 0., 'shot-a', 3),
                    (90, 900., 'shot-z', -2), (2, 0., 'shot-a', 3)]
         with self.new_world_core(processing_mode='independent') as core:
@@ -116,7 +116,7 @@ class IndependentFrameTests(unittest.TestCase):
             for index, x in enumerate((160., 162., 158., 160.)):
                 child = priors(x=x)
                 parent = priors(x=x, y0=30., y1=210.)
-                with FullLineSegmenter(**options) as fresh:
+                with FullLineSegmenter(processing_mode='independent', **options) as fresh:
                     expected = fresh.process_projected(frame(), 7, 10., priors=child,
                         parent_priors=parent, scene_id=f'shot-{index % 2}', force_cut=True)
                 actual = core.process_projected(frame(), 7, 10., priors=child,
@@ -244,7 +244,8 @@ class IndependentFrameTests(unittest.TestCase):
                        side_effect=lambda image, prior, **kw: observation(prior, dx=0.)):
                 result = adapter.process(frame(), 1, 33., input_seq=100, shot_seq=0,
                     motion_h=np.eye(3), motion_from_input_seq=999, **world_arguments())
-                expected = self.fresh_world_result(frame(), 1, 33., 'shot:0', world_arguments())
+                expected = self.fresh_world_result(frame(), 1, 33., 'shot:0', world_arguments(),
+                                                   processing_mode='ordered')
             self.assert_output_exact(expected, result)
             self.assertFalse(any(parent['history_used'] for parent in result.diagnostics['parents'].values()))
         finally:

@@ -15,6 +15,9 @@ from numbers import Integral
 import numpy as np
 
 
+_ATTACHMENT_MARKER = '_white_line_protection_attachment_v1'
+
+
 def _copy_item(bbox, alpha, name):
     if not isinstance(bbox, (tuple, list, np.ndarray)) or len(bbox) != 4:
         raise ValueError(f"{name}.bbox must contain four integer xyxy coordinates")
@@ -75,20 +78,29 @@ def protection_mask_items(regions, *, foreground_items=()):
     return items
 
 
-def attach_protection(data_dict, regions, *, foreground_items=()):
+def attach_protection(data_dict, regions, *, foreground_items=(), reject_repeated=False):
     """Copy a render dictionary and append line/foreground protection entries.
 
     Existing ``mask_coor_list`` entries are preserved and independently copied.
     Other render data (camera, advertisements) retains the caller's ordinary
     references. Call once for each new frame; do not feed the returned mapping
     recursively back into this function or old line entries would accumulate.
+    Set ``reject_repeated=True`` on each attachment in a strict integration to
+    mark the returned dictionary and reject feeding it back into this helper.
+    The compatible default does not add metadata or alter existing callers.
     """
     if not isinstance(data_dict, Mapping):
         raise TypeError("data_dict must be a mapping")
+    if not isinstance(reject_repeated, bool):
+        raise TypeError('reject_repeated must be boolean')
+    if reject_repeated and _ATTACHMENT_MARKER in data_dict:
+        raise ValueError('Protection already attached; use the current original frame dictionary')
     output = dict(data_dict)
     existing = _copy_foreground(data_dict.get("mask_coor_list", ()))
     output["mask_coor_list"] = existing + protection_mask_items(
         regions, foreground_items=foreground_items)
+    if reject_repeated:
+        output[_ATTACHMENT_MARKER] = {'frame_id': data_dict.get('frame_id')}
     return output
 
 
@@ -178,7 +190,8 @@ def make_protection_renderer(owner, base_options=None, *, device="cuda:0", **kwa
     return ImageRenderer(owner, base_options, device=device, mask_radius=0, **kwargs)
 
 
-def render_with_protection(renderer, data_dict, frame, imgs_raw, regions, *, foreground_items=()):
+def render_with_protection(renderer, data_dict, frame, imgs_raw, regions, *, foreground_items=(),
+                           reject_repeated=False):
     """Render through ImageRenderer.render_img with one normalized protection union.
 
     Initialize the renderer with :func:`make_protection_renderer`, then reuse it
@@ -187,5 +200,6 @@ def render_with_protection(renderer, data_dict, frame, imgs_raw, regions, *, for
     """
     if getattr(getattr(renderer, "mask_builder", None), "radius", None) != 0:
         raise ValueError("already-feathered protection requires ImageRenderer mask_radius=0")
-    prepared = attach_protection(data_dict, regions, foreground_items=foreground_items)
+    prepared = attach_protection(data_dict, regions, foreground_items=foreground_items,
+                                 reject_repeated=reject_repeated)
     return renderer.render_img(prepared, frame, imgs_raw)

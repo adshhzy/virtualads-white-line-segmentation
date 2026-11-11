@@ -45,15 +45,28 @@ class ProtectedFrameResult(CalibratedFrameResult):
         return alpha
 
 
-def protection_alpha(shape, geometry, *, margin_px=.75, feather_px=1., end_margin_px=1.):
-    """Finite continuous core=1, smooth outside edge; no Gaussian erosion.
+def protection_alpha(shape, geometry, *, margin_px=.75, feather_px=1., end_margin_px=1.,
+                     policy='expanded', inside_feather_px=.5):
+    """Rasterize finite geometric protection, independent of pixel appearance.
 
-    Integer locations are pixel centres. The feather is outside the protected
-    core and also applies at finite endpoints; it is not a visibility label.
+    The compatible ``expanded`` default keeps the original margin and outside
+    feather. ``strict`` requires all three expansion options to be zero: its
+    smoothstep lies wholly INSIDE the supplied width and finite endpoints.
+    Thin or short geometry is never widened to create an opaque interior.
+    Integer locations are pixel centres; neither policy is a visibility label.
     """
     for value in (margin_px, feather_px, end_margin_px):
         if not math.isfinite(value) or value < 0:
             raise ValueError('Protection margins must be finite and nonnegative')
+    if policy not in ('expanded', 'strict'):
+        raise ValueError('Protection policy must be expanded or strict')
+    try:
+        if not math.isfinite(inside_feather_px) or inside_feather_px < 0:
+            raise ValueError('Inside feather must be finite and nonnegative')
+    except TypeError as error:
+        raise ValueError('Inside feather must be finite and nonnegative') from error
+    if policy == 'strict' and any(value != 0 for value in (margin_px, feather_px, end_margin_px)):
+        raise ValueError('Strict protection requires margin_px=feather_px=end_margin_px=0')
     yy, xx = np.ogrid[:shape[0], :shape[1]]
     dx, dy = xx - geometry.p0[0], yy - geometry.p0[1]
     along = dx * geometry.direction[0] + dy * geometry.direction[1]
@@ -62,6 +75,11 @@ def protection_alpha(shape, geometry, *, margin_px=.75, feather_px=1., end_margi
         geometry.width1 - geometry.width0)
     distance = np.maximum(normal - .5 * widths - margin_px,
         np.maximum(-along - end_margin_px, along - geometry.length - end_margin_px))
+    if policy == 'strict':
+        if inside_feather_px == 0:
+            return (distance <= 0).astype(np.float32)
+        x = np.clip(-distance / inside_feather_px, 0., 1.)
+        return (x * x * (3. - 2. * x)).astype(np.float32)
     if feather_px == 0:
         return (distance <= 0).astype(np.float32)
     x = np.clip(distance / feather_px, 0., 1.)

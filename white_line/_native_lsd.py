@@ -96,7 +96,8 @@ def _load_backend_status():
     global _LIBRARY, _STATUS
     if _STATUS is not None:
         return dict(_STATUS)
-    status = dict(available=False, raster_available=False, reason="not_built", abi=1,
+    status = dict(available=False, raster_available=False, strict_raster_available=False,
+        reason="not_built", abi=1,
         source_path=str(_SOURCE), source_sha256=_sha256(_SOURCE),
         manifest_path=str(_MANIFEST), manifest_sha256=None, binary_path=None,
         binary_sha256=None, platform=sys.platform, machine=platform.machine(),
@@ -147,6 +148,11 @@ def _load_backend_status():
             raster.argtypes = [ctypes.c_int, ctypes.c_int, _ADDRESS, _ADDRESS]
             raster.restype = ctypes.c_int
             status['raster_available'] = True
+        strict_raster = getattr(library, 'wl_protection_alpha_strict', None)
+        if strict_raster is not None:
+            strict_raster.argtypes = [ctypes.c_int, ctypes.c_int, _ADDRESS, _ADDRESS]
+            strict_raster.restype = ctypes.c_int
+            status['strict_raster_available'] = True
         _LIBRARY = library
         status.update(available=True, reason="loaded", compiler=manifest.get("compiler"))
     except FileNotFoundError:
@@ -168,7 +174,8 @@ def backend_status():
 backend_info = backend_status
 
 
-def protection_alpha(shape, geometry, *, margin_px=.75, feather_px=1., end_margin_px=1.):
+def protection_alpha(shape, geometry, *, margin_px=.75, feather_px=1., end_margin_px=1.,
+                     policy='expanded', inside_feather_px=.5):
     """Optional byte-exact finite raster; return None when unsupported/unbuilt.
 
     Inputs are checked independently of library availability. The public NumPy
@@ -187,6 +194,15 @@ def protection_alpha(shape, geometry, *, margin_px=.75, feather_px=1., end_margi
             raise ValueError('Protection margins must be finite and nonnegative')
     except TypeError as error:
         raise ValueError('Protection margins must be finite and nonnegative') from error
+    if policy not in ('expanded', 'strict'):
+        raise ValueError('Protection policy must be expanded or strict')
+    try:
+        if not math.isfinite(inside_feather_px) or inside_feather_px < 0:
+            raise ValueError('Inside feather must be finite and nonnegative')
+    except TypeError as error:
+        raise ValueError('Inside feather must be finite and nonnegative') from error
+    if policy == 'strict' and any(value != 0 for value in margins):
+        raise ValueError('Strict protection requires margin_px=feather_px=end_margin_px=0')
     if not isinstance(geometry, LineGeometry):
         raise ValueError('Protection geometry must be a LineGeometry')
     # Subclasses can expose dynamic properties. Do not consume any getters
@@ -201,8 +217,9 @@ def protection_alpha(shape, geometry, *, margin_px=.75, feather_px=1., end_margi
         length = geometry.length
         direction = (geometry.p1-geometry.p0)/length
         normal = np.array([-direction[1], direction[0]])
+        raster_margins = (0., inside_feather_px, 0.) if policy == 'strict' else margins
         options = np.array([*point, *direction, *normal, length,
-            geometry.width0, geometry.width1, *margins], np.float64)
+            geometry.width0, geometry.width1, *raster_margins], np.float64)
     except (TypeError, ValueError, IndexError) as error:
         raise ValueError('Invalid protection geometry') from error
     if (options.shape != (12,) or not np.isfinite(options).all() or length < 1e-6 or
@@ -211,10 +228,12 @@ def protection_alpha(shape, geometry, *, margin_px=.75, feather_px=1., end_margi
     if max(rows, columns, rows*columns) > np.iinfo(np.int32).max:
         return None
     status = backend_status()
-    if not status.get('available', False) or not status.get('raster_available', False):
+    capability = 'strict_raster_available' if policy == 'strict' else 'raster_available'
+    if not status.get('available', False) or not status.get(capability, False):
         return None
     output = np.empty((rows, columns), np.float32)
-    result = _LIBRARY.wl_protection_alpha(rows, columns, options.ctypes.data, output.ctypes.data)
+    raster = _LIBRARY.wl_protection_alpha_strict if policy == 'strict' else _LIBRARY.wl_protection_alpha
+    result = raster(rows, columns, options.ctypes.data, output.ctypes.data)
     if result == -2:
         return None
     if result != 0:

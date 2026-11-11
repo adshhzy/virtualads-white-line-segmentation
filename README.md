@@ -4,9 +4,9 @@ virtualAds 内独立的足球白直线检测/分割优化子项目，来自[原�
 
 ## 接回原系统
 
-外部已经提供白线投影端点和像素线宽时，使用 `process_projected()`。完整输入/返回合同、多线程同步调用、有序与独立模式切换、ROI `protection_alpha` 到原 GPU renderer 的接法，见[外部投影接入文档](docs/PROJECTED_ENDPOINTS_INTEGRATION.md)。可直接运行[完整示例](examples/projected_endpoints_demo.py)，并查看[已验证的 1080p 接入演示](outputs/projected_endpoints_integration_release/python/index.html)。
+外部已经提供白线投影端点和像素线宽时，使用 `process_projected()`。完整输入/返回合同、多线程同步调用、有序与独立模式切换、ROI `protection_alpha` 到原 GPU renderer 的接法，见[外部投影接入文档](docs/PROJECTED_ENDPOINTS_INTEGRATION.md)。可直接运行[完整示例](examples/projected_endpoints_demo.py)，并查看[此前的 1080p 接入合同演示](outputs/projected_endpoints_integration_release/python/index.html)。
 
-交给 coding agent 融合时，先让它阅读根目录的 [AGENT.md](AGENT.md)；[AGENTS.md](AGENTS.md) 提供自动发现入口。两份说明明确原系统与子模块的职责、同步接口、帧身份、坐标/线宽和合成语义，检测核心与冻结历史基线保持不变。
+交给 coding agent 融合时，先让它阅读根目录的 [AGENT.md](AGENT.md)；[AGENTS.md](AGENTS.md) 提供自动发现入口。两份说明明确原系统与子模块的职责、同步接口、帧身份、坐标/线宽和合成语义。当前默认保护策略见下文；冻结历史基线保持原字节。
 
 ## 代码与工具目录
 
@@ -43,6 +43,10 @@ Linux/macOS 可用 `python3 -m venv .venv` 创建环境，并将上述 Python �
 仓库保留原始附件、三份 tracker 冻结源码、标定入口冻结源码及精选历史/当前报告；大体积派生帧和置信度缓存不全部纳入 Git。历史版本的导入方式、标签含义和产物边界见[仓库历史](docs/REPOSITORY_HISTORY.md)。
 
 ## 当前实现
+
+**当前默认采用严格几何保护，并限制独立逐帧的位置修正。** `FullLineSegmenter` 默认 `protection_policy="strict"`，外边距、外羽化和端点延长均为零，几何范围内完整保留当前原视频；独立修正连续加权并限制为相对本帧投影不超过 2px 且不超过可见子段宽度。旧版完整保留为 `protection-band-baseline-d39e108`（`d39e108`），旧 `ProtectedWhiteLineSegmenter` 和独立 `protection_alpha()` 的 expanded 默认仍兼容保留。严格范围不等于真实白漆真值，也不能消除上游投影抖动；窄条带可能漏漆、缺漆处仍保留草地。配置、边界、兼容参数和同输入复现见[严格保护说明](docs/STRICT_PROTECTION_BAND.md)。
+
+下面的性能数字属于各自记录的历史源码和默认策略，不作为本次 strict 默认值的重新测量；本轮正式对照完成后在严格保护说明中单独记录。
 
 **当前独立模式实时推荐显式使用 3 个观察进程。** 同输入单/双线各 600 帧主测及反向顺序各 240 帧复验后，三进程单线并发均值两轮均改善约 2.4–2.5%，P95 分别由 8.053/7.811 ms 降至 7.500/7.461 ms；双线并发均值和 P95 的变化在约 1% 内且方向翻转，但两轮 ≥10 ms 帧数及最长慢帧串均略增，独占均值也增加约 0.01–0.06 ms。结合此前三线收益，推荐 `independent_workers=4, observer_workers=3, observer_execution="process", observer_granularity="auto", tile_group_size=2, diagnostics_level="minimal"` 及原生后端。两轮共 1200+480 个配对输入、6720 次调用的完整输出和实测工作量一致；构造默认值及算法不变，仍不保证每帧低于 10 ms。数据、资源成本和推荐边界见[观察进程数量对照](docs/OBSERVER_WORKER_COMPARISON.md)。
 

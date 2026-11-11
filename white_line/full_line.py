@@ -86,6 +86,17 @@ def _rigid_correction(prior, stable, reference):
     return matrix
 
 
+def _visible_width(geometry, shape):
+    """Width of the visible target, without an offscreen parent's scale bias."""
+    anchors = _clip_segment(np.stack((geometry.p0, geometry.p1)),
+                            0, 0, shape[1] - 1, shape[0] - 1)
+    if anchors is None:
+        return min(geometry.width0, geometry.width1)
+    fractions = np.clip((anchors - geometry.p0) @ geometry.direction / geometry.length, 0., 1.)
+    widths = geometry.width0 + fractions * (geometry.width1 - geometry.width0)
+    return float(np.min(widths))
+
+
 def _scalar_diagnostics(values):
     """Own a small scalar summary, excluding image/point/detail collections."""
     return {key: value.item() if isinstance(value, np.generic) else value
@@ -122,13 +133,14 @@ class FullLineSegmenter:
     def __init__(self, *, match_id=None, coordinate_units='metres', width_profile=None,
                  child_only=False, estimate_motion=True, geometry_tau_ms=100.,
                  max_gap_ms=250., max_offset_px=16., min_calibration_quality=.5,
-                 margin_px=.75, feather_px=1., end_margin_px=1.,
+                 margin_px=0., feather_px=0., end_margin_px=0.,
                  bootstrap_width=.12, min_warmup_frames=3, observer_options=None,
                  observation_hold_ms=250., observer_mode='lsd', tracking_mode='ema',
                  adaptive_process_std_px=.02, warmup_lsd_options=None, observer_workers=1,
                  observer_execution='thread', processing_mode='ordered', independent_workers=0,
                  raster_backend='python', observer_granularity='parent', tile_group_size=4,
-                 diagnostics_level='full'):
+                 diagnostics_level='full', protection_policy='strict', inside_feather_px=0.,
+                 independent_correction_px=2., independent_correction_width_ratio=1.):
         values = (geometry_tau_ms, max_gap_ms, max_offset_px, min_calibration_quality,
                   margin_px, feather_px, end_margin_px, bootstrap_width, observation_hold_ms)
         if not all(math.isfinite(v) and v >= 0 for v in values) or min(
@@ -136,6 +148,19 @@ class FullLineSegmenter:
             raise ValueError('Invalid full-line settings')
         if not 0 <= min_calibration_quality <= 1:
             raise ValueError('Calibration quality must be in [0,1]')
+        if protection_policy not in ('strict', 'expanded'):
+            raise ValueError('protection_policy must be strict or expanded')
+        if protection_policy == 'strict' and any(value != 0 for value in (margin_px, feather_px, end_margin_px)):
+            raise ValueError('Strict protection requires zero outside margin, feather and endpoint margin')
+        if not math.isfinite(inside_feather_px) or inside_feather_px < 0:
+            raise ValueError('inside_feather_px must be finite and nonnegative')
+        if independent_correction_px is not None and (
+                isinstance(independent_correction_px, (bool, np.bool_)) or
+                not math.isfinite(independent_correction_px) or independent_correction_px < 0):
+            raise ValueError('independent_correction_px must be nonnegative or None')
+        if (isinstance(independent_correction_width_ratio, (bool, np.bool_)) or
+                not math.isfinite(independent_correction_width_ratio) or independent_correction_width_ratio <= 0):
+            raise ValueError('independent_correction_width_ratio must be finite and positive')
         if observer_mode not in ('lsd', 'profile', 'hybrid') or tracking_mode not in ('ema', 'adaptive'):
             raise ValueError('Unknown observer/tracking mode')
         uncertainty_option = dict(observer_options or {}).get('compute_uncertainty')
@@ -185,7 +210,9 @@ class FullLineSegmenter:
             observer_workers=observer_workers, observer_execution=observer_execution,
             processing_mode='independent', independent_workers=0, raster_backend=raster_backend,
             observer_granularity=observer_granularity, tile_group_size=int(tile_group_size),
-            diagnostics_level=diagnostics_level)
+            diagnostics_level=diagnostics_level, protection_policy=protection_policy,
+            inside_feather_px=inside_feather_px, independent_correction_px=independent_correction_px,
+            independent_correction_width_ratio=independent_correction_width_ratio)
         self.observer_workers = int(observer_workers)
         self.observer_execution = observer_execution
         self._observer_executor = None
@@ -210,6 +237,9 @@ class FullLineSegmenter:
         self.max_gap_ms, self.max_offset_px = max_gap_ms, max_offset_px
         self.min_calibration_quality = min_calibration_quality
         self.margin_px, self.feather_px, self.end_margin_px = margin_px, feather_px, end_margin_px
+        self.protection_policy, self.inside_feather_px = protection_policy, float(inside_feather_px)
+        self.independent_correction_px = independent_correction_px
+        self.independent_correction_width_ratio = float(independent_correction_width_ratio)
         self.bootstrap_width = bootstrap_width
         self.observer_options = dict(observer_options or {})
         self.observer_options.setdefault('search_radius_px', max_offset_px)
@@ -613,6 +643,50 @@ class FullLineSegmenter:
         detail['anchor_normal_offsets_px'] = current.tolist()
         return stable, detail
 
+    def _independent_correction(self, prior, observed, target, shape):
+        """Stateless, continuously bounded correction relative to THIS projection.
+
+        No earlier frame is consulted. This limits the entire target footprint,
+        including rotation of its edges, rather than promising an inter-frame
+        velocity bound when the external projection itself changes.
+        """
+        cap = min(self.max_offset_px, self.independent_correction_px,
+                  self.independent_correction_width_ratio * _visible_width(target, shape))
+        detail = dict(observation_used=False, history_used=False,
+                      independent_correction_limit_px=float(cap), raw_correction_bound_px=0.,
+                      applied_correction_bound_px=0., confidence_weight=0., correction_scale=0.,
+                      reason='independent_no_reliable_observation')
+        identity = np.eye(3)
+        if cap == 0:
+            detail['reason'] = 'independent_projection_only'
+            return prior, identity, detail
+        if observed.geometry is None or not math.isfinite(observed.confidence):
+            return prior, identity, detail
+        # LSD already withholds geometry below .15. Start continuously at that
+        # boundary, removing the old all-or-nothing .25 acceptance step.
+        fraction = float(np.clip((observed.confidence - .15) / .45, 0., 1.))
+        weight = fraction * fraction * (3. - 2. * fraction)
+        raw = _rigid_correction(prior, observed.geometry, target.midpoint)
+        center = target.midpoint
+        shift = (raw @ np.r_[center, 1.])[:2] - center
+        angle = math.atan2(raw[1, 0], raw[0, 0])
+        radius = .5 * math.hypot(target.length, max(target.width0, target.width1))
+        bound = float(np.linalg.norm(shift) + radius * abs(angle))
+        scale = weight if bound <= 1e-12 else weight * (cap / bound) * math.tanh(bound / cap)
+        shift, angle = shift * scale, angle * scale
+        cosine, sine = math.cos(angle), math.sin(angle)
+        rotation = np.array([[cosine, -sine], [sine, cosine]])
+        correction = np.eye(3)
+        correction[:2, :2] = rotation
+        correction[:2, 2] = center + shift - rotation @ center
+        endpoints = np.c_[np.stack((prior.p0, prior.p1)), np.ones(2)] @ correction.T
+        stable = LineGeometry(*endpoints[:, :2], prior.width0, prior.width1)
+        detail.update(observation_used=bool(weight > 0), confidence_weight=float(weight),
+                      raw_correction_bound_px=bound, correction_scale=float(scale),
+                      applied_correction_bound_px=float(np.linalg.norm(shift) + radius * abs(angle)),
+                      reason='independent_projection_anchored_correction')
+        return stable, correction, detail
+
     def _observe_parents(self, frame, priors, prepared, occlusion, observer):
         """Collect one frame's observations; only reusable pools need a lock."""
         mark = perf_counter()
@@ -714,19 +788,23 @@ class FullLineSegmenter:
             if observation is not None:
                 mark = perf_counter()
                 last_seen = None if independent or reset else self._last_observed.get(parent.region_id)
-                stable, detail = self._track(prior, observation,
-                    None if independent or reset else self._history.get(parent.region_id), motion, dt, frame.shape,
-                    None if last_seen is None else timestamp - last_seen,
-                    old_covariance=None if independent or reset else self._covariances.get(parent.region_id),
-                    old_covariance_normal=None if independent or reset else self._covariance_normals.get(parent.region_id),
-                    motion_quality=motion_info.get('quality', 1.))
+                if independent and self.independent_correction_px is not None:
+                    target = prior if child.endpoints is None else LineGeometry(*child.endpoints, *child.widths)
+                    stable, correction, detail = self._independent_correction(prior, observation, target, frame.shape)
+                else:
+                    stable, detail = self._track(prior, observation,
+                        None if independent or reset else self._history.get(parent.region_id), motion, dt, frame.shape,
+                        None if last_seen is None else timestamp - last_seen,
+                        old_covariance=None if independent or reset else self._covariances.get(parent.region_id),
+                        old_covariance_normal=None if independent or reset else self._covariance_normals.get(parent.region_id),
+                        motion_quality=motion_info.get('quality', 1.))
+                    reference = stable.midpoint
+                    correction = _rigid_correction(prior, stable, reference)
                 if not independent:
                     if detail['observation_used']:
                         last_observed[parent.region_id] = float(timestamp)
                     elif last_seen is not None and detail['history_used']:
                         last_observed[parent.region_id] = last_seen
-                reference = stable.midpoint
-                correction = _rigid_correction(prior, stable, reference)
                 if not independent:
                     history[parent.region_id] = LineGeometry(stable.p0, stable.p1, stable.width0, stable.width1)
                     if 'anchor_covariance_px2' in detail:
@@ -786,7 +864,9 @@ class FullLineSegmenter:
             high = np.clip(high, [0, 0], [frame.shape[1], frame.shape[0]]).astype(int)
             x0, y0, x1, y1 = map(int, (*low, *high))
             base['bbox'] = (x0, y0, x1, y1)
-            raster_options = dict(margin_px=self.margin_px, feather_px=self.feather_px, end_margin_px=self.end_margin_px)
+            raster_options = dict(margin_px=self.margin_px, feather_px=self.feather_px,
+                                  end_margin_px=self.end_margin_px, policy=self.protection_policy,
+                                  inside_feather_px=self.inside_feather_px)
             mark = perf_counter()
             raw_alpha = self._raster((y1-y0, x1-x0), raw_geometry.translated(-x0, -y0), raster_options)
             alpha = self._raster((y1-y0, x1-x0), geometry.translated(-x0, -y0), raster_options)
@@ -801,6 +881,9 @@ class FullLineSegmenter:
                     'output_widths_px': [geometry.width0, geometry.width1],
                     'width_source': 'diagnostic_pixel_prior' if profile is None else 'frozen_world_width_projection',
                     'world_width_source': None if profile is None else profile['records'][child.region_id]['source'],
+                    'protection_policy': self.protection_policy,
+                    'outside_margin_px': self.margin_px, 'outside_feather_px': self.feather_px,
+                    'inside_feather_px': self.inside_feather_px,
                     'visible_mask_status': 'not_computed_separate_baseline_available',
                     'pixel_threshold_holes': False, 'parent_extent_protected': False}})
             regions.append(ProtectedRegionResult(**base, protection_alpha=alpha, raw_protection_alpha=raw_alpha,
@@ -827,6 +910,9 @@ class FullLineSegmenter:
             independent_workers=self.independent_workers, raster_backend=self.raster_backend,
             observer_granularity=self.observer_granularity, tile_group_size=self.tile_group_size,
             diagnostics_level=self.diagnostics_level, process_observers=process_info,
+            protection_policy=self.protection_policy, inside_feather_px=self.inside_feather_px,
+            independent_correction_px=self.independent_correction_px,
+            independent_correction_width_ratio=self.independent_correction_width_ratio,
             observation_stage_is_wall_time=True, alpha_semantics='one_preserves_current_original_pixels')
         if self.diagnostics_level == 'full':
             frame_diagnostics['width_profile'] = profile

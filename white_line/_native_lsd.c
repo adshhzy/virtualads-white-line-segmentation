@@ -61,8 +61,8 @@ static double alpha_upper(double value){
 #else
 #define ALPHA_RESTRICT
 #endif
-API int wl_protection_alpha(int rows,int cols,const double * ALPHA_RESTRICT o,
-                            float * ALPHA_RESTRICT output){
+static int protection_alpha_raster(int rows,int cols,const double * ALPHA_RESTRICT o,
+                                  float * ALPHA_RESTRICT output,int strict){
     int row,col,i,sparse;
     double x_bound,y_bound,along_bound,normal_bound,fraction_bound;
     double width_bound,half_width_bound,side_bound,start_bound,end_bound,distance_bound;
@@ -149,14 +149,27 @@ API int wl_protection_alpha(int rows,int cols,const double * ALPHA_RESTRICT o,
             output[(size_t)row*(size_t)cols+(size_t)col]=distance<=0.?1.f:0.f;
             continue;
         }
-        clipped=distance/o[10];
+        clipped=strict?-distance/o[10]:distance/o[10];
         if(clipped<0.)clipped=0.;else if(clipped>1.)clipped=1.;
         square=clipped*clipped;twice=2.*clipped;curve_factor=3.-twice;
-        curve=square*curve_factor;value=1.-curve;
+        curve=square*curve_factor;value=strict?curve:1.-curve;
         output[(size_t)row*(size_t)cols+(size_t)col]=(float)value;
         }
     }
     return 0;
+}
+/* Keep the old ABI-1 entry and its expanded arithmetic unchanged. The optional
+ * strict extension uses the same distances, with options[10] as INSIDE feather;
+ * the checked Python wrapper supplies zero side/end expansion for this entry.
+ */
+API int wl_protection_alpha(int rows,int cols,const double * ALPHA_RESTRICT o,
+                            float * ALPHA_RESTRICT output){
+    return protection_alpha_raster(rows,cols,o,output,0);
+}
+API int wl_protection_alpha_strict(int rows,int cols,const double * ALPHA_RESTRICT o,
+                                   float * ALPHA_RESTRICT output){
+    if(!o||o[9]!=0.||o[11]!=0.)return -2;
+    return protection_alpha_raster(rows,cols,o,output,1);
 }
 #undef ALPHA_RESTRICT
 

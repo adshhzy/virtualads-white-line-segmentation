@@ -99,6 +99,14 @@ target_priors = {
 
 **此像素入口不需要 `width_profile`、相机矩阵或调用模块的测宽预热。** 即使核心已经加载了 `width_profile`，`process_projected()` 仍完全采用本次输入的 `widths`，不会用档案自动补充、替换或修正它们。外部负责按场次确定物理线宽，并计算本帧父/子段投影宽度。直播的图像观测仅修正位置和方向，不用本帧测宽覆盖输入宽度。若改用 `processor.process(..., world_to_image=H)` 或 `K/w2c` 相机入口，才需要冻结线宽档案及世界坐标线段；详情见 [FULL_LINE_LSD.md](FULL_LINE_LSD.md)。
 
+### 当前保护和独立修正配置
+
+`FullLineSegmenter` 当前默认 `protection_policy="strict"`、`margin_px=feather_px=end_margin_px=0`、`inside_feather_px=0`，在校正后的有限几何条带内完整保留像素，范围外 alpha 为零。输入 bbox 上下文不自动成为保护。`inside_feather_px=0.5` 是向内过渡的可选消融，细线可能没有完整保护核心，所以不默认开启。
+
+独立模式默认 `independent_correction_px=2.0`、`independent_correction_width_ratio=1.0`，以连续置信权重和 tanh 缩放限制整个子段足迹相对本帧投影的刚性位移；上限还受可见子段宽度约束。0 表示纯投影输出，`None` 恢复旧独立单帧修正。有序模式保留既有运动对齐 EMA/adaptive 的位置逻辑，但默认栅格同样是 strict。无历史的有限修正不能消除上游投影抖动或保证邻帧速度。
+
+这些参数在核心构造时设置，不能通过包装器逐帧修改；兼容旧 expanded 默认需显式恢复三项旧边距和旧独立修正。旧独立 `protection_alpha()` 与 `ProtectedWhiteLineSegmenter` 仍默认 expanded。完整定义、兼容代码和测试边界见 [STRICT_PROTECTION_BAND.md](STRICT_PROTECTION_BAND.md)。
+
 ## 2. 返回合同
 
 返回 `ProtectedFrameResult`，不是字典或合成后图像。
@@ -126,7 +134,7 @@ for region in result.regions:
 | `region_id` | 固定目标身份。 |
 | `bbox` | 原图坐标 `(x0,y0,x1,y1)`，右/下边界不包含；不可用时可能为 `None`。 |
 | `status` | 如 `protected`、`out_of_frame`、`calibration_untrusted`。低标定置信时可能保留 bbox，但 alpha 全零；下游不能只检查 bbox。 |
-| `protection_alpha` | ROI 局部 `float32`、范围 `[0,1]`。1 保留**当前原视频像素**，0 允许广告，分数值为羽化过渡。不可用时为 `None`。 |
+| `protection_alpha` | ROI 局部 `float32`、范围 `[0,1]`。1 保留**当前原视频像素**，0 允许广告；当前默认 strict 为几何内 1、外 0，可选向内过渡产生分数值。不可用时为 `None`。 |
 | `protection_geometry` / `geometry` | 修正后有限子段，`LineGeometry`，端点为原图坐标；宽度保持本帧输入子段的投影宽度。 |
 | `raw_protection_alpha` | 同一 bbox 内未经位置修正的投影基线，供对照，不应与修正 alpha 再做 max。 |
 | `raw_protection_geometry` | 未修正的子段投影几何。 |
@@ -143,7 +151,7 @@ for region in result.regions:
 |---|---|---|
 | 外部线程 | 多线程同步进入，各自等待并返回自己的帧 | 相同 |
 | 顺序 | 按连续 `input_seq` 恢复源顺序，核心逐帧执行 | 不等待源顺序，不读写时序历史 |
-| 平滑 | 有有效运动时先对齐历史，再融合位置/方向 | 本帧观察修正本帧投影 |
+| 平滑 | 有有效运动时先对齐历史，再融合位置/方向 | 连续置信加权的本帧有限修正，默认最多 2px 并受可见子段宽度限制 |
 | 缺少可靠观察 | 有条件短时保持运动预测，再回归投影 | 本帧直接采用投影回退 |
 | 资源等待 | 排序、准入和内部资源均可能等待 | 无排序等待，内部帧/观察资源仍可能等待 |
 
@@ -188,7 +196,7 @@ A_effective = A_ad * (1 - P)
 output = original * (1 - A_effective) + warped_ad * A_effective
 ```
 
-所有合成 alpha 均为 `[0,1]`，不要把 0/255 的观察 mask 直接当归一化 alpha。不同保护区域按最大值合并，不相加、不相减；不要再乘 `visible_mask` 造成缺漆孔洞。条带已经羽化，生产渲染器关闭重复羽化。
+所有合成 alpha 均为 `[0,1]`，不要把 0/255 的观察 mask 直接当归一化 alpha。不同保护区域按最大值合并，不相加、不相减；不要再乘 `visible_mask` 造成缺漆孔洞。当前默认条带没有外部羽化，生产渲染器必须保持 `mask_radius=0`；如显式启用向内过渡，也不得再次模糊或外扩。
 
 ### 可运行的 CPU 参考
 
@@ -226,6 +234,7 @@ output_bgr = render_with_protection(
     frame_bgr,
     imgs_raw,            # 原系统广告素材
     result.regions,
+    reject_repeated=True,  # 首次和后续 attachment 都启用循环积累检查
     foreground_items=[
         {"bbox": (0, 0, frame_bgr.shape[1], frame_bgr.shape[0]),
          "mask": foreground_alpha},
@@ -233,13 +242,13 @@ output_bgr = render_with_protection(
 )
 ```
 
-`make_protection_renderer()` 创建 `virtualads.ImageRenderer(..., mask_radius=0)`，保留业务 owner 提供的相机运动/Gaussian 回调；调用 helper 时不要再传 `mask_radius`，即使显式传 0 也会拒绝。导入本模块本身不强制安装 Torch 或原系统。已有合适 renderer 时，也可用 `attach_protection(frame_ad_data, result.regions, foreground_items=...)` 将归一化 `{"bbox": ..., "mask": ...}` 追加到 `mask_coor_list`，再走既有渲染调用。该函数保留本帧原有 mask，逐项独立复制，不修改调用方字典。
+`make_protection_renderer()` 创建 `virtualads.ImageRenderer(..., mask_radius=0)`，保留业务 owner 提供的相机运动/Gaussian 回调；调用 helper 时不要再传 `mask_radius`，即使显式传 0 也会拒绝。导入本模块本身不强制安装 Torch 或原系统。已有合适 renderer 时，也可用 `attach_protection(frame_ad_data, result.regions, foreground_items=...)` 将归一化 `{"bbox": ..., "mask": ...}` 追加到 `mask_coor_list`，再走既有渲染调用。新接入建议传 `reject_repeated=True`。该函数保留本帧原有 mask，逐项独立复制，不修改调用方字典。
 
 独立分割可以乱序完成，不代表原系统 renderer 可以乱序更新相机/模糊历史。将分割结果按本帧身份交回原系统，依照原系统源帧顺序合成及更新历史；仅加一把锁保证串行、却按到达顺序渲染，也可能不满足该要求。本文 GPU 片段依据已有渲染接口及父项目源码核对；本次便携和 native 示例执行的是 CPU 参考合成，没有重新运行 GPU 渲染性能验证。
 
-每帧从本帧原始广告字典调用一次 `attach_protection()`；不要把上帧返回字典递归作为下帧输入，否则旧白线 mask 会积累。前景可以原本就在 `mask_coor_list` 中，也可通过 `foreground_items` 添加，避免重复做额外羽化。
+每帧从本帧原始广告字典调用一次 `attach_protection()`；不要把上帧返回字典递归作为下帧输入，否则旧白线 mask 会积累。`reject_repeated=True` 从首次 attachment 启用后，会标记返回字典并拒绝其再次进入（即使修改了 frame_id）；默认 False 保持兼容，不自动识别未标记缓存。前景可以原本就在 `mask_coor_list` 中，也可通过 `foreground_items` 添加，避免重复做额外羽化。
 
-白线保护不涂白：缺漆处会保留原草地，因而仍可能出现草地槽。保护宽度、范围和安全边距应单独验收，不能通过查看连续条带就判定视觉问题全部解决。
+白线保护不涂白：缺漆处会保留原草地，因而仍可能出现草地槽。严格几何宽度、位置修正和真实漆边覆盖应单独验收，不能通过查看连续条带就判定视觉问题全部解决。
 
 ## 5. 完整示例与运行
 
@@ -263,7 +272,7 @@ python examples/projected_endpoints_demo.py --output outputs/projected_endpoints
 
 融合时优先阅读脚本中这几个可复用边界：`ExternalProjectedFrame` 是外部输入包，`create_processor()` 初始化资源，`process_external_frame()` 在调用方线程同步处理本帧，`composite_external_ad()` 演示 CPU 合成，`run_demo()` 仅组织示例。把外部输入包接到真实数据源，保留同步处理边界；不把合成数据生成器带入生产。
 
-已运行的默认 1080p 接入示例：[便携版查看页](../outputs/projected_endpoints_integration_release/python/index.html)、[便携版逐帧报告](../outputs/projected_endpoints_integration_release/python/report.json)、[native-process 逐帧报告](../outputs/projected_endpoints_integration_release/native/report.json)。两种运行各 36 帧，完整保留逐帧记录；这些是合同演示，报告明确标注不作为性能 benchmark。
+此前已运行的 1080p 接入合同示例（策略及源码以对应报告为准，不作为本次 strict 效果对照）：[便携版查看页](../outputs/projected_endpoints_integration_release/python/index.html)、[便携版逐帧报告](../outputs/projected_endpoints_integration_release/python/report.json)、[native-process 逐帧报告](../outputs/projected_endpoints_integration_release/native/report.json)。两种运行各 36 帧，完整保留逐帧记录；这些是合同演示，报告明确标注不作为性能 benchmark。
 
 本次交付的[验证记录](../outputs/projected_endpoints_integration_release/validation.json)核对示例源码 SHA、72 次同步调用和两模式切换；两条运行路径的 36 帧几何/状态及 36 对审阅 PNG 均完全一致。完整普通回归与原生预加载回归各通过 612 项，其中包含新增的 5 项接入测试；日志分别为[普通回归](../outputs/projected_endpoints_python_tests.txt)、[原生回归](../outputs/projected_endpoints_native_tests.txt)。检测核心和冻结基线未修改；这里没有重测原系统 GPU 渲染。
 
@@ -280,7 +289,7 @@ python examples/projected_endpoints_demo.py --runtime native-process --output ou
 python -m unittest discover -s tests -t . -p test_projected_endpoints_demo.py -v
 ```
 
-构建需要现有兼容 C 编译器，可用 `--compiler` 指定；不会在直播调用中自动编译。为当前 CPU 编译的 `--native-cpu` 二进制不可直接拷贝到其他机器。Windows 多进程创建必须放在 `if __name__ == "__main__":` 保护内；示例已遵守。
+strict C 栅格是 ABI 1 的新增能力，旧二进制不能因 ABI 相同而沿用；源码更新后显式重建并检查 `backend_status()["strict_raster_available"]`。显式 `raster_backend="native"` 缺 strict 能力会报错，`"auto"` 回退 Python strict，默认策略不会变成 expanded。构建需要现有兼容 C 编译器，可用 `--compiler` 指定；不会在直播调用中自动编译。为当前 CPU 编译的 `--native-cpu` 二进制不可直接拷贝到其他机器。Windows 多进程创建必须放在 `if __name__ == "__main__":` 保护内；示例已遵守。
 
 在已有原生构建的部署机上，独立模式可显式配置：
 

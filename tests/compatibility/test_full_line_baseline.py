@@ -20,7 +20,11 @@ class FullLineBaselineTests(unittest.TestCase):
             self.assertEqual(hashlib.sha256((root/name).read_bytes()).hexdigest(), digest, name)
 
     def test_shared_preparation_keeps_lsd_ema_alpha_exact(self):
-        baseline, candidate = Frozen(estimate_motion=False), FullLineSegmenter(estimate_motion=False)
+        # Explicit expanded profile retains the historical implementation;
+        # the current default intentionally has strict geometric support.
+        baseline, candidate = Frozen(estimate_motion=False), FullLineSegmenter(estimate_motion=False,
+            protection_policy='expanded', margin_px=.75, feather_px=1., end_margin_px=1.,
+            independent_correction_px=None)
         frame = np.full((240, 320, 3), (30, 90, 25), np.uint8)
         cv2.line(frame, (160, 20), (160, 220), (225, 230, 225), 4)
         occlusion = np.zeros(frame.shape[:2], np.uint8)

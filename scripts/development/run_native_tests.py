@@ -15,8 +15,9 @@ if str(ROOT) not in sys.path:
 def main(argv=None):
     from white_line._native_lsd import backend_status
     status = backend_status()
-    if not status.get('available') or not status.get('raster_available'):
-        raise RuntimeError('Both native evidence and raster kernels are required: ' + str(status))
+    if (not status.get('available') or not status.get('raster_available')
+            or not status.get('strict_raster_available')):
+        raise RuntimeError('Native evidence, expanded and strict raster kernels are required: ' + str(status))
     print('Native evidence and raster loaded before test discovery: ' + status['binary_sha256'], flush=True)
     arguments = list(sys.argv[1:] if argv is None else argv)
     if not arguments:
