@@ -103,7 +103,7 @@ target_priors = {
 
 `FullLineSegmenter` 当前默认 `protection_policy="strict"`、`margin_px=feather_px=end_margin_px=0`、`inside_feather_px=0`，在校正后的有限几何条带内完整保留像素，范围外 alpha 为零。输入 bbox 上下文不自动成为保护。`inside_feather_px=0.5` 是向内过渡的可选消融，细线可能没有完整保护核心，所以不默认开启。
 
-独立模式默认 `independent_correction_px=2.0`、`independent_correction_width_ratio=1.0`，以连续置信权重和 tanh 缩放限制整个子段足迹相对本帧投影的刚性位移；上限还受可见子段宽度约束。0 表示纯投影输出，`None` 恢复旧独立单帧修正。有序模式保留既有运动对齐 EMA/adaptive 的位置逻辑，但默认栅格同样是 strict。无历史的有限修正不能消除上游投影抖动或保证邻帧速度。
+独立模式默认 `independent_correction_px=4.0`、`independent_correction_width_ratio=2.0`，以连续置信权重和分段饱和限制整个子段足迹相对本帧投影的刚性位移；上限还受可见子段宽度两倍约束。实际校正量在上限 75% 内不做额外几何缩小，超出后才使用连续 tanh 尾部，避免把准确观察强拉回抖动投影。0 表示纯投影输出，`None` 恢复旧独立单帧修正。有序模式保留既有运动对齐 EMA/adaptive 的位置逻辑，但默认栅格同样是 strict。无历史的有限修正不能消除上游投影抖动或保证邻帧速度。
 
 这些参数在核心构造时设置，不能通过包装器逐帧修改；兼容旧 expanded 默认需显式恢复三项旧边距和旧独立修正。旧独立 `protection_alpha()` 与 `ProtectedWhiteLineSegmenter` 仍默认 expanded。完整定义、兼容代码和测试边界见 [STRICT_PROTECTION_BAND.md](STRICT_PROTECTION_BAND.md)。
 
@@ -151,7 +151,7 @@ for region in result.regions:
 |---|---|---|
 | 外部线程 | 多线程同步进入，各自等待并返回自己的帧 | 相同 |
 | 顺序 | 按连续 `input_seq` 恢复源顺序，核心逐帧执行 | 不等待源顺序，不读写时序历史 |
-| 平滑 | 有有效运动时先对齐历史，再融合位置/方向 | 连续置信加权的本帧有限修正，默认最多 2px 并受可见子段宽度限制 |
+| 平滑 | 有有效运动时先对齐历史，再融合位置/方向 | 连续置信加权的本帧有限修正，默认最多 4px 并受可见子段宽度两倍限制，小修正保留原幅 |
 | 缺少可靠观察 | 有条件短时保持运动预测，再回归投影 | 本帧直接采用投影回退 |
 | 资源等待 | 排序、准入和内部资源均可能等待 | 无排序等待，内部帧/观察资源仍可能等待 |
 

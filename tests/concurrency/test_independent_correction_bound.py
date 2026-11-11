@@ -48,6 +48,18 @@ def image_and_priors(x=160., width=6.):
 
 
 class IndependentCorrectionBoundTests(unittest.TestCase):
+    def test_high_confidence_small_correction_is_not_biased_towards_projection(self):
+        prior = LineGeometry([160., 20.], [160., 160.], 3., 3.)
+        target = LineGeometry([160., 65.], [160., 115.], 3., 3.)
+        observed = controlled_observation(LineGeometry([162.5, 20.], [162.5, 160.], 3., 3.))
+        with FullLineSegmenter(estimate_motion=False) as core:
+            stable, correction, detail = core._independent_correction(prior, observed, target, (180, 320, 3))
+        self.assertEqual(detail['independent_correction_limit_px'], 4.)
+        self.assertEqual(detail['correction_linear_range_px'], 3.)
+        self.assertAlmostEqual(detail['applied_correction_bound_px'], 2.5, places=12)
+        np.testing.assert_allclose(stable.p0, observed.geometry.p0, rtol=0, atol=1e-12)
+        np.testing.assert_allclose(correction[:2, 2], [2.5, 0.], rtol=0, atol=1e-12)
+
     @classmethod
     def setUpClass(cls):
         cv2.setNumThreads(1)

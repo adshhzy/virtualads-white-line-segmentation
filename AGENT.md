@@ -4,7 +4,7 @@
 
 本仓库提供足球白线保护子模块。当前集成目标是：外部系统提供原始 BGR 帧、白线投影端点及完整像素线宽；模块同步返回规定子段的保护 alpha；原 VirtualAds 渲染器把保护与完整前景取 max 后合成广告。相机参数估计、视频解码/编码、广告版位投影继续属于原系统。
 
-当前 `FullLineSegmenter` 默认 strict：外边距/外羽化/端点延长为零，几何内 alpha=1；独立模式只做以本帧投影为锚的有限校正，默认上限同时受 2px 和可见子段宽度限制。迁移前阅读 [严格保护与兼容参数](docs/STRICT_PROTECTION_BAND.md)，不要从旧性能报告推断当前默认策略。
+当前 `FullLineSegmenter` 默认 strict：外边距/外羽化/端点延长为零，几何内 alpha=1；独立模式只做以本帧投影为锚的有限校正，默认上限同时受 4px 和可见子段宽度两倍限制，小修正保留原幅，上限附近使用连续饱和尾部。迁移前阅读 [严格保护与兼容参数](docs/STRICT_PROTECTION_BAND.md)，不要从旧性能报告推断当前默认策略。
 
 先读：
 
@@ -52,7 +52,7 @@
 - `process_projected()` 不测量真实世界线宽，不自动稳定外部相机尺度；最终宽度保持当前外部子段投影值。相机缩放抖动可能传入宽度。
 - `protection_alpha` 是 ROI 局部 float32 `[0,1]`，1 保留当前原视频，0 允许广告。它不是白漆概率，不涂白、不修复缺漆。缺漆处保留草地，草地槽仍需验收。
 - `FullLineSegmenter` 默认 `protection_policy="strict"`、三项外扩参数为 0、`inside_feather_px=0`，几何内完整保留、外部为零；向内 AA 非默认，细线可能侵漆。strict 相对校正后几何，不保证相对真实漆边无误差。旧独立函数/`ProtectedWhiteLineSegmenter` 仍默认 expanded，不能统一改写所有默认值。
-- 独立默认 `independent_correction_px=2`、`independent_correction_width_ratio=1`，限制整个子段足迹相对本帧投影的刚性校正；0 纯投影，`None` 恢复旧独立修正。它没有历史，不能当成相邻帧速度限制或上游标定去抖。有序位置跟踪保持原 EMA/adaptive，默认 alpha 仍改为 strict。
+- 独立默认 `independent_correction_px=4`、`independent_correction_width_ratio=2`，限制整个子段足迹相对本帧投影的刚性校正；0 纯投影，`None` 恢复旧独立修正。它没有历史，不能当成相邻帧速度限制或上游标定去抖。有序位置跟踪保持原 EMA/adaptive，默认 alpha 仍改为 strict。
 - 主入口 `visible_mask=None`，旧可见性基线保持可用但不能乘回保护图造成孔洞。不要将 `raw_protection_alpha` 与修正 alpha 合并；raw 是对照。
 - `status="protected"` 不保证本帧 LSD 成功；查父线 diagnostics 的 `observation_used/history_used`，无观测可以回退投影/历史。低标定质量可能输出全零 alpha。
 - 遮挡观察 mask 的非零像素用于排除定位证据；最终合成仍需完整人物保护。0/255 观察 mask 转成 `[0,1]` 后才可用于合成。不同保护取 max，renderer `mask_radius=0`，不得为 strict 条带再次增加外羽化；可选向内过渡也不重复处理。`make_protection_renderer()` 会内部设定该值，调用 helper 不得再传 `mask_radius`（显式 0 也拒绝）。

@@ -44,7 +44,7 @@ Linux/macOS 可用 `python3 -m venv .venv` 创建环境，并将上述 Python �
 
 ## 当前实现
 
-**当前默认采用严格几何保护，并限制独立逐帧的位置修正。** `FullLineSegmenter` 默认 `protection_policy="strict"`，外边距、外羽化和端点延长均为零，几何范围内完整保留当前原视频；独立修正连续加权并限制为相对本帧投影不超过 2px 且不超过可见子段宽度。旧版完整保留为 `protection-band-baseline-d39e108`（`d39e108`），旧 `ProtectedWhiteLineSegmenter` 和独立 `protection_alpha()` 的 expanded 默认仍兼容保留。严格范围不等于真实白漆真值，也不能消除上游投影抖动；窄条带可能漏漆、缺漆处仍保留草地。配置、边界、兼容参数和同输入复现见[严格保护说明](docs/STRICT_PROTECTION_BAND.md)。
+**当前默认采用严格几何保护，并限制独立逐帧的位置修正。** `FullLineSegmenter` 默认 `protection_policy="strict"`，外边距、外羽化和端点延长均为零，几何范围内完整保留当前原视频；独立修正连续加权并限制为相对本帧投影不超过 4px 且不超过可见子段宽度的两倍；小于实际上限 75% 的高置信修正保留原幅，仅在上限附近平滑饱和。旧版完整保留为 `protection-band-baseline-d39e108`（`d39e108`），旧 `ProtectedWhiteLineSegmenter` 和独立 `protection_alpha()` 的 expanded 默认仍兼容保留。严格范围不等于真实白漆真值，也不能消除上游投影抖动；窄条带可能漏漆、缺漆处仍保留草地。配置、边界、兼容参数和同输入复现见[严格保护说明](docs/STRICT_PROTECTION_BAND.md)。
 
 下面的性能数字属于各自记录的历史源码和默认策略，不作为本次 strict 默认值的重新测量；本轮正式对照完成后在严格保护说明中单独记录。
 

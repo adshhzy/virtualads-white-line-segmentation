@@ -4,6 +4,8 @@
 
 修改前完整基线为提交 `d39e108`，标签 `protection-band-baseline-d39e108`。历史报告仍记录当时的 expanded 保护与旧单帧校正，不能直接当作本次 strict 默认配置的测量结果。
 
+首轮 strict 试验使用 2px/一倍线宽、全范围 tanh 压缩，源码检查点为 `35d0c8b`。它暴露了对准确观察的欠修正，已保留原始结果并调整当前默认；下文的 4px/两倍线宽和分段尾部是修正后的配置，不把首轮报告冒充它的结果。
+
 ## 默认配置及兼容范围
 
 ```python
@@ -15,8 +17,8 @@ core = FullLineSegmenter(
     feather_px=0.0,
     end_margin_px=0.0,
     inside_feather_px=0.0,
-    independent_correction_px=2.0,
-    independent_correction_width_ratio=1.0,
+    independent_correction_px=4.0,
+    independent_correction_width_ratio=2.0,
 )
 ```
 
@@ -27,8 +29,8 @@ core = FullLineSegmenter(
 | `feather_px` | `0` | 外部羽化；strict 要求为零。 |
 | `end_margin_px` | `0` | 有限端点外延；strict 要求为零。 |
 | `inside_feather_px` | `0` | 向条带内部的可选过渡宽度；零表示几何内完整保留。 |
-| `independent_correction_px` | `2` | 独立模式相对本帧投影的校正上限之一；0 为纯投影，`None` 使用旧单帧校正。 |
-| `independent_correction_width_ratio` | `1` | 上限同时受可见子段像素宽度比例约束，必须为正有限数。 |
+| `independent_correction_px` | `4` | 独立模式相对本帧投影的校正上限之一；0 为纯投影，`None` 使用旧单帧校正。 |
+| `independent_correction_width_ratio` | `2` | 上限同时受可见子段像素宽度比例约束，必须为正有限数。 |
 
 这些是核心构造参数，不是 `process_projected()` 的逐帧字段。要改变配置，先停止提交并收齐请求，再重建实例；包装器的两模式空闲切换方式保持不变。并行帧工作进程会继承这些参数。
 
@@ -69,9 +71,9 @@ abs(n) <= w(s) / 2
 3. 从父线拟合获得刚性平移、旋转，以子段中心为参考。子段长度和两端投影宽度不变。
 4. 定义上限 `C=min(max_offset_px, independent_correction_px, independent_correction_width_ratio * W_visible)`。`W_visible` 使用可见子段两锚点处较小的投影宽度；父线离屏远端的更大宽度不会放大这个上限。
 5. 以 `B=norm(shift)+R*abs(angle)` 保守约束整个子段足迹，`R=0.5*hypot(child_length,max_endpoint_width)`，包含旋转引起的边缘位移，而不只限制中心或两个端点。
-6. 非零 `B` 时统一缩放平移和旋转：`scale=weight*(C/B)*tanh(B/C)`；`C=0` 直接使用投影。该缩放连续趋近上限，避免硬截断处再出现一次切换。
+6. 令 `knee=0.75*C`。当 `B<=knee`，`amplitude=B`；超过时，`amplitude=knee+(C-knee)*tanh((B-knee)/(C-knee))`。非零 `B` 时统一缩放平移和旋转：`scale=weight*amplitude/B`；`C=0` 直接使用投影。高置信且处于线性区间的准确修正不被额外压小；上限附近的尾部连续趋近 C，避免硬截断切换。
 
-默认上限不超过 2px，窄于 2px 的可见子段还受到自身宽度约束。该值限制的是**本帧校正相对本帧投影的位移足迹**；不能解释为相邻视频帧的运动上限。外部投影仍然可能抖动或因切镜跳变，拟合也可能切换到不同证据。没有历史的模式不能保证视觉上完全无抖动，也不能替外部相机系统消除尺度和位置误差。
+默认上限不超过 4px，并受可见子段宽度两倍约束。实际 C 为 4px 时，3px 以内保持原始几何幅度，再乘置信权重；窄线或更小的 `max_offset_px` 会相应缩小上限和线性区间。该值限制的是**本帧校正相对本帧投影的位移足迹**；不能解释为相邻视频帧的运动上限。外部投影仍然可能抖动或因切镜跳变，拟合也可能切换到不同证据。没有历史的模式不能保证视觉上完全无抖动，也不能替外部相机系统消除尺度和位置误差。
 
 `independent_correction_px=0` 只让最终位置使用纯投影，当前实现仍可运行父线观察以保留同一处理路径和诊断，不能据此假定 LSD 计算被跳过。`None` 关闭新的有限修正，恢复旧独立单帧位置门控/校正，便于兼容和消融。
 
@@ -83,6 +85,7 @@ abs(n) <= w(s) / 2
 
 - `independent_correction_limit_px`：本帧计算出的上限。
 - `raw_correction_bound_px`、`applied_correction_bound_px`：原始和应用后的保守位移界。
+- `correction_linear_range_px`：本帧保留原始几何幅度的区间上界，即 `0.75*C`。
 - `confidence_weight`、`correction_scale`：置信权重与实际缩放。
 - `observation_used`、`history_used`、`reason`：本帧观察和回退说明；独立模式没有历史使用。
 
@@ -142,10 +145,10 @@ python -c "from white_line._native_lsd import backend_status; s=backend_status()
 | `baseline` | `d39e108` 旧类的 expanded 默认和旧单帧修正。 |
 | `current` | strict、内部完整保留、新的有限修正。 |
 | `strict_inside_aa` | current 加 `inside_feather_px=0.5`，检查向内过渡的侵漆代价。 |
-| `strict_unbounded` | strict 但 `independent_correction_px=None`；取消新增的 2px/线宽限制，仍保留旧搜索域、观测门控及修正限制，名称不表示数学上的无限位移。 |
+| `strict_unbounded` | strict 但 `independent_correction_px=None`；取消新增的 4px/两倍线宽限制，仍保留旧搜索域、观测门控及修正限制，名称不表示数学上的无限位移。 |
 
 ```text
-python scripts/evaluation/run_strict_band_compare.py --frames 60 --width 1920 --height 1080 --backend native --ablations --video --output outputs/strict_band_release/comparison
+python scripts/evaluation/run_strict_band_compare.py --frames 60 --width 1920 --height 1080 --backend native --ablations --video --output outputs/strict_band_release/comparison_v2
 ```
 
 命令需要已经准备的基线源码快照，默认位置为 `outputs/strict_band_release/baseline/source_snapshot`；只有 Git 标签不会自动创建这个本地目录。换环境复现时按 `--help` 提供 `--baseline-snapshot` / `--baseline-manifest`，使用与 `d39e108` 一致的来源及校验清单，不拿当前源码冒充基线。Python 回退可显式选择 `--backend python`，输出到新的目录。
@@ -172,7 +175,7 @@ python scripts/development/run_native_tests.py
 
 原生预加载入口要求 strict 栅格能力可用，避免将原生路径缺失时的 skip 当成原生验证成功。
 
-正式效果与耗时结果待同输入运行、逐帧核验后补充；本节只定义复现方式和指标含义，不提前宣称改进幅度。
+修正配置将用相同 607 个质量输入、四种方法复验，输出到新的 `comparison_v2/`，不覆盖首轮。修正配置的正式效果与耗时结果待同输入运行、逐帧核验后补充，不提前宣称改进幅度。
 
 | 检查 | 解释 |
 |---|---|
@@ -184,3 +187,19 @@ python scripts/development/run_native_tests.py
 | 耗时 | 同步调用包含本次等待及返回；生成输入、外部投影、合成、评分和写盘在外。混合尺寸效果回放不替代专门的 1080p 单/双线正式延迟基准。 |
 
 不改变阈值来构造最终保护，不把评测真值传入算法，不删除首帧、切镜或慢帧。较窄的 strict 范围可能减少线外草地保留，也可能增加真实漆边被广告侵入；验收时必须同时查看二者及原图细节。默认内部完整保留的选择不以向内过渡换取更小的几何外代理。
+
+## 首轮结果及修正依据
+
+首轮 [完整报告](../outputs/strict_band_release/comparison/report.json) 和 [查看页](../outputs/strict_band_release/comparison/index.html) 保留全部 607 个输入、四种方法的结果。报告中的 `current` 是检查点 `35d0c8b` 的首轮 2px/一倍线宽方案，不是修正后的当前配置。
+
+在其中的 60 帧 `synthetic_projection_jitter` 合成场景，结果为：
+
+| 指标 | expanded 基线 | 首轮 strict + 全范围压缩 | strict + 旧独立修正消融 |
+|---|---:|---:|---:|
+| 相对合成真值的法向端点平均误差，px | 0.12546 | 0.55141 | 0.12546 |
+| 合成白漆广告侵入比例 | 0.1464% | 21.5043% | 8.9247% |
+| 对齐后 alpha L1 / union mass，均值 | 0.09679 | 0.36499 | 0.25707 |
+
+数据来自该场景的 [逐项汇总](../outputs/strict_band_release/comparison/synthetic_projection_jitter/report.json)。侵入比例按该合成协议的白漆与广告权重计算，不是对实拍白漆的准确率。该场景显示：全范围压缩把高置信且准确的观察强拉回存在抖动的输入投影，不能把“修正更小”当成“更准确”。因此首轮 2px/一倍线宽方案不推荐作为默认，改为保留小修正幅度、只压缩较大异常。
+
+旧独立修正消融保持了基线的位置误差，但硬几何条带下的侵漆和相对 mask 变化仍增加，说明去除外扩/羽化本身也有代价。修正独立位置限制不保证 strict 全面改善；必须在复验中继续报告这些退化，不能只公布几何外保护归零。

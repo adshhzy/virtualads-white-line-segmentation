@@ -140,7 +140,7 @@ class FullLineSegmenter:
                  observer_execution='thread', processing_mode='ordered', independent_workers=0,
                  raster_backend='python', observer_granularity='parent', tile_group_size=4,
                  diagnostics_level='full', protection_policy='strict', inside_feather_px=0.,
-                 independent_correction_px=2., independent_correction_width_ratio=1.):
+                 independent_correction_px=4., independent_correction_width_ratio=2.):
         values = (geometry_tau_ms, max_gap_ms, max_offset_px, min_calibration_quality,
                   margin_px, feather_px, end_margin_px, bootstrap_width, observation_hold_ms)
         if not all(math.isfinite(v) and v >= 0 for v in values) or min(
@@ -654,6 +654,7 @@ class FullLineSegmenter:
                   self.independent_correction_width_ratio * _visible_width(target, shape))
         detail = dict(observation_used=False, history_used=False,
                       independent_correction_limit_px=float(cap), raw_correction_bound_px=0.,
+                      correction_linear_range_px=float(.75 * cap),
                       applied_correction_bound_px=0., confidence_weight=0., correction_scale=0.,
                       reason='independent_no_reliable_observation')
         identity = np.eye(3)
@@ -672,7 +673,13 @@ class FullLineSegmenter:
         angle = math.atan2(raw[1, 0], raw[0, 0])
         radius = .5 * math.hypot(target.length, max(target.width0, target.width1))
         bound = float(np.linalg.norm(shift) + radius * abs(angle))
-        scale = weight if bound <= 1e-12 else weight * (cap / bound) * math.tanh(bound / cap)
+        # Preserve trustworthy small corrections instead of pulling every fit
+        # towards a possibly jittery calibration. The last quarter of the
+        # budget has a C1-continuous saturating tail; large offsets never exceed
+        # cap, and no outlier is abruptly rejected back onto the projection.
+        knee = .75 * cap
+        amplitude = bound if bound <= knee else knee + (cap - knee) * math.tanh((bound - knee) / (cap - knee))
+        scale = weight if bound <= 1e-12 else weight * amplitude / bound
         shift, angle = shift * scale, angle * scale
         cosine, sine = math.cos(angle), math.sin(angle)
         rotation = np.array([[cosine, -sine], [sine, cosine]])
