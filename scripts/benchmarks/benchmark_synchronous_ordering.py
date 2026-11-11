@@ -418,7 +418,7 @@ def run_dataset(name, packets, profile_holder, output, args):
 
 def synthetic_packets(view, profile_holder, args):
     from white_line.baselines.full_line_v1.full_line import FullLineSegmenter as WidthReference
-    from white_line.full_line_scenes import iter_full_line_sequence
+    from experiments.scenes.full_line_scenes import iter_full_line_sequence
     reference = WidthReference(estimate_motion=False)
     for sample in iter_full_line_sequence(args.case, warmup_frames=args.warmup_frames,
             live_frames=args.live_frames, shape=(args.height, args.width), fps=args.fps, seed=args.seed):
@@ -460,8 +460,8 @@ def main(argv=None):
     if len(set(args.suites)) != len(args.suites) or len(set(args.views)) != len(args.views):
         raise ValueError("Choose each suite/view at most once")
     cv2.setNumThreads(args.opencv_threads)  # Benchmark process only; not a library side effect.
-    from white_line.evaluate_refined import runtime_metadata
-    from white_line.full_line_scenes import iter_seven_full_line_frames
+    from experiments.evaluation.evaluate_refined import runtime_metadata
+    from experiments.scenes.full_line_scenes import iter_seven_full_line_frames
     native = native_backend_record(args.backend)
     sources = execution_sources()
     args.output.mkdir(parents=True)

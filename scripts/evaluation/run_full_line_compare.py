@@ -8,7 +8,7 @@ if str(_SCRIPT_ROOT) not in _script_sys.path:
     _script_sys.path.insert(0, str(_SCRIPT_ROOT))
 
 
-from white_line.evaluate_full_line import main
+from experiments.evaluation.evaluate_full_line import main
 
 
 if __name__ == "__main__":

@@ -542,8 +542,8 @@ def run_benchmark(args, *, core_factory=None):
     if len(set(args.suites)) != len(args.suites) or len(set(args.views)) != len(args.views):
         raise ValueError("Choose each suite and view at most once")
     cv2.setNumThreads(args.opencv_threads)  # Explicit benchmark process setting.
-    from white_line.evaluate_refined import runtime_metadata
-    from white_line.full_line_scenes import iter_seven_full_line_frames
+    from experiments.evaluation.evaluate_refined import runtime_metadata
+    from experiments.scenes.full_line_scenes import iter_seven_full_line_frames
     native = native_backend_record(args.backend)
     sources, factory = execution_sources(), factory_record(core_factory)
     references = ReferenceRecords(args.reference_records)

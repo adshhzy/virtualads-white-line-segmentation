@@ -22,8 +22,8 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 from scripts.data.prepare_calibrated_samples import (
     RangeReader, TS_URL, base_manifest, frame_record)
-from white_line.calibrated_data import TS_WORLDCUP_TEMPLATE_YARDS, load_calibrated_manifest
-from white_line.full_line_scenes import _parents_from_template
+from experiments.data.calibrated_data import TS_WORLDCUP_TEMPLATE_YARDS, load_calibrated_manifest
+from experiments.scenes.full_line_scenes import _parents_from_template
 from white_line.projected_regions import project_regions, REGION_IDS
 
 

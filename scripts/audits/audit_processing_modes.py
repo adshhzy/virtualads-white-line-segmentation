@@ -16,7 +16,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from scripts.benchmarks.benchmark_realtime import file_hash, statistics
-from white_line.evaluate_full_line import geometry_changes
+from experiments.evaluation.evaluate_full_line import geometry_changes
 
 
 def load_run(root):

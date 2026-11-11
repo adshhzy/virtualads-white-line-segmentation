@@ -100,9 +100,9 @@ def worker_main():
     # This branch runs only in the explicit CPU vision interpreter.
     import cv2
     from types import SimpleNamespace
-    from white_line.evaluate_refined import SessionAlgorithms, source_hashes, runtime_metadata
-    from white_line.evaluate_protection import SceneAdvertisement, normalized_mask
-    from white_line.full_line_scenes import iter_full_line_sequence
+    from experiments.evaluation.evaluate_refined import SessionAlgorithms, source_hashes, runtime_metadata
+    from experiments.evaluation.evaluate_protection import SceneAdvertisement, normalized_mask
+    from experiments.scenes.full_line_scenes import iter_full_line_sequence
     from white_line.observations import LineGeometry
     from white_line.projected_regions import project_regions
     config = json.loads(sys.stdin.readline())

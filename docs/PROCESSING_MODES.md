@@ -89,7 +89,7 @@ processor.close()
 评测复用现有脚本，两种模式使用相同输入、相同原生内核和显式固定宽度：
 
 ```text
-python -m unittest discover -s tests -v
+python -m unittest discover -s tests -t . -v
 python scripts/benchmarks/benchmark_synchronous_ordering.py --backend native --processing-mode ordered --output outputs/processing_modes_ordered
 python scripts/benchmarks/benchmark_synchronous_ordering.py --backend native --processing-mode independent --output outputs/processing_modes_independent
 ```

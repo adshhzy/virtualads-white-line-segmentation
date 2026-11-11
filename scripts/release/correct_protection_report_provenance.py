@@ -15,7 +15,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from white_line.evaluate_protection import motion_provenance
+from experiments.evaluation.evaluate_protection import motion_provenance
 from scripts.audits.audit_protection_artifacts import _numeric_hash
 
 
@@ -28,7 +28,7 @@ def correct(root):
     captured = root / "execution_sources/white_line/evaluate_protection.py"
     captured_digest = _sha(captured)
     reporting_sources = {relative: _sha(PROJECT_ROOT / relative) for relative in (
-        "white_line/evaluate_protection.py", "scripts/audits/audit_protection_artifacts.py",
+        "experiments/evaluation/evaluate_protection.py", "scripts/audits/audit_protection_artifacts.py",
         "scripts/release/correct_protection_report_provenance.py")}
     provenance_by_dataset = {}
     corrected = []

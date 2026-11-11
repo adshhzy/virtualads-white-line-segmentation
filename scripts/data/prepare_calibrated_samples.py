@@ -23,7 +23,7 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
-from white_line.calibrated_data import (TARGET_IDS, WC14_TEMPLATE_YARDS,
+from experiments.data.calibrated_data import (TARGET_IDS, WC14_TEMPLATE_YARDS,
     TS_WORLDCUP_TEMPLATE_YARDS, image_to_template_as_world_to_image,
     load_calibrated_manifest, target_segments_world, template_target_segments,
     template_to_world)

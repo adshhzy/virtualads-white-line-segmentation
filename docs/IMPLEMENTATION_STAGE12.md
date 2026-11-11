@@ -137,6 +137,6 @@
 
 产物：[视频入口报告](../outputs/video_1080p_roi/report.json)、[三路对比视频](../outputs/video_1080p_roi/comparison.mp4)、[预览](../outputs/video_1080p_roi/preview.jpg)。帧号 0–59、步长 1、时间戳 0–1966.67 ms 均已记录，视频回读为 60 帧。
 
-完整验证：`python -m unittest discover -s tests -v`，**66 项全部通过**，记录在 [stage12_tests.txt](../outputs/stage12_tests.txt)。覆盖原始源码/附件哈希与原始输出等价、profile 恢复、投影裁剪/0–255 契约、局部剖面和可见掩码等价、真实 resize 尺度、运动/ROI 坐标、关联、遮挡/超时/切镜、异常回滚和可变别名、搜索记忆、指标分母及安全输出路径。
+当时的完整验证命令（历史目录布局）：`python -m unittest discover -s tests -v`，**66 项全部通过**，记录在 [stage12_tests.txt](../outputs/stage12_tests.txt)。覆盖原始源码/附件哈希与原始输出等价、profile 恢复、投影裁剪/0–255 契约、局部剖面和可见掩码等价、真实 resize 尺度、运动/ROI 坐标、关联、遮挡/超时/切镜、异常回滚和可变别名、搜索记忆、指标分母及安全输出路径。
 
 本地足球视频占位文件只有 2 字节，不能用于真实连续帧验证。后续应把真实 1080p 比赛片段路径交给相同视频入口，并提供对应目标 ROI/投影和已有人员分割。保持场况分组、镜头切换和遮挡标注后，才能判断跨球场稳定性并进入学习模型阶段。原始 7 图无像素真值，模糊宽带问题仍保留为困难回归例。

@@ -95,7 +95,7 @@ python scripts/evaluation/run_calibrated_demo.py --manifest data/calibrated_demo
 python scripts/evaluation/run_calibrated_demo.py --synthetic --frames 24 --width 1920 --height 1080 --fps 30 --output outputs/calibrated_synthetic_reproduced
 python scripts/audits/audit_calibrated_artifacts.py outputs/ts_reproduced
 python scripts/diagnostics/diagnose_calibrated_temporal.py outputs/ts_reproduced
-python -m unittest discover -s tests -v
+python -m unittest discover -s tests -t . -v
 ```
 
 `prepare_calibrated_samples.py --dataset wc14` 可只取静态样本；`--dataset ts-worldcup --frames 40 --replay-fps 25` 取连续片段。manifest 格式为 `calibrated-roi-v1`，包含固定 ID、三个世界线段、逐帧图像/标定/scene/时间与来源哈希；新前置系统可直接生成同格式。CLI 的 `--no-baseline`、`--no-video` 可关闭对照或视频写出。

@@ -22,8 +22,8 @@ def main():
     if args.output.exists():
         raise FileExistsError("Refusing to overwrite timing probe")
     sys.path.insert(0, str(args.source_root.resolve()))
-    from white_line.evaluate_refined import SessionAlgorithms
-    from white_line.full_line_scenes import iter_full_line_sequence
+    from experiments.evaluation.evaluate_refined import SessionAlgorithms
+    from experiments.scenes.full_line_scenes import iter_full_line_sequence
     import white_line.full_line
     cv2.setNumThreads(1)
     np.linalg.solve(np.eye(2), np.ones(2))

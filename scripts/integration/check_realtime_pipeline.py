@@ -48,9 +48,9 @@ def scratch_layout(shape):
 def worker_main():
     import cv2
     from types import SimpleNamespace
-    from white_line.evaluate_refined import SessionAlgorithms, factory, runtime_metadata
-    from white_line.evaluate_full_line import algorithm_call
-    from white_line.full_line_scenes import iter_full_line_sequence
+    from experiments.evaluation.evaluate_refined import SessionAlgorithms, factory, runtime_metadata
+    from experiments.evaluation.evaluate_full_line import algorithm_call
+    from experiments.scenes.full_line_scenes import iter_full_line_sequence
     config = json.loads(sys.stdin.readline())
     cv2.setNumThreads(1)
     sources = execution_hashes()

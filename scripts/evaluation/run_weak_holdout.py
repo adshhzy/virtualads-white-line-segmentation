@@ -27,7 +27,7 @@ from white_line.baselines.soft_v2.soft_visibility import SoftVisibilityEstimator
 from white_line.baselines.soft_v2.observations import LineGeometry as OldGeometry
 from white_line.baselines.weak_v3.soft_visibility import SoftVisibilityEstimator as WeakV3Estimator
 from white_line.baselines.weak_v3.observations import LineGeometry as WeakV3Geometry
-from white_line.evaluate_visibility import (FROZEN_ROOT, FROZEN_SOFT_ROOT, FROZEN_WEAK_ROOT,
+from experiments.evaluation.evaluate_visibility import (FROZEN_ROOT, FROZEN_SOFT_ROOT, FROZEN_WEAK_ROOT,
     _verify_frozen_snapshot, _visibility_source_hashes, _statistics)
 
 

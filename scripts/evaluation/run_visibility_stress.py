@@ -22,8 +22,8 @@ from white_line.baselines.soft_v2.observations import LineGeometry as FrozenSoft
 from white_line.baselines.weak_v3.pixel_temporal import fuse_confidence as weak_v3_fuse
 from white_line.baselines.weak_v3.soft_visibility import SoftVisibilityEstimator as WeakV3Estimator
 from white_line.baselines.weak_v3.observations import LineGeometry as WeakV3Geometry
-from white_line.evaluate_synthetic import generate_sequence, mask_iou
-from white_line.evaluate_visibility import (_verify_frozen_snapshot, FROZEN_SOFT_ROOT, FROZEN_WEAK_ROOT,
+from experiments.evaluation.evaluate_synthetic import generate_sequence, mask_iou
+from experiments.evaluation.evaluate_visibility import (_verify_frozen_snapshot, FROZEN_SOFT_ROOT, FROZEN_WEAK_ROOT,
                                           METHODS, _visibility_source_hashes, along_line_metrics,
                                           aligned_mask_change, visibility_metrics, _statistics)
 from white_line.observations import LineGeometry, render_band

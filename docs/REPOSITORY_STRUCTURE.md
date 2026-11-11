@@ -1,85 +1,102 @@
 # 代码库结构与脚本入口
 
-业务接入使用 `white_line/` 中的 Python API；效果回放、性能测量、数据准备和发布工具集中到 `scripts/` 的功能子目录。此次调整不改变分割算法、处理模式、公开核心导入路径或结果类型。
+运行包、实验实现、业务示例、开发脚本和测试按职责分开。生产导入继续使用 `white_line/` 的公开接口；实验和工具仅从源码 checkout 使用，不进入部署 wheel。此次整理不改变检测算法、阈值、同步模式或结果类型。
 
 ## 目录职责
 
 ```text
 white_line_segmentation/
-├── white_line/                核心 Python 包
-│   ├── full_line.py           标定、全父线观察、固定线宽与子段保护主入口
-│   ├── synchronous_ordering.py 多线程同步调用与两种处理模式
-│   ├── block_lsd.py           分块 LSD、采样与鲁棒加权 SVD
-│   ├── independent_process.py 独立逐帧进程资源
-│   ├── parallel_observation.py 父线/块组观察并行
-│   ├── protection*.py         保护 alpha 和合成适配
-│   ├── baselines/             冻结历史版本及来源清单
-│   └── legacy/                用户原始附件
-├── scripts/
-│   ├── evaluation/            原图/合成/视频回放和多版本效果对照
-│   ├── benchmarks/            静态、实时、乱序与并发耗时测量
-│   ├── data/                  下载、适配公开标定数据及准备清单
-│   ├── visualization/         原图、mask、广告合成的拼图和局部展示
-│   ├── audits/                来源、产物、像素、工作量和指标一致性审计
-│   ├── integration/           真实渲染器和 CPU/GPU 流水线接入检查
-│   ├── diagnostics/           时序问题与细分耗时诊断
-│   ├── development/           可选原生内核构建及原生预加载回归入口
-│   └── release/               报告发布、来源修正和精选产物收集
-├── tests/                     回归测试与固定参考夹具
-├── configs/                   检测、跟踪和实验参数
-├── data/                      原始附件、七图、标定清单及本地数据缓存
-├── docs/                      接口、设计、实验结果与历史说明
-├── outputs/                   本地实验与按文档链接精选发布的证据
-├── .github/workflows/         Windows 回退和 Linux 原生 CI
-├── pyproject.toml             包构建、依赖与安装配置
+├── white_line/                部署运行包，公开导入路径保持不变
+│   ├── full_line.py           父线观察、有限子段保护主入口
+│   ├── synchronous_ordering.py 多线程同步调用和模式切换
+│   ├── block_lsd.py           LSD、采样、稳健加权 SVD
+│   ├── protection*.py         ROI alpha 与广告合成适配
+│   ├── fixed.py / profiling.py / baseline.py
+│   │                         实际兼容运行依赖，仍随包保留
+│   ├── baselines/             冻结历史实现，保留原字节
+│   └── legacy/                原始附件，保留原字节
+├── experiments/               可导入的实验实现，仅源码 checkout
+│   ├── benchmarks/            基础评测逻辑
+│   ├── evaluation/            版本比较、指标与各类回放实现
+│   ├── data/                  公开标定数据适配
+│   └── scenes/                合成场景与照片派生输入
+├── examples/                  完整业务接入示例
+│   └── projected_endpoints_demo.py
+├── scripts/                   CLI、审计、构建与发布工具
+│   ├── evaluation/            回放与效果对照入口
+│   ├── benchmarks/            耗时、并发和完整延迟测量
+│   ├── data/                  下载与数据准备入口
+│   ├── visualization/         拼图和局部展示
+│   ├── audits/                来源、像素、工作量与指标审计
+│   ├── integration/           真实 renderer/流水线接入检查
+│   ├── diagnostics/           时序与耗时诊断
+│   ├── development/           可选原生构建与测试入口
+│   └── release/               报告发布与精选产物清单
+├── tests/                     可递归发现的测试包
+│   ├── detection/             检测、预处理与原生观察
+│   ├── geometry/              投影、宽度与几何缓存
+│   ├── concurrency/           进程、线程、重排及并发资源
+│   ├── integration/           对外接口、广告合成与端到端合同
+│   ├── evaluation/            实验实现、CLI 和场景生成器
+│   ├── compatibility/         基线、旧检测器和 tracker 兼容
+│   └── fixtures/              冻结参考夹具，保留原字节
+├── configs/ / data/           参数、七图与标定资料
+├── docs/                      接口、设计、迁移及结果说明
+├── outputs/                   本地实验与精选历史证据
+├── AGENT.md / AGENTS.md        coding agent 交接与发现入口
+├── pyproject.toml             只打包 white_line 的构建配置
 └── README.md                  快速开始和当前版本说明
 ```
 
-`white_line/evaluate_*.py`、场景生成器和评测辅助函数仍是可导入的实现模块；命令行入口按用途归入 `scripts/`。`tests/fixtures/`、`white_line/baselines/` 和 `white_line/legacy/` 的参考实现不参与这次移位。
+13 个实验实现已从 `white_line/` 移至 `experiments/`，公开运行模块仍在原路径。`profiling.py`、`fixed.py`、`baseline.py` 参与真实兼容运行路径，不能因名字像工具而删除。完整文件与 Python 模块映射见 [module_paths.json](module_paths.json)；迁移范围和验收说明见 [CODE_LAYOUT_MIGRATION.md](CODE_LAYOUT_MIGRATION.md)。
 
 ## 如何运行
 
-先在仓库根目录安装本地包：
+先在源码仓库根目录安装本地包：
 
 ```text
 python -m pip install -e ".[visual-report]"
 ```
 
-以下命令均从仓库根目录执行，`python` 替换为业务虚拟环境的解释器。显式相对输入/输出参数继续按当前工作目录解释，每次比较使用新的输出目录。
+`python` 替换为业务虚拟环境解释器。相对输入/输出仍按当前工作目录解释；每次回放选择新的输出目录。
 
 | 任务 | 当前入口 |
 |---|---|
+| 外部投影端点完整接入示例 | `python examples/projected_endpoints_demo.py --help` |
 | 原始 ADV / 修复 ADV / STD 七图对照 | `python scripts/evaluation/run_compare.py --help` |
-| 标定全图到子段保护的版本对照 | `python scripts/evaluation/run_full_line_compare.py --help` |
-| 位置观察与不确定性跟踪消融 | `python scripts/evaluation/run_refined_compare.py --help` |
-| 独立逐帧单/双线及并发耗时 | `python scripts/benchmarks/benchmark_independent_latency.py --help` |
-| 有序/独立模式与乱序同步调用 | `python scripts/benchmarks/benchmark_synchronous_ordering.py --help` |
+| 全图到子段保护的版本对照 | `python scripts/evaluation/run_full_line_compare.py --help` |
+| 定位与不确定性跟踪消融 | `python scripts/evaluation/run_refined_compare.py --help` |
+| 独立模式单/双/三线及并发耗时 | `python scripts/benchmarks/benchmark_independent_latency.py --help` |
+| 有序与独立模式同步调用测量 | `python scripts/benchmarks/benchmark_synchronous_ordering.py --help` |
 | 公开标定样本准备 | `python scripts/data/prepare_calibrated_samples.py --help` |
-| 原图、条带与可见 mask 拼图 | `python scripts/visualization/run_sample_panels.py --help` |
-| 独立模式同输入和完整耗时审计 | `python scripts/audits/audit_independent_latency.py --help` |
-| 实际全线保护渲染接入 | `python scripts/integration/check_full_line_renderer.py --help` |
+| 原图与 mask 拼图 | `python scripts/visualization/run_sample_panels.py --help` |
+| 实际全线保护渲染检查 | `python scripts/integration/check_full_line_renderer.py --help` |
 | 编译可选原生内核 | `python scripts/development/build_native_lsd.py --help` |
 | 原生预加载回归 | `python scripts/development/run_native_tests.py` |
 | 更新精选发布产物清单 | `python scripts/release/collect_repository_artifacts.py` |
 
-直接脚本和模块入口均可使用，例如：
+直接脚本和模块入口均可使用：
 
 ```text
+python examples/projected_endpoints_demo.py --output outputs/projected_endpoints_new
+python -m examples.projected_endpoints_demo --output outputs/projected_endpoints_module
 python scripts/evaluation/run_full_line_compare.py --output outputs/full_line_trial
-python -m scripts.evaluation.run_full_line_compare --output outputs/full_line_trial_module
 ```
 
-普通单元测试仍使用：
+测试有明确包层级，统一从仓库根发现：
 
 ```text
-python -m unittest discover -s tests -v
+python -m unittest discover -s tests -t . -v
+python -m unittest tests.integration.test_projected_endpoints_demo -v
 ```
 
-上述工具依赖源码 checkout 的数据和文档，安装后的 wheel 只提供 `white_line` 核心包。可视化需要 Pillow 和可用字体；真实 GPU 渲染检查另需业务的 `virtualads` 环境，具体条件见对应功能文档。原生内核需显式构建，移位后不会在直播调用中自动编译。
+`-t .` 将仓库根作为测试导入根，避免分类目录造成同名导入或相对依赖不一致。分类测试可使用完整模块名，不依赖已移除的 `tests.test_*` 旧路径。
+
+单独安装的 wheel 只提供 `white_line` 及其运行所需源码/冻结兼容实现，不带 `experiments`、`examples`、`scripts`、测试、文档或数据。开发工具需要源码 checkout；可视化另需 Pillow/字体，真实 GPU 检查另需原系统 `virtualads` 环境。可选原生内核显式构建，直播调用不自动编译。
 
 ## 接入与历史边界
 
-核心导入保持原有路径：
+业务导入保持：
 
 ```python
 from white_line.full_line import FullLineSegmenter
@@ -87,9 +104,9 @@ from white_line.synchronous_ordering import SynchronousOrderedSegmenter
 from white_line.protection_compositing import attach_protection
 ```
 
-新建业务代码继续使用这些接口；不用从工具脚本导入业务核心。性能配置见[块组与诊断说明](TILE_GROUPS.md)，模式和调用生命周期见[双模式接口](PROCESSING_MODES.md)。
+业务从 `white_line` 导入，实验代码从 `experiments` 导入；不用示例或 CLI 私有函数作为生产运行库。性能配置见 [TILE_GROUPS.md](TILE_GROUPS.md)，同步模式见 [PROCESSING_MODES.md](PROCESSING_MODES.md)。
 
-历史标签、冻结包及已经发布的 `outputs/` 报告不改写路径、来源 SHA 或计时数据。它们记录的是当时实际执行的源代码，报告中出现旧脚本路径属于原始证据。严格重建旧实验时使用对应 Git 标签或报告指定的源快照；当前文档中的命令使用新入口，重新运行产生新的来源指纹，不冒用历史结果。此前已经保存的历史快照和运行副本仍按自己的原有目录布局校验。
+历史标签、冻结包及已发布 `outputs/` 不改写路径、来源 SHA 或计时数据。严格重建旧实验使用对应标签或来源快照；当前路径重新运行产生新的来源指纹，不冒用历史结果。
 
 ## 旧脚本迁移表
 
@@ -138,12 +155,13 @@ from white_line.protection_compositing import attach_protection
 | `scripts/publish_refined_report.py` | `scripts/release/publish_refined_report.py` |
 | `scripts/render_protection_focus.py` | `scripts/visualization/render_protection_focus.py` |
 | `scripts/run_native_tests.py` | `scripts/development/run_native_tests.py` |
+| `scripts/integration/projected_endpoints_demo.py` | `examples/projected_endpoints_demo.py` |
 
 ## 外部投影接入交接
 
 - [AGENT.md](../AGENT.md) 是 coding agent 融合任务的阅读入口，[AGENTS.md](../AGENTS.md) 转到该说明。
 - [PROJECTED_ENDPOINTS_INTEGRATION.md](PROJECTED_ENDPOINTS_INTEGRATION.md) 定义输入/返回、同步并发、模式切换、错误和合成合同。
-- [projected_endpoints_demo.py](../scripts/integration/projected_endpoints_demo.py) 提供外部端点/线宽 → 分割 → 参考广告合成的完整可运行示例。
-- [test_projected_endpoints_demo.py](../tests/test_projected_endpoints_demo.py) 验证该接入边界。
+- [projected_endpoints_demo.py](../examples/projected_endpoints_demo.py) 提供外部端点/线宽 → 分割 → 参考广告合成的完整可运行示例。
+- [test_projected_endpoints_demo.py](../tests/integration/test_projected_endpoints_demo.py) 验证该接入边界。
 
 这些文件不改变核心算法或冻结基线；部署业务导入仍来自 `white_line`，示例脚本用于阅读、运行和适配，不成为新增运行库依赖。

@@ -61,7 +61,7 @@ spatial_only = TemporalLineTracker(visibility_mode="soft_spatial")
 在子项目目录执行，输出必须是不存在或为空的新目录：
 
 ```powershell
-..\env\court_detector\Scripts\python.exe -m unittest discover -s tests -v
+..\env\court_detector\Scripts\python.exe -m unittest discover -s tests -t . -v
 ..\env\court_detector\Scripts\python.exe scripts/evaluation/run_visibility_compare.py --output outputs\visibility_weak_v3_release --suites static synthetic derived weak --frames 40 --save-confidence-arrays
 ..\env\court_detector\Scripts\python.exe scripts/evaluation/run_visibility_compare.py --output outputs\visibility_weak_1080p_v3_release --suites synthetic --cases pan_zoom --frames 60 --width 1920 --height 1080 --fps 30
 ..\env\court_detector\Scripts\python.exe scripts/evaluation/run_visibility_stress.py --output outputs\visibility_weak_stress_v3_release --frames 60

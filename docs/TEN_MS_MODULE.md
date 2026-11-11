@@ -160,7 +160,7 @@ python scripts/benchmarks/benchmark_realtime.py --create-snapshot --baseline-ref
 
 ```text
 python scripts/benchmarks/benchmark_realtime.py --snapshot outputs/ten_ms_baseline_f4a0dec/source_snapshot --snapshot-manifest outputs/ten_ms_baseline_f4a0dec/snapshot_manifest.json --observers lsd --external-motion --current-observer-workers 3 --current-observer-execution process --current-lsd-backend native --start-observers --live-frames 60 --preview-seven --output outputs/ten_ms_reproduced
-python -m unittest discover -s tests -v
+python -m unittest discover -s tests -t . -v
 ```
 
 只测 1080p 可加 `--suites synthetic`。省略 `--start-observers` 并换用新输出目录，可测包含首次工作进程启动的路径。串行或线程对照分别使用 `--current-observer-workers 1`，或 `--current-observer-workers 3 --current-observer-execution thread`；显式 Python 证据对照使用 `--current-lsd-backend python`。这些配置不保证具有相同速度，需分别测量。

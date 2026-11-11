@@ -15,7 +15,7 @@ from PIL import Image, ImageDraw
 ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
-from white_line.evaluate_protection import composite_ad
+from experiments.evaluation.evaluate_protection import composite_ad
 
 STYLE = '<style>body{font:17px system-ui;max-width:1300px;margin:30px auto;padding:0 20px;background:#17191d;color:#eee;line-height:1.6}a{color:#8cf}img,video{max-width:100%}section{border-top:1px solid #777;padding:18px 0}</style>'
 

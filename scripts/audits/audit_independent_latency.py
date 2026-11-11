@@ -26,6 +26,8 @@ from scripts.benchmarks.benchmark_realtime import canonical, file_hash
 
 
 HELPERS = ("scripts/benchmarks/benchmark_independent_latency.py", "scripts/benchmarks/benchmark_realtime.py",
+    "scripts/benchmarks/benchmark_synchronous_ordering.py", "experiments/scenes/full_line_scenes.py")
+PRE_EXPERIMENT_HELPERS = ("scripts/benchmarks/benchmark_independent_latency.py", "scripts/benchmarks/benchmark_realtime.py",
     "scripts/benchmarks/benchmark_synchronous_ordering.py", "white_line/full_line_scenes.py")
 LEGACY_HELPERS = ("scripts/benchmark_independent_latency.py", "scripts/benchmark_realtime.py",
     "scripts/benchmark_synchronous_ordering.py", "white_line/full_line_scenes.py")
@@ -92,7 +94,7 @@ def load_run(root, *, optimized):
                     "Optimized native run lacks the native raster capability")
     require(report["settings"].get("callers") == 4, "This audit requires four-caller burst runs")
     require(bool(report.get("datasets")), "Run has no datasets")
-    helper_paths = next((paths for paths in (HELPERS, LEGACY_HELPERS)
+    helper_paths = next((paths for paths in (HELPERS, PRE_EXPERIMENT_HELPERS, LEGACY_HELPERS)
         if all(sources.get(key) for key in paths)), None)
     require(helper_paths is not None, "Missing driver/helper fingerprints for a complete script layout")
     for key in helper_paths:

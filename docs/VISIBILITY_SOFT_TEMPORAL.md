@@ -67,7 +67,7 @@ legacy_api = TemporalLineTracker(visibility_mode="legacy")   # 当前tracker中�
 ..\env\court_detector\Scripts\python.exe scripts/evaluation/run_visibility_compare.py --output outputs\visibility_1080p_final_v2 --suites synthetic --cases pan_zoom --frames 60 --width 1920 --height 1080 --fps 30
 ..\env\court_detector\Scripts\python.exe scripts/evaluation/run_visibility_stress.py --output outputs\visibility_stress_final --frames 60
 ..\env\court_detector\Scripts\python.exe scripts/visualization/render_visibility_focus.py --input outputs\visibility_final_v2
-..\env\court_detector\Scripts\python.exe -m unittest discover -s tests -v
+..\env\court_detector\Scripts\python.exe -m unittest discover -s tests -t . -v
 ```
 
 原图和由原图生成的连续变换序列没有人工标签，不报告准确率。派生序列用已知仿射变换、曝光和轻噪声检查一致性，不能替代实拍直播。合成序列有独立生成器像素标签，所有方法仅首帧获得相同的几何初始化，主对比不接收真值运动、遮挡或切镜。可用 `--known-motion-diagnostic` 单独测试已知运动辅助。

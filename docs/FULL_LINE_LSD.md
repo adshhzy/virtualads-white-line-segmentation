@@ -81,7 +81,7 @@ for frame in live_frames:
 七张原图只有截取 ROI，没有全图父线上下文和物理相机标定。这组的父段等于子段，使用原始像素宽度先验；派生帧只按已知图像运动运输宽度，不加入人为逐帧测宽抖动。不能把这组结果称为“已验证全线预热测宽”。合成数据才提供独立物理/像素真值；真值不传入算法。真实 TS 片段中，每种方法独立估计图像运动，公布标定仅用作事后对齐参考，不是独立运动真值。
 
 ```text
-python -m unittest discover -s tests -q
+python -m unittest discover -s tests -t . -q
 python scripts/evaluation/run_full_line_compare.py --output outputs/full_line_trial
 python scripts/audits/audit_full_line_artifacts.py outputs/full_line_trial/seven_static
 ```

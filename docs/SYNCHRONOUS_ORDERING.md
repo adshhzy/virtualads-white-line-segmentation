@@ -128,7 +128,7 @@ def process_prepared_frame(ordered, packet):
 复现：
 
 ```text
-python -m unittest discover -s tests -v
+python -m unittest discover -s tests -t . -v
 python scripts/benchmarks/benchmark_synchronous_ordering.py --backend native --live-frames 24 --output outputs/synchronous_ordering_reproduced
 ```
 

@@ -2,7 +2,7 @@
 
 本文用于将子项目接回 VirtualAds：外部系统提供当前帧、整条白线的投影端点和像素线宽，以及需要保护的有限子段；本模块完成局部采样、LSD、稳健拟合、可选时序稳定和保护 alpha 生成。相机估计、解码、广告版位投影、编码仍由原系统负责。
 
-可运行示例：[projected_endpoints_demo.py](../scripts/integration/projected_endpoints_demo.py)。供 coding agent 执行迁移的入口：[AGENT.md](../AGENT.md)。已有接口不需要为了运行此示例修改检测算法或冻结历史基线。
+可运行示例：[projected_endpoints_demo.py](../examples/projected_endpoints_demo.py)。供 coding agent 执行迁移的入口：[AGENT.md](../AGENT.md)。已有接口不需要为了运行此示例修改检测算法或冻结历史基线。
 
 ## 1. 对外入口
 
@@ -243,12 +243,12 @@ output_bgr = render_with_protection(
 
 ## 5. 完整示例与运行
 
-从仓库根目录执行，`python` 替换为原系统使用的解释器：
+从源码 checkout 的仓库根目录执行，`python` 替换为原系统使用的解释器。业务示例位于 `examples/`，不随部署 wheel 安装；运行包仍是 `white_line/`：
 
 ```text
 python -m pip install -e .
-python scripts/integration/projected_endpoints_demo.py --help
-python scripts/integration/projected_endpoints_demo.py --output outputs/projected_endpoints_demo
+python examples/projected_endpoints_demo.py --help
+python examples/projected_endpoints_demo.py --output outputs/projected_endpoints_demo
 ```
 
 默认示例使用不要求编译的 Python/线程路径，生成 1080p 原图、外部投影父/子线、投影线宽、前景及已 warp 广告，演示 `ordered → independent → ordered`。每个阶段以最多四个外部调用线程模拟批内乱序，所有帧都同步获得结果，在切换前收齐结果，最后释放资源。线程池属于调用方示范，本模块方法仍同步。合成数据验证接入合同，不是真实比赛性能或标定精度验证。
@@ -271,13 +271,13 @@ python scripts/integration/projected_endpoints_demo.py --output outputs/projecte
 
 ```text
 python scripts/development/build_native_lsd.py
-python scripts/integration/projected_endpoints_demo.py --runtime native-process --output outputs/projected_endpoints_demo_native
+python examples/projected_endpoints_demo.py --runtime native-process --output outputs/projected_endpoints_demo_native
 ```
 
-示例回归测试位于 [test_projected_endpoints_demo.py](../tests/test_projected_endpoints_demo.py)，可单独执行：
+示例回归测试位于 [test_projected_endpoints_demo.py](../tests/integration/test_projected_endpoints_demo.py)，可单独执行：
 
 ```text
-python -m unittest discover -s tests -p test_projected_endpoints_demo.py -v
+python -m unittest discover -s tests -t . -p test_projected_endpoints_demo.py -v
 ```
 
 构建需要现有兼容 C 编译器，可用 `--compiler` 指定；不会在直播调用中自动编译。为当前 CPU 编译的 `--native-cpu` 二进制不可直接拷贝到其他机器。Windows 多进程创建必须放在 `if __name__ == "__main__":` 保护内；示例已遵守。

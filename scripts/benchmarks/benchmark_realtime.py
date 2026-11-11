@@ -7,6 +7,7 @@ those intervals. This CPU benchmark does not include rendering or video I/O.
 from __future__ import annotations
 
 import argparse
+import ast
 from copy import deepcopy
 from datetime import datetime, timezone
 import hashlib
@@ -16,6 +17,7 @@ import importlib.util
 import json
 from pathlib import Path
 from pathlib import PurePosixPath
+import re
 import subprocess
 import sys
 import tarfile
@@ -192,7 +194,8 @@ def verify_snapshot(snapshot, manifest_path):
             raise ValueError("Baseline snapshot SHA mismatch: " + name)
     # Unrecorded Python files could be imported and would invalidate the oracle.
     if any(p.relative_to(snapshot).as_posix() not in manifest["files"]
-           for p in (snapshot / "white_line").rglob("*.py")):
+           for folder in ("white_line", "experiments", "examples")
+           for p in (snapshot / folder).rglob("*.py")):
         raise ValueError("Unrecorded Python file in baseline package")
     return manifest
 
@@ -222,15 +225,108 @@ def load_snapshot_package(snapshot, *, alias="_realtime_immutable_baseline"):
 
 
 def execution_sources():
-    paths = list((ROOT / "white_line").rglob("*.py"))
+    paths = [path for folder in ("white_line", "experiments", "examples", "scripts")
+             for path in (ROOT / folder).rglob("*.py")]
     for suffix in ("*.c", "*.h", "*.cpp", "*.hpp"):
         paths += list((ROOT / "white_line").rglob(suffix))
     paths += list((ROOT / "white_line/baselines").rglob("*.json"))
     paths += list((ROOT / "configs").rglob("*.json"))
-    paths += list((ROOT / "scripts").rglob("*.py")) + list(ROOT.glob("*.py"))
+    paths += list(ROOT.glob("*.py"))
     paths += [ROOT / "pyproject.toml", ROOT / "requirements.txt", ROOT / "requirements-baseline.txt"]
     return {p.relative_to(ROOT).as_posix(): file_hash(p) for p in sorted(set(paths))
             if p.relative_to(ROOT).as_posix() not in EXCLUDED_GPU_SOURCES}
+
+
+def verify_shared_scene_sources(snapshot, manifest, *, current_root=ROOT):
+    """Accept exact scene bytes, or only the declared source-layout relocation.
+
+    No function bodies, whitespace or arbitrary imports are ignored. Historical
+    snapshots retain their original names and hashes in the returned evidence.
+    """
+    relocations = (
+        (b"from .calibrated_data import", b"from experiments.data.calibrated_data import"),
+        (b"from .evaluate_synthetic import", b"from experiments.evaluation.evaluate_synthetic import"),
+        (b"from .integration import", b"from white_line.integration import"),
+        (b"from .observations import", b"from white_line.observations import"),
+        (b"from .protection_scenes import", b"from experiments.scenes.protection_scenes import"),
+        (b"ROOT = Path(__file__).resolve().parents[1]", b"ROOT = Path(__file__).resolve().parents[2]"),
+        (b'"source_file": "white_line/full_line_scenes.py"', b'"source_file": "experiments/scenes/full_line_scenes.py"'),
+        (b'"source_file": "white_line/protection_scenes.py"', b'"source_file": "experiments/scenes/protection_scenes.py"'),
+    )
+    snapshot, current_root = Path(snapshot), Path(current_root)
+    records = []
+    for filename in ("full_line_scenes.py", "protection_scenes.py"):
+        paths = ("experiments/scenes/" + filename, "white_line/" + filename)
+        old = next((name for name in paths if name in manifest["files"]), None)
+        current = next((name for name in paths if (current_root / name).is_file()), None)
+        if old is None or current is None:
+            raise ValueError("Missing shared scene generator: " + filename)
+        original = (snapshot / old).read_bytes()
+        actual = (current_root / current).read_bytes()
+        original_sha = hashlib.sha256(original).hexdigest()
+        if original_sha != manifest["files"][old]["sha256"]:
+            raise ValueError("Baseline scene generator changed: " + old)
+        rewritten, applied = original, []
+        if old.startswith("white_line/") and current.startswith("experiments/scenes/"):
+            for before, after in relocations:
+                if before.startswith((b"from ", b"ROOT =")):
+                    pattern = rb"(?m)^([ \t]*)" + re.escape(before)
+                    updated = re.sub(pattern, lambda match: match[1] + after, rewritten)
+                else:
+                    updated = rewritten.replace(before, after)
+                if updated != rewritten:
+                    rewritten = updated
+                    applied.append(dict(before=before.decode(), after=after.decode()))
+        if actual != rewritten:
+            raise ValueError("Scene generator changed beyond declared source relocation: " + filename)
+        records.append(dict(baseline_path=old, current_path=current,
+            baseline_sha256=original_sha, current_sha256=hashlib.sha256(actual).hexdigest(),
+            comparison="whitelisted_source_layout_relocation" if applied else "byte_identical",
+            allowed_transformations_applied=applied))
+    return records
+
+
+def snapshot_evaluation_factory(package):
+    """Load the snapshot's actual factory, rebinding only its runtime imports.
+
+    Importing a new experiments factory normally would bind its absolute
+    white_line imports to the current implementation, invalidating the oracle.
+    Its verified function body instead runs in a separate, otherwise empty
+    scope. Missing future globals fail explicitly rather than using current code.
+    """
+    source_root = Path(package.__file__).resolve().parent.parent
+    if (source_root / "white_line/evaluate_refined.py").is_file():
+        return importlib.import_module(package.__name__ + ".evaluate_refined").factory
+    relocated = source_root / "experiments/evaluation/evaluate_refined.py"
+    if not relocated.is_file():
+        raise ValueError("Snapshot has neither historical nor relocated evaluation factory")
+    alias = package.__name__
+    parsed = ast.parse(relocated.read_text(encoding="utf-8"), filename=str(relocated))
+    functions = [node for node in parsed.body
+                 if isinstance(node, ast.FunctionDef) and node.name == "factory"]
+    if len(functions) != 1:
+        raise ValueError("Snapshot evaluation source must define exactly one factory")
+
+    class BindSnapshotImports(ast.NodeTransformer):
+        def visit_ImportFrom(self, node):
+            if node.level:
+                raise ValueError("Relocated snapshot factory has unsupported relative imports")
+            if node.module == "white_line" or (node.module or "").startswith("white_line."):
+                node.module = alias + node.module[len("white_line"):]
+            elif node.module == "experiments" or (node.module or "").startswith("experiments."):
+                raise ValueError("Snapshot factory cannot import current experiments")
+            return node
+
+        def visit_Import(self, node):
+            if any(item.name.split(".")[0] in ("white_line", "experiments") for item in node.names):
+                raise ValueError("Snapshot factory runtime imports must use from ... import")
+            return node
+
+    function = BindSnapshotImports().visit(functions[0])
+    module = ast.fix_missing_locations(ast.Module(body=[function], type_ignores=[]))
+    scope = {"__name__": alias + ".isolated_evaluation_factory"}
+    exec(compile(module, str(relocated), "exec"), scope)
+    return scope["factory"]
 
 
 def native_backend_record(requested=None, *, provider=None):
@@ -343,7 +439,7 @@ class ComparedSession:
             raise errors[0]
 
     def prepare(self, sample):
-        from white_line.evaluate_full_line import algorithm_call
+        from experiments.evaluation.evaluate_full_line import algorithm_call
         key = str(sample.metadata.get("width_session_id", sample.scene_id))
         direct = sample.world_to_image is None
         if key != self.session:
@@ -422,7 +518,7 @@ class ComparedSession:
                     raise ValueError("Frozen width profile differs: " + method)
 
     def process(self, method, sample):
-        from white_line.evaluate_full_line import algorithm_call
+        from experiments.evaluation.evaluate_full_line import algorithm_call
         if self.external_motion:
             # This performance-only option deliberately uses provided transforms
             # for real footage too. Do not change the historical evaluation
@@ -668,8 +764,8 @@ def save_mismatch(output, index, sample, results):
 
 def static_preview(output, index, sample, results, *, methods=METHODS):
     """Small seven-photo reference composites, explicitly outside CPU timing."""
-    from white_line.evaluate_calibrated import _label, _panel, _write_image
-    from white_line.evaluate_protection import SceneAdvertisement, normalized_mask
+    from experiments.evaluation.evaluate_calibrated import _label, _panel, _write_image
+    from experiments.evaluation.evaluate_protection import SceneAdvertisement, normalized_mask
     from white_line.protection_compositing import composite_ad
     ad, coverage = SceneAdvertisement().render(sample, results[methods[0]].regions)
     foreground = normalized_mask(sample.occlusion_mask, sample.image.shape[:2])
@@ -710,7 +806,7 @@ def run_dataset(name, samples, output, session, *, steady_skip=3, save_mismatche
 
 
 def _run_dataset(name, samples, output, session, *, steady_skip=3, save_mismatches=2, preview_seven=False):
-    from white_line.evaluate_full_line import geometry_changes
+    from experiments.evaluation.evaluate_full_line import geometry_changes
     output = Path(output)
     if output.exists() and any(output.iterdir()):
         raise FileExistsError("Refusing to overwrite existing benchmark evidence")
@@ -869,13 +965,11 @@ def main(argv=None):
         current_kwargs["observer_options"] = {"backend": args.current_lsd_backend}
     manifest = verify_snapshot(args.snapshot, args.snapshot_manifest)
     package = load_snapshot_package(args.snapshot)
-    # Shared scene code must stay byte-identical to the baseline; real manifests
-    # may be separate files but are explicitly hashed below.
-    for name in ("white_line/full_line_scenes.py", "white_line/protection_scenes.py"):
-        if file_hash(ROOT / name) != manifest["files"][name]["sha256"]:
-            raise ValueError("Scene generator changed; cannot claim identical benchmark inputs")
-    from white_line.evaluate_refined import runtime_metadata
-    from white_line.full_line_scenes import iter_full_line_sequence, iter_real_full_line_frames, iter_seven_full_line_frames
+    # Historical scene modules may have moved; only the declared relocation
+    # substitutions are accepted, while their complete remaining bytes must match.
+    shared_scene_sources = verify_shared_scene_sources(args.snapshot, manifest)
+    from experiments.evaluation.evaluate_refined import runtime_metadata
+    from experiments.scenes.full_line_scenes import iter_full_line_sequence, iter_real_full_line_frames, iter_seven_full_line_frames
     cv2.setNumThreads(args.opencv_threads)
     native_backend = native_backend_record(args.current_lsd_backend if "lsd" in args.observers else "python")
     start_sources = execution_sources()
@@ -885,6 +979,7 @@ def main(argv=None):
             baseline_manifest_sha256=file_hash(args.snapshot_manifest),
             baseline_snapshot=str(args.snapshot.resolve()), baseline_package_alias=package.__name__,
             current_source_sha256=start_sources, current_native_backend=native_backend,
+            shared_scene_sources=shared_scene_sources,
             excluded_unimported_gpu_sources=EXCLUDED_GPU_SOURCES), runtime=runtime_metadata(),
         numerical_baseline=dict(observers=args.observers, tracking="ema", comparison="same observer before/after only",
             thresholds_or_tracking_tuning=False, primary_criterion="numeric exact, plus stricter byte-exact output checks",

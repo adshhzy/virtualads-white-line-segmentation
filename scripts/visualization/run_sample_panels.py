@@ -28,7 +28,7 @@ from white_line.fixed import FixedDetector
 from white_line.local_evidence import LocalLineObserver
 from white_line.observations import geometry_from_mask
 from white_line.tracker import TemporalLineTracker
-from white_line.compare import _source_hashes
+from experiments.evaluation.compare import _source_hashes
 
 
 ROOT = Path(__file__).resolve().parents[2]

@@ -50,7 +50,7 @@ WorldCup2014 同场 ESP–CHI 的固定预热/留出划分，以及两段 TS 数
 ## 对照与复现
 
 ```text
-python -m unittest discover -s tests -q
+python -m unittest discover -s tests -t . -q
 python scripts/evaluation/run_refined_compare.py --output outputs/refined_trial
 python scripts/audits/audit_refined_artifacts.py outputs/refined_trial/seven_static
 python scripts/audits/audit_width_warmup.py --manifest data/width_warmup_demo/wc14_esp_chi_right.json --output outputs/width_trial.json

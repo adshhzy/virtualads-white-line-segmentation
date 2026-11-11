@@ -12,7 +12,6 @@ from __future__ import annotations
 import argparse
 from collections import deque
 import hashlib
-import importlib
 import json
 from multiprocessing import shared_memory
 import os
@@ -40,7 +39,8 @@ METHODS = ("lsd_ema", "profile_ema")
 
 
 def execution_hashes():
-    paths = list((ROOT / "white_line").rglob("*.py")) + list((ROOT / "scripts").rglob("*.py"))
+    paths = [path for folder in ("white_line", "experiments", "examples", "scripts")
+             for path in (ROOT / folder).rglob("*.py")]
     paths += list((ROOT / "white_line/baselines").rglob("*.json")) + list((ROOT / "configs").rglob("*.json"))
     return {p.relative_to(ROOT).as_posix(): file_hash(p) for p in sorted(set(paths))}
 
@@ -64,9 +64,9 @@ def worker_main():
     import cv2
     from dataclasses import replace
     from types import SimpleNamespace
-    from white_line.evaluate_refined import SessionAlgorithms, runtime_metadata
-    from white_line.evaluate_protection import SceneAdvertisement, normalized_mask
-    from white_line.full_line_scenes import iter_full_line_sequence
+    from experiments.evaluation.evaluate_refined import SessionAlgorithms, runtime_metadata
+    from experiments.evaluation.evaluate_protection import SceneAdvertisement, normalized_mask
+    from experiments.scenes.full_line_scenes import iter_full_line_sequence
     from white_line.observations import LineGeometry
     from white_line.projected_regions import project_regions
 
@@ -76,10 +76,11 @@ def worker_main():
     layout, size = layout_for(shape)
     baseline = None
     if config["workload"] == "baseline_prepared_legacy":
-        from scripts.benchmarks.benchmark_realtime import verify_snapshot, load_snapshot_package, loaded_package_sources
+        from scripts.benchmarks.benchmark_realtime import (verify_snapshot, load_snapshot_package,
+            loaded_package_sources, snapshot_evaluation_factory)
         manifest = verify_snapshot(config["snapshot"], config["snapshot_manifest"])
         package = load_snapshot_package(config["snapshot"])
-        old_factory = importlib.import_module(package.__name__ + ".evaluate_refined").factory
+        old_factory = snapshot_evaluation_factory(package)
         algorithms = SessionAlgorithms((config["method"],), pipeline_factory=old_factory)
         baseline = dict(commit=manifest["repository_commit"], snapshot_manifest_sha256=file_hash(config["snapshot_manifest"]),
                         snapshot=str(config["snapshot"]), package_alias=package.__name__)

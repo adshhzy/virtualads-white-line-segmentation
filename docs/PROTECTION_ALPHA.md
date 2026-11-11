@@ -94,7 +94,7 @@ CPU 核心、整帧 alpha 并集、CPU 参考合成、真实 GPU 渲染分别计
 ```text
 python scripts/evaluation/run_protection_compare.py --suites seven derived real synthetic --frames 24 --output outputs/protection_reproduced
 python scripts/audits/audit_protection_artifacts.py outputs/protection_reproduced/seven_static
-python -m unittest discover -s tests -v
+python -m unittest discover -s tests -t . -v
 ```
 
 真实数据未缓存时，先运行 `scripts/data/prepare_calibrated_samples.py`。GPU 合成验收使用安装了 sibling `virtualads` 的专用环境：

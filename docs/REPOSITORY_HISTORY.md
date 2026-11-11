@@ -31,6 +31,8 @@
 | `independent-tiles-baseline-015aa60` | 分块并行与精简诊断前的完整 015aa60，与 independent-latency-v2 为同一提交；完整原始快照与仅覆盖共同评测脚本的运行副本分别核对 SHA | Git 标签、基线 manifest 与执行 overlay 清单，白线基线包字节不变 |
 | `independent-tiles-v3` | 同一帧按块组平衡观察任务、按原序统一拟合、可选精简诊断与紧凑内部描述符；显式 auto 在单线分组、双线保留父线并行；P99/连续慢帧和实际工作量严格对照 | `white_line/block_lsd.py`、`white_line/parallel_observation.py`、`docs/TILE_GROUPS.md` |
 
+本表路径记录对应标签当时的目录布局；当前模块、示例和测试迁移见 [CODE_LAYOUT_MIGRATION.md](CODE_LAYOUT_MIGRATION.md)，下面面向 main 的复现命令使用当前路径。
+
 前四个标签标记最初整理时导入各阶段内容的提交，不还原不存在的逐步开发提交。`continuity-v4` 及后续提交记录独立仓库建立后的实际改动。早期历史标签保留原始代码和冻结包，不将历史代码重写到主 `white_line/` 实现中；`weak-line-v3` 标签可直接检出当时完整主实现。main 同时保存全部必要基线，做版本对比无需切换标签。包内 `__version__` 不是上述实验阶段标签。
 
 原始附件由 `docs/provenance.json` 记录 SHA256；三个 tracker 冻结包各自包含 `SNAPSHOT.json` 和配置；calibrated_v1 包以独立 `SNAPSHOT.json` 记录七个冻结模块的原始字节 SHA256 和来源提交。weak_v3 还记录来源 Git 标签和提交。保留文件字节和换行形式，避免来源校验失效。历史版本的已知缺陷也保留，修正只进入当前实现。
@@ -70,7 +72,7 @@ refined = FullLineSegmenter(match_id="your-match", observer_mode="profile", trac
 下面在仓库根目录执行。`python` 表示已激活的虚拟环境解释器；也可显式替换为 Windows 的 `.\.venv\Scripts\python.exe` 或 Linux/macOS 的 `.venv/bin/python`：
 
 ```text
-python -m unittest discover -s tests -v
+python -m unittest discover -s tests -t . -v
 python scripts/evaluation/run_compare.py --repeats 3 --warmup 1 --profile-repeats 1 --output outputs/compare_reproduced
 python scripts/evaluation/run_visibility_compare.py --output outputs/visibility_reproduced --suites static synthetic derived weak --frames 40 --save-confidence-arrays
 python scripts/evaluation/run_visibility_compare.py --output outputs/visibility_1080p_reproduced --suites synthetic --cases pan_zoom --frames 60 --width 1920 --height 1080 --fps 30

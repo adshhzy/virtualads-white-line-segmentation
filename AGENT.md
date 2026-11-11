@@ -7,9 +7,9 @@
 先读：
 
 1. [外部投影接口与完整接入合同](docs/PROJECTED_ENDPOINTS_INTEGRATION.md)。
-2. [完整可运行示例](scripts/integration/projected_endpoints_demo.py)。
+2. [完整可运行示例](examples/projected_endpoints_demo.py)。
 3. [两种模式与生命周期](docs/PROCESSING_MODES.md)、[同步重排约定](docs/SYNCHRONOUS_ORDERING.md)。
-4. 按需读 [代码结构](docs/REPOSITORY_STRUCTURE.md)、[性能配置](docs/TILE_GROUPS.md)、[观察进程比较](docs/OBSERVER_WORKER_COMPARISON.md)。历史报告不是当前机器的实时保证。
+4. 按需读 [代码结构](docs/REPOSITORY_STRUCTURE.md)、[目录迁移](docs/CODE_LAYOUT_MIGRATION.md)、[性能配置](docs/TILE_GROUPS.md)、[观察进程比较](docs/OBSERVER_WORKER_COMPARISON.md)。历史报告不是当前机器的实时保证。
 
 `AGENT.md` 是本项目约定的交接文件，并非所有 coding agent 都会自动发现的文件名。给 agent 的任务提示应明确包含“请先阅读白线子项目根目录的 AGENT.md 和其中的接入文档”；如项目另有 `AGENTS.md` 自动入口，按其链接阅读本文件。本文没有额外权限确认步骤。
 
@@ -23,14 +23,16 @@
 | `white_line/protection.py` | 返回类型 `ProtectedFrameResult` / `ProtectedRegionResult`、直接像素先验解析。 |
 | `white_line/protection_compositing.py` | `attach_protection`、`render_with_protection`、CPU 参考合成、关闭重复羽化的 renderer 工厂。 |
 | `white_line/parallel_observation.py` / `independent_process.py` | 观察/帧级进程资源，业务不要自行修改私有共享缓冲或调度状态。 |
-| `scripts/integration/` | 完整接入示例及既有真实 renderer 检查。工具脚本不作为业务核心导入路径。 |
-| `tests/` | 接口、并发、输入输出所有权、模式切换、合成等回归。 |
+| `examples/projected_endpoints_demo.py` | 外部端点到保护合成的完整业务示例；只在源码 checkout 使用。 |
+| `experiments/` | 评测、数据适配、场景生成实现，不是运行依赖，不进入部署 wheel。 |
+| `scripts/integration/` | 既有真实 renderer 检查。工具脚本不作为业务核心导入路径。 |
+| `tests/{detection,geometry,concurrency,integration,evaluation,compatibility}/` | 按功能分类的回归；统一从根目录 discover。 |
 | `white_line/baselines/`、`white_line/legacy/`、已发布 `outputs/` | 冻结基线和历史证据，不改写。 |
 
 ## 迁移步骤
 
 1. **核对原系统链路**：找到当前原始帧入口、外部相机投影、主镜头判定、前置线程池、广告渲染、前景 mask、最终帧顺序管理的位置。读原系统自己的说明和调用点，不以本示例替换其真实相机/Gaussian 回调。
-2. **依赖安装**：使用原系统的 Python 环境安装本包，例如在本仓库根 `python -m pip install -e .`。包声明 Python >=3.10，NumPy/OpenCV/SciPy 依赖见 `pyproject.toml`；GPU renderer 是原系统可选依赖，不强制加入纯检测环境。部署可用安装包或版本固定的子项目；不要只拷贝 `full_line.py` 丢失内部依赖。
+2. **依赖安装**：使用原系统的 Python 环境安装本包，例如在本仓库根 `python -m pip install -e .`。包声明 Python >=3.10，NumPy/OpenCV/SciPy 依赖见 `pyproject.toml`；GPU renderer 是原系统可选依赖，不强制加入纯检测环境。部署可用安装包或版本固定的子项目；wheel 只安装 `white_line`，不要只拷贝 `full_line.py` 丢失内部依赖，也不把 `experiments`/示例/测试打进业务运行包。`profiling.py`、`fixed.py`、`baseline.py` 仍是实际兼容路径的运行依赖，不应按名字删除。
 3. **建立外部投影适配**：输出 `priors`（业务子段）和 `parent_priors`（观察父线），同一帧、同一原图坐标系；端点二维、线宽为完整像素宽度；外部从本场固定物理线宽计算投影。使用 `process_projected()`，不伪造相机矩阵，也不强制本模块预热或 `width_profile`；即使核心已加载档案，该入口仍只使用本次输入的像素宽度。
 4. **建立长生命周期入口**：每个独立流一个核心和同步包装器。核心默认保持 `processing_mode="ordered"`，由包装器选择两种模式以支持后续切回。全部请求走包装器；输入借用至同步返回，输出再与本帧广告匹配。
 5. **接入乱序与运动元数据**：主镜头任务在前置并行之前分配连续 `input_seq`。有序模式传 `input_seq/shot_seq`；传运动时标明上一成功任务 `motion_from_input_seq`。保证缺失前序任务有线程可运行，不能让晚帧占满前置线程池后阻塞等尚未调度的早帧。
@@ -61,10 +63,10 @@
 
 ```text
 python -m pip install -e .
-python scripts/integration/projected_endpoints_demo.py --help
-python scripts/integration/projected_endpoints_demo.py --output outputs/projected_endpoints_demo
-python -m unittest discover -s tests -p test_projected_endpoints_demo.py -v
-python -m unittest discover -s tests -v
+python examples/projected_endpoints_demo.py --help
+python examples/projected_endpoints_demo.py --output outputs/projected_endpoints_demo
+python -m unittest discover -s tests -t . -p test_projected_endpoints_demo.py -v
+python -m unittest discover -s tests -t . -v
 ```
 
 默认示例每阶段 12 帧、共 36 帧，覆盖有序→独立→有序切换、四线程批内逆序、单/双/三线和切镜。外部帧包/同步调用/参考合成分别在 `ExternalProjectedFrame`、`process_external_frame()`、`composite_external_ad()`；`create_processor()` 负责初始化和显式资源预启动。查看新输出目录下 `report.json`、`index.html` 与 `reviews/`，既有输出目录不会被覆盖。可通过 `--frames-per-phase`、`--width`、`--height` 调整示例规模。示例只依赖基本检测包及 OpenCV 写 PNG，不要求 Pillow、GPU 或真实比赛视频。
@@ -75,7 +77,7 @@ python -m unittest discover -s tests -v
 
 ```text
 python scripts/development/build_native_lsd.py
-python scripts/integration/projected_endpoints_demo.py --runtime native-process --output outputs/projected_endpoints_demo_native
+python examples/projected_endpoints_demo.py --runtime native-process --output outputs/projected_endpoints_demo_native
 python scripts/development/run_native_tests.py
 ```
 
@@ -94,4 +96,4 @@ Windows 进程创建置于 `if __name__ == "__main__":` 内。不要在生产直
 
 ## 可以直接交给 agent 的提示词
 
-> 请先阅读白线子项目根 AGENT.md、docs/PROJECTED_ENDPOINTS_INTEGRATION.md 和 scripts/integration/projected_endpoints_demo.py，并遵守原系统现有工程约定。把白线模块接入主镜头链路，外部提供父线/规定子段投影端点及完整像素线宽，使用 process_projected()。保留多线程阻塞同步调用和 ordered/independent 空闲切换，每帧有结果；在原渲染器中将 ROI protection_alpha 与完整前景取 max，关闭重复羽化。相机估计由原系统负责，不把示例生成器接到生产。先核对数据坐标、线程调度和帧身份，再实施适配、测试和效果验证；报告实际修改点及耗时边界，不改冻结基线，不宣称未经测量的实时保证。
+> 请先阅读白线子项目根 AGENT.md、docs/PROJECTED_ENDPOINTS_INTEGRATION.md 和 examples/projected_endpoints_demo.py，并遵守原系统现有工程约定。把白线模块接入主镜头链路，外部提供父线/规定子段投影端点及完整像素线宽，使用 process_projected()。保留多线程阻塞同步调用和 ordered/independent 空闲切换，每帧有结果；在原渲染器中将 ROI protection_alpha 与完整前景取 max，关闭重复羽化。相机估计由原系统负责，不把示例生成器接到生产。先核对数据坐标、线程调度和帧身份，再实施适配、测试和效果验证；报告实际修改点及耗时边界，不改冻结基线，不宣称未经测量的实时保证。

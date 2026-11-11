@@ -20,7 +20,7 @@ def main(argv=None):
     print('Native evidence and raster loaded before test discovery: ' + status['binary_sha256'], flush=True)
     arguments = list(sys.argv[1:] if argv is None else argv)
     if not arguments:
-        arguments = ['discover', '-s', str(ROOT / 'tests'), '-v']
+        arguments = ['discover', '-s', str(ROOT / 'tests'), '-t', str(ROOT), '-v']
     program = unittest.main(module=None, argv=['unittest', *arguments], exit=False)
     return 0 if program.result.wasSuccessful() else 1
 

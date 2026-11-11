@@ -61,7 +61,7 @@ spatial_only = TemporalLineTracker(visibility_mode="soft_spatial")
 在仓库根目录激活安装好依赖的 Python 环境。输出路径必须不存在或为空；保留已有正式报告时，请将下列输出路径改为新的实验目录。
 
 ```powershell
-python -m unittest discover -s tests -v
+python -m unittest discover -s tests -t . -v
 python scripts/evaluation/run_visibility_compare.py --output outputs/continuity_v4/main --suites static synthetic derived weak --frames 40 --fps 30 --save-confidence-arrays
 python scripts/evaluation/run_visibility_compare.py --output outputs/continuity_v4/fps25 --suites synthetic derived weak --frames 40 --fps 25 --seed 20261025
 python scripts/evaluation/run_visibility_compare.py --output outputs/continuity_v4/fullhd --suites synthetic --cases pan_zoom --frames 60 --width 1920 --height 1080 --fps 30

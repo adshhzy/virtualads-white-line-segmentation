@@ -71,7 +71,7 @@ python scripts/benchmarks/benchmark_realtime.py --create-snapshot --baseline-ref
 
 ```text
 python scripts/benchmarks/benchmark_realtime.py --snapshot outputs/block_lsd_baseline_428e33d/source_snapshot --snapshot-manifest outputs/block_lsd_baseline_428e33d/snapshot_manifest.json --observers lsd --external-motion --live-frames 60 --preview-seven --output outputs/block_lsd_reproduced
-python -m unittest discover -s tests -v
+python -m unittest discover -s tests -t . -v
 ```
 
 只复测 1080p，可加 `--suites synthetic`。库默认算法不需要新增配置即可获得本轮优化；`--external-motion` 是测速脚本选项，业务中对应 `estimate_motion=False` 并传入外部 `motion_h`。

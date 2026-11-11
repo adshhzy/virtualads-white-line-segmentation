@@ -4,17 +4,19 @@ virtualAds 内独立的足球白直线检测/分割优化子项目，来自[原�
 
 ## 接回原系统
 
-外部已经提供白线投影端点和像素线宽时，使用 `process_projected()`。完整输入/返回合同、多线程同步调用、有序与独立模式切换、ROI `protection_alpha` 到原 GPU renderer 的接法，见[外部投影接入文档](docs/PROJECTED_ENDPOINTS_INTEGRATION.md)。可直接运行[完整示例](scripts/integration/projected_endpoints_demo.py)，并查看[已验证的 1080p 接入演示](outputs/projected_endpoints_integration_release/python/index.html)。
+外部已经提供白线投影端点和像素线宽时，使用 `process_projected()`。完整输入/返回合同、多线程同步调用、有序与独立模式切换、ROI `protection_alpha` 到原 GPU renderer 的接法，见[外部投影接入文档](docs/PROJECTED_ENDPOINTS_INTEGRATION.md)。可直接运行[完整示例](examples/projected_endpoints_demo.py)，并查看[已验证的 1080p 接入演示](outputs/projected_endpoints_integration_release/python/index.html)。
 
 交给 coding agent 融合时，先让它阅读根目录的 [AGENT.md](AGENT.md)；[AGENTS.md](AGENTS.md) 提供自动发现入口。两份说明明确原系统与子模块的职责、同步接口、帧身份、坐标/线宽和合成语义，检测核心与冻结历史基线保持不变。
 
 ## 代码与工具目录
 
-运行脚本按用途集中到 `scripts/`，根目录只保留项目说明和配置。核心导入仍使用 `white_line.full_line`、`white_line.synchronous_ordering` 等原路径。目录职责、常用入口和全部旧路径迁移表见[代码库结构](docs/REPOSITORY_STRUCTURE.md)。历史基线和已发布结果保留原始字节；文档中的现行命令使用新脚本路径。
+运行代码、实验实现、业务示例和开发脚本分别放在 `white_line/`、`experiments/`、`examples/` 和 `scripts/`。核心导入仍使用 `white_line.full_line`、`white_line.synchronous_ordering` 等原路径；部署 wheel 只安装 `white_line` 包。测试按功能分为六组。目录职责见[代码库结构](docs/REPOSITORY_STRUCTURE.md)，本次文件与模块迁移见[清理与迁移说明](docs/CODE_LAYOUT_MIGRATION.md)。历史基线和已发布结果保留原始字节。
 
 | 目录 | 用途 |
 |---|---|
-| `white_line/` | 核心算法、同步接口、投影、跟踪与广告保护；`baselines/` 和 `legacy/` 保留历史实现 |
+| `white_line/` | 运行包：算法、同步接口、投影、跟踪、兼容路径与广告保护；`baselines/` 和 `legacy/` 保留原字节 |
+| `experiments/` | 评测实现、公开数据适配与合成场景，仅从源码 checkout 使用 |
+| `examples/` | 完整业务接入示例，可独立阅读和运行 |
 | `scripts/evaluation/`、`scripts/benchmarks/` | 效果回放、版本对照与耗时评测 |
 | `scripts/data/`、`scripts/visualization/` | 公开数据准备、截图拼图与局部展示 |
 | `scripts/audits/`、`scripts/integration/` | 结果审计、实际渲染和端到端接入检查 |
@@ -30,13 +32,13 @@ git clone https://github.com/adshhzy/virtualads-white-line-segmentation.git whit
 cd white_line_segmentation
 py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -e ".[visual-report]"
-.\.venv\Scripts\python.exe -m unittest discover -s tests -v
+.\.venv\Scripts\python.exe -m unittest discover -s tests -t . -v
 .\.venv\Scripts\python.exe scripts/evaluation/run_compare.py --repeats 3 --warmup 1 --profile-repeats 1 --output outputs/compare_fresh
 ```
 
 Linux/macOS 可用 `python3 -m venv .venv` 创建环境，并将上述 Python 路径换成 `.venv/bin/python`。`scripts/evaluation/run_compare.py` 对比原始 ADV、修复 ADV 和修复 STD；当前可见像素与三份冻结 tracker 的对比用 `scripts/evaluation/run_visibility_compare.py`，详见[版本和复现说明](docs/REPOSITORY_HISTORY.md)。每次评估应指定新的输出目录。
 
-默认样本、配置和测试数据来自本仓库；评测应在源码 checkout 中使用 editable 安装。单独安装 wheel 不包含 `scripts/` 工具、样本和文档。中文展示脚本需要可用的中文字体；Windows 默认使用微软雅黑，其他系统请通过 `--font` 指定本机字体文件。GitHub 上的 HTML 文件是报告源码，克隆后用浏览器打开本地文件查看。
+默认样本、配置和测试数据来自本仓库；评测应在源码 checkout 中使用 editable 安装。单独安装 wheel 不包含 `experiments/`、`examples/`、`scripts/`、测试、样本和文档。中文展示脚本需要可用的中文字体；Windows 默认使用微软雅黑，其他系统请通过 `--font` 指定本机字体文件。GitHub 上的 HTML 文件是报告源码，克隆后用浏览器打开本地文件查看。
 
 仓库保留原始附件、三份 tracker 冻结源码、标定入口冻结源码及精选历史/当前报告；大体积派生帧和置信度缓存不全部纳入 Git。历史版本的导入方式、标签含义和产物边界见[仓库历史](docs/REPOSITORY_HISTORY.md)。
 
@@ -131,7 +133,7 @@ python scripts/evaluation/run_calibrated_demo.py --manifest data/calibrated_demo
 
 ```powershell
 Push-Location .\white_line_segmentation
-..\env\court_detector\Scripts\python.exe -m unittest discover -s tests -v
+..\env\court_detector\Scripts\python.exe -m unittest discover -s tests -t . -v
 Pop-Location
 ```
 
@@ -174,7 +176,7 @@ mask = detector.detect(image_bgr)  # uint8 BGR (H,W,3) -> uint8 (H,W), 0/255
 |---|---|
 | `white_line/legacy/` | 原始附件，字节不变 |
 | `white_line/baseline.py` | OpenCV 4/5 线段形状适配、输入契约、独立 profiling |
-| `white_line/benchmark.py` | 可复用评测与命令行入口 |
+| `experiments/benchmarks/benchmark.py` | 可复用评测实现；CLI 在 `scripts/benchmarks/` |
 | `configs/baseline.json` | 检测参数和基准设置 |
 | `data/source/`、`data/samples/` | 原始压缩包及 ROI |
 | `data/manifest.json` | 样本哈希、尺寸及待补标注字段 |
@@ -233,6 +235,6 @@ for frame_id, timestamp_ms, frame_bgr in stream:
 
 自动切镜判断是启发式，接入端已知切镜时应传 `force_cut=True`。搜索记忆过期后的自动重捕是重新初始化；没有稳定场线 ID/投影约束时，不保证长期遮挡后仍是原来那条场线。
 
-原有实现：`fixed.py` / `profiling.py` / `integration.py`、`observations.py` / `local_evidence.py`、`motion.py` / `tracker.py`。三 ROI 可见像素流程由 `projected_regions.py` / `calibrated_pipeline.py` / `calibrated_data.py` 和 `scripts/evaluation/run_calibrated_demo.py` 提供。新增 `protection.py` / `protection_compositing.py` 与 `scripts/evaluation/run_protection_compare.py` 在保留该输出的同时生成稳定广告保护并完成对照合成。
+原有实现：`fixed.py` / `profiling.py` / `integration.py`、`observations.py` / `local_evidence.py`、`motion.py` / `tracker.py`。三 ROI 可见像素运行流程由 `white_line/projected_regions.py` / `white_line/calibrated_pipeline.py` 提供；公开数据适配已归入 `experiments/data/calibrated_data.py`，评测 CLI 为 `scripts/evaluation/run_calibrated_demo.py`。新增 `protection.py` / `protection_compositing.py` 与 `scripts/evaluation/run_protection_compare.py` 在保留该输出的同时生成稳定广告保护并完成对照合成。
 
 版本标签、原始附件、冻结基线和精选评测资料的关系见[仓库历史与复现](docs/REPOSITORY_HISTORY.md)。

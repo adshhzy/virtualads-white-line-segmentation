@@ -17,9 +17,9 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from scripts.audits.audit_full_line_artifacts import Links, execution_source_root, read_image, safe_path, same
-from white_line.evaluate_refined import geometry_score, summary
-from white_line.evaluate_full_line import geometry_changes, sha256
-from white_line.evaluate_protection import GT_FIELDS, aligned_output_metrics, protection_metrics
+from experiments.evaluation.evaluate_refined import geometry_score, summary
+from experiments.evaluation.evaluate_full_line import geometry_changes, sha256
+from experiments.evaluation.evaluate_protection import GT_FIELDS, aligned_output_metrics, protection_metrics
 from white_line.protection_compositing import composite_ad
 
 

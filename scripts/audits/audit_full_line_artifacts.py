@@ -22,9 +22,9 @@ ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from white_line.evaluate_full_line import (METHODS, geometry_changes, geometry_truth_error,
+from experiments.evaluation.evaluate_full_line import (METHODS, geometry_changes, geometry_truth_error,
                                          sha256, summarize)
-from white_line.evaluate_protection import GT_FIELDS, aligned_output_metrics, protection_metrics
+from experiments.evaluation.evaluate_protection import GT_FIELDS, aligned_output_metrics, protection_metrics
 from white_line.protection_compositing import composite_ad
 
 

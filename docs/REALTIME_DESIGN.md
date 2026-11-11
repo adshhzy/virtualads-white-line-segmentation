@@ -155,7 +155,7 @@ SoccerNet 可用于场线定位/几何预训练或困难场景补充；其官方
 3. **跨场况学习证据。** 采集并标注困难连续片段，训练轻量 ROI 网络，接入同一观测接口；对比纯局部证据、纯模型、模型+几何跟踪，确定质量与成本收益。
 4. **直播集成。** 加入同帧遮挡、alpha、异步重捕获、导出优化和实际 GPU 全链路压力测试。通过未见球场与切镜/失锁测试后再认定满足实时稳定目标。
 
-已实现 `observations.py`、`local_evidence.py`、`motion.py`、`tracker.py`（对应 geometry_tracker）及 `evaluate_video.py`。`learned_evidence.py`、独立语义 visibility/alpha、生产 stream 和异步 worker 尚未实现。观测器接口可替换；当前 tracker 是单目标跟踪骨架，并非已完成整个方案。
+已实现 `observations.py`、`local_evidence.py`、`motion.py`、`tracker.py`（对应 geometry_tracker）及视频评测实现（现归类为 `experiments/evaluation/evaluate_video.py`）。`learned_evidence.py`、独立语义 visibility/alpha、生产 stream 和异步 worker 尚未实现。观测器接口可替换；当前 tracker 是单目标跟踪骨架，并非已完成整个方案。
 
 拟议入口：
 
