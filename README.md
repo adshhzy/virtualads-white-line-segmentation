@@ -16,6 +16,85 @@ python -m pip install ./core
 | `core/` 加 CUDA 版 PyTorch | `lsd_backend="torch_parallel"`，使用 PyTorch 内置算子定位 |
 | `core/` 加 `extras/` | 历史手写 CUDA 后端、可选 C 加速和多进程观察池；从仓库根执行 `python -m pip install ./core ./extras` |
 
+## 自动投影三条线的最小调用
+
+主系统提供每个主镜头帧及其标定，模块自行决定哪些子段入画。下面使用 `FullLineSegmenter` 的独立逐帧模式和默认 OpenCV 后端。调用同步返回本帧结果，可以直接放进现有的前置处理线程。
+
+**1. 开播时配置三组地面端点和本场线宽。** 一路视频创建一个实例。同一场的父线和子段通常固定，只需传一次。以下坐标以球场中心为原点，单位为米，接入时换成本场拟合值。两组都按中线、左禁区前沿、右禁区前沿排列。父线用于采样定位，子段与对应父线共线且位于父线之内。
+
+```python
+from white_line import FullLineSegmenter
+
+parents_world = [
+    [(0, -34), (0, 34)],                 # 整条中线
+    [(-36, -20.16), (-36, 20.16)],       # 左禁区前沿
+    [(36, -20.16), (36, 20.16)],         # 右禁区前沿
+]
+targets_world = [
+    [(0, -9.15), (0, 9.15)],             # 中圈内的中线
+    [(-36, -7.32), (-36, 7.31)],         # 左侧规定保护的子段
+    [(36, -7.32), (36, 7.31)],           # 右侧规定保护的子段
+]
+detector = FullLineSegmenter(
+    processing_mode="independent",
+    parent_segments_world=parents_world,
+    segments_world=targets_world,
+)
+detector.freeze_widths(fallback_widths=0.12)
+```
+
+`0.12` 是示例，表示外部已知三条线的**完整物理宽度**均为 12 厘米。三条宽度不同时，传入以 `center_midline`、`left_penalty_front`、`right_penalty_front` 为键的宽度字典。如果构造时已传入本场冻结的 `width_profile`，可省略 `freeze_widths()`。
+
+部署到 NVIDIA GPU 时，可在构造器中加 `observer_options={"lsd_backend": "torch_parallel"}`，开播前按实际帧尺寸调用一次 `detector.start_observers(frame_shape=(1080, 1920, 3))`。下面的逐帧接口相同。
+
+**2. 每个主镜头帧调用一次。** 复用上面的实例，固定场地几何时，定位和分割只需下面这行 `process()`。独立模式允许多个线程乱序调用，调用方无需分配排序序号或判断哪条线入画。
+
+```python
+def on_main_frame(frame_bgr, frame_id, pts_ms, K, w2c):
+    result = detector.process(frame_bgr, frame_id, pts_ms, K=K, w2c=w2c)
+    return [(r.region_id, r.bbox, r.protection_alpha)
+            for r in result.regions if r.status == "protected"]
+```
+
+- `frame_bgr` 是当前原图，形状为 `(H, W, 3)`，类型为 `uint8`，通道顺序为 BGR。`frame_id` 是源帧整数编号，`pts_ms` 是源时间戳，单位为毫秒。
+- `K` 是与这张图匹配的 `3×3` 内参，`w2c` 是 `3×4` 或 `4×4` 的**世界到相机**外参。场地坐标和外参使用相同的原点、轴向和单位，图像与标定应采用相同的去畸变、裁剪和缩放。上游若直接给出地面到本帧像素的 `3×3` 单应矩阵，将两个标定参数替换为 `world_to_image=H`。
+- 返回的列表可有 0 到 3 项。每项的 `bbox=(x0,y0,x1,y1)` 对应原图切片 `[y0:y1, x0:x1]`，`protection_alpha` 是该 ROI 大小的 `float32` 数组，1 表示保留原视频。底层的 `result.regions` 始终有三个身份槽，完全离屏的子段为 `out_of_frame`，其 ROI 和 alpha 均为 `None`。
+
+**如果主系统每帧都提供三组端点**，在同一行调用中加两个参数即可。本帧使用新坐标，仍由模块判断三条线的可见范围。
+
+```python
+result = detector.process(
+    frame_bgr, frame_id, pts_ms, K=K, w2c=w2c,
+    parent_segments_world=parents_this_frame,   # (3, 2, 2)，整条父线
+    segments_world=targets_this_frame,          # (3, 2, 2)，规定子段
+)
+```
+
+**3. 收播时释放实例。** 等所有在途调用返回后执行一次 `detector.close()`。
+
+<details>
+<summary>用两帧合成标定验证接入（可直接接在步骤 1、2 的函数定义后运行）</summary>
+
+```python
+import numpy as np
+
+frame = np.full((360, 640, 3), (32, 96, 42), dtype=np.uint8)
+frame[:, 319:321] = 225
+K = np.array([[700., 0., 320.], [0., 700., 180.], [0., 0., 1.]])
+try:
+    for frame_id, camera_x in enumerate((0., 36.)):
+        w2c = np.diag([1., -1., -1., 1.])  # 相机位于场地上方 40 米，垂直向下
+        w2c[:3, 3] = [-camera_x, 0., 40.]
+        rois = on_main_frame(frame, frame_id, frame_id * 40., K, w2c)
+        print(frame_id, [line_id for line_id, bbox, alpha in rois])
+finally:
+    detector.close()
+```
+
+预期第一帧输出 `0 ['center_midline']`，第二帧输出 `1 ['right_penalty_front']`。两帧使用同一套三线配置，仅更新标定。
+
+</details>
+
 ## 初始化与多帧连续调用
 
 **每路视频流创建一个实例，开播前准备好场次线宽和计算资源，后续主镜头帧共用它。** 下例使用 1080p 和原生 PyTorch。CPU 部署把 `lsd_backend` 改为 `"opencv"` 即可。
