@@ -14,7 +14,7 @@ import numpy as np
 
 from .motion import estimate_background_motion
 from .observations import LineGeometry
-from .projected_regions import REGION_IDS, ProjectedRegion, _clip_segment
+from .projected_regions import REGION_IDS, ProjectedRegion, _visible_band_segment
 from .result_types import CalibratedFrameResult, CalibratedRegionResult
 
 
@@ -112,13 +112,13 @@ def regions_from_priors(frame_shape, priors, *, padding=(50, 70)):
             raise ValueError('Direct endpoints/widths/uncertainty must be finite and valid')
         geometry = LineGeometry(*points, *widths)
         radius = .5 * max(widths)
-        visible = _clip_segment(points, -radius, -radius,
-                                width - 1 + radius, height - 1 + radius)
+        normal = geometry.normal
+        visible = _visible_band_segment(points, widths, normal, width, height)
         diagnostics = dict(source='direct_image_prior', uncertainty_px=uncertainty,
                            projected_length_px=geometry.length)
         bbox = None
         if visible is not None:
-            extra = radius * np.abs(geometry.normal) + pad
+            extra = radius * np.abs(normal) + pad
             low = np.clip(np.floor(visible.min(0) - extra), [0, 0], [width, height]).astype(int)
             high = np.clip(np.ceil(visible.max(0) + extra + 1), [0, 0], [width, height]).astype(int)
             if np.all(high - low >= 2):

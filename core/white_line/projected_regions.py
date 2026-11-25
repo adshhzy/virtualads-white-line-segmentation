@@ -179,6 +179,44 @@ def _clip_segment(points, left, top, right, bottom):
     return np.stack((start + enter * delta, start + leave * delta))
 
 
+def _visible_band_segment(points, widths, normal, width, height):
+    """Return the centreline portion needed to crop the finite tapered paint.
+
+    The frame is the closed rectangle of pixel centres. Padding for observing
+    the line must not make an offscreen target eligible for protection.
+    """
+    right, bottom = width - 1, height - 1
+    (x0, y0), (x1, y1) = points
+    start_inside = 0 <= x0 <= right and 0 <= y0 <= bottom
+    end_inside = 0 <= x1 <= right and 0 <= y1 <= bottom
+    if start_inside and end_inside:
+        return points
+    radius = .5 * max(widths)
+    visible = _clip_segment(points, -radius, -radius, right + radius, bottom + radius)
+    if visible is None or start_inside or end_inside:
+        return visible
+    # A centreline spanning the image usually proves intersection immediately.
+    x, y = .5 * (visible[0] + visible[1])
+    if 0 <= x <= right and 0 <= y <= bottom:
+        return visible
+
+    # The radius-expanded frame admits false positives beyond a finite end or
+    # beside the narrow end of a taper. Test the actual convex strip against
+    # the frame on their separating axes. The four corners run counterclockwise.
+    offsets = (.5 * widths)[:, None] * normal
+    corners = np.vstack((points - offsets, (points + offsets)[::-1]))
+    if np.any(corners.max(axis=0) < 0) or np.any(corners.min(axis=0) > (right, bottom)):
+        return None
+    for start, end in zip(corners, np.roll(corners, -1, axis=0)):
+        dx, dy = end - start
+        # Frame corner farthest inside this strip edge's left half-plane.
+        x = right if dy < 0 else 0
+        y = bottom if dx > 0 else 0
+        if dx * (y - start[1]) - dy * (x - start[0]) < 0:
+            return None
+    return visible
+
+
 def _segments_array(segments):
     if segments is None:
         segments = DEFAULT_FIELD_SEGMENTS
@@ -277,8 +315,7 @@ def _project_regions_with_widths(frame_shape, world_to_image, *,
             continue
         # Account for paint entering the image when its centre is barely outside.
         radius = .5 * float(np.max(widths))
-        visible = _clip_segment(endpoints, -radius, -radius,
-                                width - 1 + radius, height - 1 + radius)
+        visible = _visible_band_segment(endpoints, widths, image_normal, width, height)
         diagnostics["projected_length_px"] = image_length
         diagnostics["visible_endpoints"] = (visible.tolist() if visible is not None else None)
         if visible is None:

@@ -285,6 +285,63 @@ class FullLineTests(unittest.TestCase):
                 self.assertEqual(region.diagnostics["protection"]["width_source"], "frozen_world_width_projection")
             self.assertEqual(segmenter.width_profile, profile)
 
+    def test_all_three_inputs_are_culled_each_frame_in_world_and_pixel_modes(self):
+        # All three targets cross both the top and bottom edges. Panning moves
+        # successively more of them beyond the right edge of the image.
+        expected = (REGION_IDS, REGION_IDS[:2], REGION_IDS[1:2], ())
+        for entry in ('world', 'projected'):
+            with self.subTest(entry=entry), frozen_segmenter(processing_mode='independent') as core:
+                for index, (pan, visible_ids) in enumerate(zip((0., 100., 210., 600.), expected)):
+                    matrix = H.copy()
+                    matrix[0, 2] += pan
+                    matrix[1, 1] = 100.
+                    with patch('white_line.full_line.observe_full_line', side_effect=exact_observer) as observe:
+                        if entry == 'world':
+                            result = core.process(frame(), index, index * 33., **world_arguments(matrix))
+                        else:
+                            parents, targets = {}, {}
+                            for region_id, x in zip(REGION_IDS, (160., 70., 250.)):
+                                parents[region_id] = priors(x + pan, -280., 520.)['center_midline']
+                                targets[region_id] = priors(x + pan, -30., 270.)['center_midline']
+                            result = core.process_projected(frame(), index, index * 33.,
+                                parent_priors=parents, priors=targets)
+                    with self.subTest(pan=pan):
+                        self.assertEqual(observe.call_count, len(visible_ids))
+                        self.assertEqual(tuple(r.region_id for r in result.regions), tuple(REGION_IDS))
+                        for region in result.regions:
+                            if region.region_id in visible_ids:
+                                self.assertEqual(region.status, 'protected')
+                                self.assertEqual((region.bbox[1], region.bbox[3]), (0, SHAPE[0]))
+                                self.assertTrue(region.protection_alpha[0].any())
+                                self.assertTrue(region.protection_alpha[-1].any())
+                            else:
+                                self.assertEqual(region.status, 'out_of_frame')
+                                self.assertIsNone(region.bbox)
+                                self.assertIsNone(region.protection_alpha)
+
+    def test_independent_skips_visible_parent_with_offscreen_target(self):
+        for entry in ('world', 'projected'):
+            with self.subTest(entry=entry), frozen_segmenter(processing_mode='independent') as core, \
+                    patch('white_line.full_line.observe_full_line', side_effect=exact_observer) as observe:
+                if entry == 'world':
+                    parents, targets = PARENTS.copy(), CHILDREN.copy()
+                    parents[1, 1, 1] = 10.
+                    targets[1, :, 1] = [7., 9.]
+                    result = core.process(frame(), 0, 0., world_to_image=H,
+                        parent_segments_world=parents, segments_world=targets)
+                else:
+                    parents, targets = {}, {}
+                    for region_id, x in zip(REGION_IDS, (160., 70., 250.)):
+                        parents[region_id] = priors(x, 40., 320.)['center_midline']
+                        targets[region_id] = priors(x)['center_midline']
+                    targets['left_penalty_front'] = priors(70., 260., 300.)['center_midline']
+                    result = core.process_projected(frame(), 0, 0., parent_priors=parents, priors=targets)
+                self.assertEqual([round(call.args[1].p0[0]) for call in observe.call_args_list], [160, 250])
+                hidden = result.regions[1]
+                self.assertEqual(hidden.status, 'out_of_frame')
+                self.assertIsNone(hidden.protection_alpha)
+                self.assertFalse(hidden.diagnostics['protection']['parent_updated'])
+
     def test_parent_observed_while_child_outside_then_history_reused(self):
         segmenter = FullLineSegmenter(estimate_motion=False)
         parent = priors(y0=-50., y1=300.)

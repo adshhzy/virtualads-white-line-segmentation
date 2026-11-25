@@ -5,6 +5,7 @@ import unittest
 import numpy as np
 
 from white_line.integration import DEFAULT_FIELD_SEGMENTS
+from white_line.protection_core import regions_from_priors
 from white_line.projected_regions import (
     REGION_IDS, camera_plane_homography, project_regions,
     project_regions_from_camera, target_extent_mask, world_to_image_from_camera,
@@ -85,6 +86,33 @@ class ProjectedRegionTests(unittest.TestCase):
         regions = project_regions((100, 120), np.eye(3), padding=(100, 100),
                                   segments=three_same(points))
         self.assertEqual([r.status for r in regions], ["out_of_frame"] * 3)
+
+    def test_world_and_pixel_visibility_use_finite_paint_without_context_padding(self):
+        cases = [
+            ([[-20., 35.], [-.25, 35.]], "out_of_frame"),  # beyond a flat end
+            ([[-.5, -.5], [-12., -12.]], "out_of_frame"),  # cap misses a corner
+            ([[-20., 35.], [125., 35.]], "ok"),           # both ends offscreen
+            ([[10., -1.], [45., -1.]], "ok"),             # only the paint enters
+        ]
+        for points, expected in cases:
+            with self.subTest(points=points):
+                targets = {key: dict(endpoints=points, widths=[4., 4.]) for key in REGION_IDS}
+                for regions in (
+                    project_regions((70, 100), np.eye(3), segments=three_same(points),
+                                    physical_line_width=4., padding=(50, 50)),
+                    regions_from_priors((70, 100), targets, padding=(50, 50)),
+                ):
+                    self.assertEqual([r.status for r in regions], [expected] * 3)
+                    self.assertTrue(all((r.bbox is None) == (expected == "out_of_frame")
+                                        for r in regions))
+
+    def test_tapered_paint_at_image_edge_uses_local_width(self):
+        points = [[-200., -5.], [10., -5.]]
+        for widths, expected in (([40., .2], "out_of_frame"), ([.2, 40.], "ok")):
+            for ends, ends_widths in ((points, widths), (points[::-1], widths[::-1])):
+                region = regions_from_priors((70, 100), {REGION_IDS[0]:
+                    dict(endpoints=ends, widths=ends_widths)}, padding=(50, 50))[0]
+                self.assertEqual(region.status, expected)
 
     def test_line_paint_can_enter_frame_when_center_is_just_outside(self):
         points = [[-.02, 10.], [-.02, 70.]]

@@ -1,6 +1,6 @@
 # VirtualAds 足球白线定位与保护
 
-主系统提供 BGR 帧、整条父线与目标子段的投影端点和像素线宽。模块估计本帧父线的位置、方向，在规定子段生成 `protection_alpha`，供广告合成使用。
+每个主镜头帧都可以提交中线、左禁区前沿、右禁区前沿三组线。主系统提供 BGR 帧和本帧相机标定，模块投影三组线，判断哪些目标子段进入画面，校正位置和方向，并返回画内子段的 `protection_alpha`。已有全图像素端点和线宽的系统也可以直接提交三组投影。
 
 ## 部署
 
@@ -18,19 +18,22 @@ python -m pip install ./core
 
 ## 初始化与多帧连续调用
 
-**每路视频流创建一个实例，开播前预热一次，后续主镜头帧共用它。** 下例使用 1080p 和原生 PyTorch。外部已逐帧提供投影端点和像素线宽，预热只准备 GPU 缓冲区和计算图，无需再次测量线宽。CPU 部署把 `lsd_backend` 改为 `"opencv"` 即可。
+**每路视频流创建一个实例，开播前准备好场次线宽和计算资源，后续主镜头帧共用它。** 下例使用 1080p 和原生 PyTorch。CPU 部署把 `lsd_backend` 改为 `"opencv"` 即可。
 
 ```python
 from white_line import FullLineSegmenter, SynchronousOrderedSegmenter
 
 core = FullLineSegmenter(
     processing_mode="ordered",       # 允许包装器在直播中切回有序平滑
-    estimate_motion=False,           # 使用上游提供的帧间运动
+    estimate_motion=False,           # 相机入口可用相邻标定推导地面运动
     observer_workers=1,
     independent_workers=0,
     diagnostics_level="minimal",
     observer_options={"lsd_backend": "torch_parallel"},
 )
+# 世界坐标入口需要冻结本场线宽。这里假设外部给出的三条线完整宽度均为 0.12 米。
+# 实际接入可传按三个 ID 索引的宽度字典；若构造时已加载 width_profile，跳过此行。
+core.freeze_widths(fallback_widths=0.12)
 core.start_observers(frame_shape=(1080, 1920, 3))
 
 processor = SynchronousOrderedSegmenter(
@@ -42,7 +45,29 @@ processor = SynchronousOrderedSegmenter(
 )
 ```
 
-### 每帧传入什么
+### 由模块投影三组线
+
+用 `processor.process()` 让模块完成投影。下面的 `parents_world` 和 `targets_world` 均为 `(3, 2, 2)`，按**中线、左禁区前沿、右禁区前沿**排列。每项是地面上的两个端点，坐标系与相机标定一致。父线是整条观察线，子段是中圈内的中线或相应禁区弧下需要保护的一段。
+
+```python
+result = processor.process(
+    frame_bgr, frame_id, pts_ms,
+    K=K, w2c=w2c,                         # 本帧内参、世界到相机的外参
+    parent_segments_world=parents_world,   # 三条父线的完整地面端点
+    segments_world=targets_world,          # 三个保护子段的完整地面端点
+    input_seq=input_seq, shot_seq=shot_seq,
+)
+
+# 交给同一源帧的渲染器，每项是线 ID、原图 ROI 和对应局部 alpha。
+line_rois = [(r.region_id, r.bbox, r.protection_alpha)
+             for r in result.regions if r.status == "protected"]
+```
+
+如果本场地面坐标固定，可把两组线传给 `FullLineSegmenter` 构造器一次，逐帧只更新帧和标定。若已知从地面到**当前原图像素**的单应矩阵，以 `world_to_image=H` 替换 `K=K, w2c=w2c`。只有相机内外参入口能检查物理前后深度。当前投影器会把穿过投影地平线、无法用一对有限端点表示的线段标为 `invalid_projection`。
+
+画内判断使用有限子段的投影条带与原图的交集。两端都在画外但中间穿过画面，仍会处理画内部分。完全离屏的目标返回 `out_of_frame`，其 `bbox` 与 `protection_alpha` 均为 `None`。返回值始终保留三个 ID。独立模式跳过离屏子段的父线定位。有序模式可继续用画内父线维护历史。球员遮挡和缺漆不会使几何上入画的子段变成离屏，球员遮挡可通过 `occlusion_mask` 排除其定位证据。
+
+### 上游已经投影到原图时
 
 在主系统已有的前置处理线程中调用下面的函数。每个线程同步取得自己提交的那一帧的结果，返回后即可复用该帧的输入缓冲区。`parent_priors` 给出整条父线，用于定位；`priors` 给出需要保护的子段。两者均使用**该帧原图**的像素坐标和两端的完整线宽。
 
@@ -59,11 +84,14 @@ def process_main_frame(frame_bgr, frame_id, pts_ms, *, parents, targets,
     )
 ```
 
-例如一帧中只有中线可见时，可以传入下面两份投影；下一帧使用上游更新后的值。调用返回的 `result.regions` 中，每个有效区域的 `bbox` 和 `protection_alpha` 交给同一源帧的广告合成。
+每帧直接传三个 ID 的完整记录，画外端点保留原值。下面这组 1920×1080 的输入只有中线入画，调用方仍提交三组。此入口使用本帧像素线宽，可省略初始化示例中的 `freeze_widths()`。
 
 ```python
-parents = {"center_midline": {"endpoints": [[960, 100], [960, 1000]], "widths": [3.0, 7.0]}}
-targets = {"center_midline": {"endpoints": [[960, 450], [960, 650]], "widths": [4.56, 5.44]}}
+line_x = {"center_midline": 960, "left_penalty_front": -180, "right_penalty_front": 2100}
+parents = {key: {"endpoints": [[x, 100], [x, 1000]], "widths": [3.0, 7.0]}
+           for key, x in line_x.items()}
+targets = {key: {"endpoints": [[x, 450], [x, 650]], "widths": [4.56, 5.44]}
+           for key, x in line_x.items()}
 result = process_main_frame(frame_bgr, frame_id, pts_ms, parents=parents, targets=targets,
                             input_seq=input_seq, shot_seq=shot_seq)
 ```

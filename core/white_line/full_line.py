@@ -857,8 +857,12 @@ class FullLineSegmenter:
         priors = []
         for parent, child in zip(parents, children):
             observation_region = child if self.child_only else parent
+            # A visible parent can maintain ordered tracking until its target
+            # re-enters. In independent mode that observation has no consumer.
+            track_parent = child.bbox is not None or not independent
             priors.append(LineGeometry(*observation_region.endpoints, *observation_region.widths)
-                if observation_region.bbox is not None and quality >= self.min_calibration_quality else None)
+                if track_parent and observation_region.bbox is not None
+                and quality >= self.min_calibration_quality else None)
         observations, observation_ms, process_info, resource_wait_ms = self._observe_parents(
             frame, priors, prepared, occlusion, observer)
         for parent, child, prior, observation in zip(parents, children, priors, observations):
