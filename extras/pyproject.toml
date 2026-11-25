@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "virtualads-white-line-extensions"
+version = "0.2.0"
+description = "Optional native backends and process pools for VirtualAds white-line segmentation"
+requires-python = ">=3.10"
+dependencies = ["virtualads-white-line-segmentation==0.2.0"]
+
+[tool.setuptools]
+packages = ["white_line"]
+include-package-data = false
+
+[tool.setuptools.package-data]
+white_line = ["_native_lsd.c", "_cuda_lsd.cu", "_cuda_lsd_optimized.cu", "_cuda_lsd_LICENSE.txt", "_cuda_parallel.cu", "_cuda_parallel_fit.cuh"]

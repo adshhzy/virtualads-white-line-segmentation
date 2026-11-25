@@ -4,7 +4,7 @@ from __future__ import annotations
 import cv2
 import numpy as np
 
-from .observations import LineGeometry, LineObservation, clip_geometry, render_band
+from experiments.legacy.observations import LineGeometry, LineObservation, clip_geometry, render_band
 
 
 class LocalLineObserver:

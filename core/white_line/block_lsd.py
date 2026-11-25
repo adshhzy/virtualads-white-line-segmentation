@@ -15,6 +15,7 @@ from time import perf_counter
 import cv2
 import numpy as np
 
+from ._optional import native_evidence_module, optional_module
 from .observations import LineGeometry
 from .observation_preprocessing import (resolve_observation_frame, line_observation_uncertainty,
                                         sample_observation_tile)
@@ -38,10 +39,6 @@ def _sample(image, x, y):
     return cv2.remap(image, np.asarray(x, np.float32).reshape(1, -1),
         np.asarray(y, np.float32).reshape(1, -1), cv2.INTER_LINEAR,
         borderMode=cv2.BORDER_CONSTANT, borderValue=0).reshape(-1)
-
-
-def _sample_valid(valid, x, y):
-    return _sample(valid, x, y) >= 1. - 1e-6
 
 
 def _sample_rows(image, x, ys):
@@ -70,15 +67,15 @@ def _tile_maps(p0, direction, normal_components, along_values):
     return mx, my
 
 
-def _lsd_edges(gray, valid, detector, *, angle_tangent, min_length,
-               min_edge_contrast, sample_spacing):
+def _normalize_lsd_tile(gray, valid, min_edge_contrast):
+    """The shared byte-exact detector input, independent of detector execution."""
     values = gray[valid != 0]
     if values.size < 32:
-        return [], 0, 0., 0., 'insufficient_observed_pixels'
+        return None, 0., 'insufficient_observed_pixels'
     low, high = np.percentile(values, [5., 98.])
     dynamic = float(high - low)
     if dynamic < min_edge_contrast:
-        return [], 0, 0., dynamic, 'insufficient_local_contrast'
+        return None, dynamic, 'insufficient_local_contrast'
     # Normalize each tile independently; all later evidence tests use the
     # untouched raw intensities, so contrast gain cannot create acceptance.
     gain = min(12., 220. / max(dynamic, 1.))
@@ -87,9 +84,25 @@ def _lsd_edges(gray, valid, detector, *, angle_tangent, min_length,
     if np.any(invalid):
         enhanced[invalid] = float(np.median(values) - low) * gain + 15.
     enhanced = np.clip(enhanced, 0, 255).astype(np.uint8)
+    return enhanced, dynamic, None
+
+
+def _lsd_edges(gray, valid, detector, *, angle_tangent, min_length,
+               min_edge_contrast, sample_spacing):
+    enhanced, dynamic, reason = _normalize_lsd_tile(gray, valid, min_edge_contrast)
+    if enhanced is None:
+        return [], 0, 0., dynamic, reason
     started = perf_counter()
     detected = detector.detect(enhanced)
     elapsed = (perf_counter() - started) * 1000.
+    return _detected_lsd_edges(gray, valid, detected, elapsed, dynamic,
+        angle_tangent=angle_tangent, min_length=min_length,
+        min_edge_contrast=min_edge_contrast, sample_spacing=sample_spacing)
+
+
+def _detected_lsd_edges(gray, valid, detected, elapsed, dynamic, *, angle_tangent,
+                        min_length, min_edge_contrast, sample_spacing):
+    """Common ordered segment parsing/acceptance for serial or batched detection."""
     lines = detected[0] if isinstance(detected, tuple) else detected
     if lines is None:
         return [], 0, elapsed, dynamic, 'no_lsd_segments'
@@ -382,7 +395,8 @@ def prepare_full_line(frame_bgr, prior, *, occlusion_mask=None, tile_length_px=1
                       max_pair_width_px=64., single_edge_max_offset_px=3.,
                       min_support=.15, min_sample_span_px=32., max_tile_weight=1.,
                       robust_inlier_px=2., gray_image=None, prepared=None, backend='auto',
-                      collect_width_samples=True, compute_uncertainty=True, diagnostics_level='full'):
+                      collect_width_samples=True, compute_uncertainty=True, diagnostics_level='full',
+                      lsd_backend='opencv'):
     """Validate and prepare an immutable-coordinate tile plan, without detection."""
     started = perf_counter()
     if diagnostics_level not in ('full', 'minimal'):
@@ -395,14 +409,17 @@ def prepare_full_line(frame_bgr, prior, *, occlusion_mask=None, tile_length_px=1
         occlusion_mask=occlusion_mask, gray_image=gray_image, allow_local=True)
     if backend not in ('auto', 'python', 'native'):
         raise ValueError('backend must be auto, python or native')
+    if lsd_backend not in ('opencv', 'cuda', 'cuda_optimized'):
+        raise ValueError('lsd_backend must be opencv, cuda or cuda_optimized')
     native = None
     if backend != 'python':
-        from . import _native_lsd
-        status = _native_lsd.backend_status()
-        if status['available']:
-            native = _native_lsd
-        elif backend == 'native':
-            raise RuntimeError('Native LSD backend unavailable: ' + status['reason'])
+        module = optional_module('_native_lsd') if backend == 'native' else native_evidence_module()
+        if module is not None:
+            status = module.backend_status()
+            if status['available']:
+                native = module
+            elif backend == 'native':
+                raise RuntimeError('Native LSD backend unavailable: ' + status['reason'])
     if not isinstance(prior, LineGeometry):
         raise ValueError('prior must be a full-frame LineGeometry')
     # LineGeometry fields remain mutable, so revalidate and own their values.
@@ -434,6 +451,8 @@ def prepare_full_line(frame_bgr, prior, *, occlusion_mask=None, tile_length_px=1
         timings_ms=dict(preparation=(perf_counter() - started) * 1000., sampling=0., lsd=0., svd=0.))
     if not compute_uncertainty:
         diagnostics['timings_ms']['uncertainty'] = 0.
+    if lsd_backend in ('cuda', 'cuda_optimized'):
+        diagnostics['lsd_backend'] = lsd_backend
     diagnostics['diagnostics_level'] = diagnostics_level
     if diagnostics_level == 'full':
         diagnostics['tiles'] = []
@@ -458,6 +477,8 @@ def prepare_full_line(frame_bgr, prior, *, occlusion_mask=None, tile_length_px=1
         robust_inlier_px=robust_inlier_px, backend=backend,
         collect_width_samples=collect_width_samples, compute_uncertainty=compute_uncertainty,
         diagnostics_level=diagnostics_level)
+    if lsd_backend in ('cuda', 'cuda_optimized'):
+        options['lsd_backend'] = lsd_backend
     plan = FullLinePlan(prior, tuple(frame_bgr.shape), options, diagnostics, started,
         radius, prior_length, prior_direction, prior_normal, basis, visible)
     if visible is None:
@@ -488,7 +509,7 @@ def prepare_full_line(frame_bgr, prior, *, occlusion_mask=None, tile_length_px=1
     return plan, shared
 
 
-def run_tile_group(plan, shared, tile_ids, *, detector=None):
+def run_tile_group(plan, shared, tile_ids, *, detector=None, _cuda_batch=None):
     """Execute every requested tile in order; no cross-tile fitting occurs here."""
     started = perf_counter()
     if tuple(shared.frame_shape) != plan.frame_shape:
@@ -514,9 +535,18 @@ def run_tile_group(plan, shared, tile_ids, *, detector=None):
     prior_direction, normal_components, basis = plan.prior_direction, plan.normal_components, plan.basis
     native = None
     if plan.diagnostics['evidence_backend'] == 'native':
-        from . import _native_lsd as native
+        native = optional_module('_native_lsd')
     if detector is None:
-        detector = cv2.createLineSegmentDetector(cv2.LSD_REFINE_STD)
+        if plan.options.get('lsd_backend', 'opencv') in ('cuda', 'cuda_optimized'):
+            # Explicit opt-in only. The optional module owns one persistent,
+            # serialized detector context and reports unavailable CUDA as an
+            # error; silently substituting the CPU detector would hide a failed
+            # acceleration experiment. CPU sampling/evidence/fit stay shared.
+            get_detector = optional_module('_cuda_lsd').get_detector
+            detector = (get_detector(optimized=True)
+                        if plan.options['lsd_backend'] == 'cuda_optimized' else get_detector())
+        else:
+            detector = cv2.createLineSegmentDetector(cv2.LSD_REFINE_STD)
     full = diagnostics_level == 'full'
     diagnostics = dict(block_count=0, pixel_count=0, lsd_calls=0, lsd_segments=0,
         retained_edges=0, native_tiles=0, native_fallback_tiles=0,
@@ -524,13 +554,34 @@ def run_tile_group(plan, shared, tile_ids, *, detector=None):
     if full:
         diagnostics['tiles'] = []
     all_records = []
+    batch = _cuda_batch
+    if batch is not None and (native is not None or plan.options.get('lsd_backend') != 'cuda_optimized'
+            or set(batch['tiles']) != set(tile_ids)):
+        raise ValueError('Precomputed CUDA tiles must match an optimized Python-evidence plan')
+    if (batch is None and native is None and plan.options.get('lsd_backend') in ('cuda', 'cuda_optimized') and
+            callable(getattr(detector, 'detect_many', None))):
+        # Bounded to this parent/group only. Keep original tile order and the
+        # exact same enhanced uint8 inputs; no cross-tile fit or new threshold.
+        cuda_tiles = optional_module('_cuda_tiles')
+        batch = cuda_tiles._sample_cuda_tiles(plan, shared, tile_ids)
+        cuda_tiles._detect_cuda_tiles(detector, [batch])
+    batched = None if batch is None else batch['tiles']
+    if batch is not None:
+        diagnostics['timings_ms']['sampling'] += batch['sampling_ms']
+        diagnostics.update(lsd_batch_calls=batch['batch_calls'], lsd_batch_tiles=len(batch['ids']),
+                           lsd_tile_timing='equal_share_of_synchronous_batch')
+        if _cuda_batch is not None:
+            diagnostics['lsd_batch_scope'] = 'frame'
     for tile_id in tile_ids:
         begin = starts[tile_id]
-        mark = perf_counter()
         along_values = plan.along_values[tile_id]
-        mx, my = _tile_maps(prior.p0, prior_direction, normal_components, along_values)
-        tile, valid = sample_observation_tile(shared, mx, my)
-        diagnostics['timings_ms']['sampling'] += (perf_counter() - mark) * 1000.
+        if batched is None:
+            mark = perf_counter()
+            mx, my = _tile_maps(prior.p0, prior_direction, normal_components, along_values)
+            tile, valid = sample_observation_tile(shared, mx, my)
+            diagnostics['timings_ms']['sampling'] += (perf_counter() - mark) * 1000.
+        else:
+            tile, valid, detected, batch_elapsed, batch_dynamic, batch_reason = batched[tile_id]
         native_result = None if native is None else _native_tile(native, tile, valid, detector,
             prior=prior, radius=radius, along_start=begin, tile_id=tile_id,
             sample_spacing=sample_spacing_px, search_radius=search_radius_px,
@@ -558,9 +609,16 @@ def run_tile_group(plan, shared, tile_ids, *, detector=None):
         else:
             if native is not None:
                 diagnostics['native_fallback_tiles'] += 1
-            edges, count, elapsed, contrast, reason = _lsd_edges(tile, valid, detector,
-                angle_tangent=math.tan(math.radians(max_angle_deg)), min_length=min_segment_length_px,
-                min_edge_contrast=min_edge_contrast, sample_spacing=sample_spacing_px)
+            edge_options = dict(angle_tangent=math.tan(math.radians(max_angle_deg)),
+                min_length=min_segment_length_px, min_edge_contrast=min_edge_contrast,
+                sample_spacing=sample_spacing_px)
+            if batched is None:
+                edges, count, elapsed, contrast, reason = _lsd_edges(tile, valid, detector, **edge_options)
+            elif batch_reason is not None:
+                edges, count, elapsed, contrast, reason = [], 0, 0., batch_dynamic, batch_reason
+            else:
+                edges, count, elapsed, contrast, reason = _detected_lsd_edges(
+                    tile, valid, detected, batch_elapsed, batch_dynamic, **edge_options)
             retained_edges = len(edges)
         diagnostics['lsd_segments'] += count
         diagnostics['retained_edges'] += retained_edges
@@ -604,6 +662,9 @@ def run_tile_group(plan, shared, tile_ids, *, detector=None):
                 local_contrast=contrast, reason=reason))
         all_records.append((tile_id, records))
     diagnostics['timings_ms']['total'] = (perf_counter()-started)*1000.
+    if _cuda_batch is not None:
+        diagnostics['timings_ms']['total'] += batch['preparation_ms'] + sum(
+            value[3] for value in batch['tiles'].values())
     return TileGroupResult(tuple(map(int, tile_ids)), all_records, diagnostics)
 
 
@@ -638,6 +699,12 @@ def merge_full_line(plan, groups):
             diagnostics[name] += group.diagnostics[name]
         for name in ('sampling', 'lsd', 'native_evidence'):
             diagnostics['timings_ms'][name] += group.diagnostics['timings_ms'][name]
+        if 'lsd_batch_calls' in group.diagnostics:
+            for name in ('lsd_batch_calls', 'lsd_batch_tiles'):
+                diagnostics[name] = diagnostics.get(name, 0) + group.diagnostics[name]
+            diagnostics['lsd_tile_timing'] = group.diagnostics['lsd_tile_timing']
+            if 'lsd_batch_scope' in group.diagnostics:
+                diagnostics['lsd_batch_scope'] = group.diagnostics['lsd_batch_scope']
         if diagnostics_level == 'full':
             diagnostics['tiles'].extend(group.diagnostics['tiles'])
     expected = set() if plan.early_reason is not None else set(range(len(plan.starts)))
@@ -774,6 +841,12 @@ def merge_full_line(plan, groups):
         diagnostics['timings_ms']['uncertainty'] = (perf_counter() - mark) * 1000.
     return finish('block_lsd_svd', geometry, confidence, support, rms, width_samples)
 
+def observe_full_lines_cuda(frame_bgr, priors, *, prepared=None, **options):
+    """Route frame-level tile batching to the optional optimized CUDA backend."""
+    return optional_module('_cuda_tiles').observe_full_lines_cuda(
+        frame_bgr, priors, prepared=prepared, **options)
+
+
 def observe_full_line(frame_bgr, prior, *, occlusion_mask=None, tile_length_px=160,
                       overlap_px=24, search_radius_px=16., max_angle_deg=8.,
                       sample_spacing_px=8., min_segment_length_px=18.,
@@ -781,13 +854,16 @@ def observe_full_line(frame_bgr, prior, *, occlusion_mask=None, tile_length_px=1
                       max_pair_width_px=64., single_edge_max_offset_px=3.,
                       min_support=.15, min_sample_span_px=32., max_tile_weight=1.,
                       robust_inlier_px=2., gray_image=None, prepared=None, backend='auto',
-                      collect_width_samples=True, compute_uncertainty=True, diagnostics_level='full'):
+                      collect_width_samples=True, compute_uncertainty=True, diagnostics_level='full',
+                      lsd_backend='opencv'):
     """Observe all tiles serially through the same plan/group/merge pipeline.
 
     Full diagnostics retain ordered per-tile records; minimal diagnostics omit
     those dictionaries and retain complete aggregate workload/fit diagnostics.
     ``pixel_count`` includes overlap and every sampled tile pixel. Tile timers
     report summed work; total reports this synchronous call's wall time.
+    ``lsd_backend='cuda'`` or ``'cuda_optimized'`` selects the optional detector; the
+    separate ``backend`` option still selects CPU appearance/evidence kernels.
     """
     plan, shared = prepare_full_line(frame_bgr, prior, occlusion_mask=occlusion_mask,
         tile_length_px=tile_length_px, overlap_px=overlap_px, search_radius_px=search_radius_px,
@@ -799,6 +875,6 @@ def observe_full_line(frame_bgr, prior, *, occlusion_mask=None, tile_length_px=1
         max_tile_weight=max_tile_weight, robust_inlier_px=robust_inlier_px,
         gray_image=gray_image, prepared=prepared, backend=backend,
         collect_width_samples=collect_width_samples, compute_uncertainty=compute_uncertainty,
-        diagnostics_level=diagnostics_level)
+        diagnostics_level=diagnostics_level, lsd_backend=lsd_backend)
     groups = [] if plan.early_reason is not None else [run_tile_group(plan, shared, range(len(plan.starts)))]
     return merge_full_line(plan, groups)

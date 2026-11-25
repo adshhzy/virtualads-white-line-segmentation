@@ -24,8 +24,9 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
+from experiments.evaluation.compositing import composite_reference  # noqa: E402
 from white_line.protection_compositing import (  # noqa: E402
-    attach_protection, compose_protection_alpha, composite_reference,
+    attach_protection, compose_protection_alpha,
     make_protection_renderer, render_with_protection,
 )
 
@@ -269,7 +270,8 @@ def main():
     runtime_root = Path(virtualads.__file__).resolve().parent.parent
     git_commit = subprocess.run(["git", "-C", str(runtime_root), "rev-parse", "HEAD"],
         text=True, capture_output=True, check=True).stdout.strip()
-    files = [Path(__file__), ROOT / "white_line/protection_compositing.py",
+    compositor_source = Path(sys.modules[make_protection_renderer.__module__].__file__).resolve()
+    files = [Path(__file__), compositor_source,
              runtime_root / "virtualads/paste_renderer.py",
              runtime_root / "virtualads/paste_shared_mask.py",
              runtime_root / "virtualads/paste_gpu_batch.py"]

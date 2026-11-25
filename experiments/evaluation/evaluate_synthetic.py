@@ -26,7 +26,7 @@ from white_line.baseline import BaselineDetector
 from experiments.evaluation.compare import _source_hashes
 from white_line.fixed import FixedDetector
 from white_line.local_evidence import LocalLineObserver
-from white_line.observations import LineGeometry, blend_geometry, geometry_from_mask, render_band
+from experiments.legacy.observations import LineGeometry, blend_geometry, geometry_from_mask, render_band
 from white_line.tracker import TemporalLineTracker
 
 

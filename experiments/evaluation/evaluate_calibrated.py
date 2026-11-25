@@ -267,6 +267,7 @@ def _panel(image, width, height):
 
 def _source_hashes():
     files = list((PROJECT_ROOT / "white_line").glob("*.py"))
+    files += list((PROJECT_ROOT / "core").rglob("*.py")) + list((PROJECT_ROOT / "core").rglob("*.c"))
     files += list((PROJECT_ROOT / "experiments").rglob("*.py"))
     files += list((PROJECT_ROOT / "examples").rglob("*.py"))
     files += list((PROJECT_ROOT / "white_line" / "baselines" / "weak_v3").rglob("*.py"))

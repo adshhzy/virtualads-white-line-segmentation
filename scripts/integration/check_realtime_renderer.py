@@ -29,6 +29,7 @@ ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from scripts.benchmarks.source_files import source_hashes
 from scripts.integration.check_refined_e2e import (digest, file_hash, json_hash, layout_for,
                                      local_regions, shared_arrays, stats, _write)
 from white_line.render_inputs import (PreparedFrameAdvertisement, StaticProjectedAdvertisement,
@@ -39,10 +40,7 @@ METHODS = ("lsd_ema", "profile_ema")
 
 
 def execution_hashes():
-    paths = [path for folder in ("white_line", "experiments", "examples", "scripts")
-             for path in (ROOT / folder).rglob("*.py")]
-    paths += list((ROOT / "white_line/baselines").rglob("*.json")) + list((ROOT / "configs").rglob("*.json"))
-    return {p.relative_to(ROOT).as_posix(): file_hash(p) for p in sorted(set(paths))}
+    return source_hashes(ROOT)
 
 
 def jsonable(value):
@@ -319,8 +317,9 @@ def latency_stats(values):
 
 
 def run_case(config, methods, workloads, cpu_python, *, render_warmup=6, ipc_only=False):
+    from experiments.evaluation.compositing import composite_reference
     from white_line.protection_compositing import (make_protection_renderer, render_with_protection,
-                                                  compose_protection_alpha, composite_reference)
+                                                  compose_protection_alpha)
     from scripts.integration.check_protection_renderer import SyntheticIdentityOwner, _data_and_ad
     variants = tuple((method, workload) for method in methods for workload in workloads)
     workers, renderers, proxies, adapters, held = {}, {}, {}, {}, {}

@@ -216,8 +216,9 @@ def check_input(input_npz, output, *, repeats=0, warmup=6, source_manifest=None)
     if any(not np.array_equal(value, snapshot) for value, snapshot in held):
         raise AssertionError("A subsequent render or close changed a held independent NumPy output")
     runtime_package = Path(virtualads.__file__).resolve().parent
+    compositor_source = Path(sys.modules[make_protection_renderer.__module__].__file__).resolve()
     source_files = [Path(__file__).resolve(), ROOT / "scripts/integration/check_protection_renderer.py",
-                    ROOT / "white_line/protection_compositing.py", *sorted(runtime_package.rglob("*.py"))]
+                    compositor_source, *sorted(runtime_package.rglob("*.py"))]
     output.parent.mkdir(parents=True, exist_ok=True)
     np.savez_compressed(arrays_path, **visualization)
     report = dict(schema="full-line-protection-real-renderer-check-v1", passed=True,

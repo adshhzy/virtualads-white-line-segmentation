@@ -1,5 +1,7 @@
 # 运行包、实验代码、示例与测试的目录整理
 
+本文记录实验与测试首次拆分时的目录。当前可直接合入的运行包已进一步收敛为 `core/white_line/`，安装、复制和引用方式以 [当前目录说明](REPOSITORY_STRUCTURE.md) 为准。
+
 本次整理将开发实现从部署包中分开，并将测试按功能归类。业务核心导入、检测参数、同步调用方式、返回类型和广告保护语义保持不变。原始资料、冻结基线和已发布实验报告不改写。
 
 整体目录见 [REPOSITORY_STRUCTURE.md](REPOSITORY_STRUCTURE.md)。机器可读的新旧文件与模块映射见 [module_paths.json](module_paths.json)，包含本次 13 个实验实现、1 个业务示例和 63 个既有测试文件的迁移。此前的 41 条 CLI 迁移记录仍在 [script_paths.json](script_paths.json)，另增加示例迁移记录。

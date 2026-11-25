@@ -11,7 +11,7 @@ from collections.abc import Mapping
 
 import numpy as np
 
-from .integration import DEFAULT_FIELD_SEGMENTS
+from .field_geometry import DEFAULT_FIELD_SEGMENTS
 
 
 REGION_IDS = ("center_midline", "left_penalty_front", "right_penalty_front")

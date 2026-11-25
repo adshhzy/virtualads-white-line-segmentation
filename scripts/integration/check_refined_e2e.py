@@ -271,7 +271,8 @@ class Worker:
 
 
 def run_case(config, methods, cpu_python, *, render_warmup=6, ipc_only=False):
-    from white_line.protection_compositing import compose_protection_alpha, composite_reference
+    from experiments.evaluation.compositing import composite_reference
+    from white_line.protection_compositing import compose_protection_alpha
     workers, renderers, held = {}, {}, {}
     reference_renderer = None
     rows, checks, warmup_rows, endings, profiles = [], [], [], {}, {}

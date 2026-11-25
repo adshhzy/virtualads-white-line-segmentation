@@ -4,6 +4,8 @@
 
 本仓库提供足球白线保护子模块。当前集成目标是：外部系统提供原始 BGR 帧、白线投影端点及完整像素线宽；模块同步返回规定子段的保护 alpha；原 VirtualAds 渲染器把保护与完整前景取 max 后合成广告。相机参数估计、视频解码/编码、广告版位投影继续属于原系统。
 
+**部署目录是 `core/`。** 可以在其中独立执行 `python -m pip install .`，或直接把 `core/white_line/` 复制到应用命名空间。默认核心提供 OpenCV 与原生 PyTorch 定位、同步有序和独立模式。PyTorch 路径要求目标机已安装 CUDA 版 PyTorch。只有使用旧手写 CUDA、C 后端或多进程池时才额外安装 `extras/`。详见[独立部署示例](core/README.md)。
+
 当前 `FullLineSegmenter` 默认 strict：外边距/外羽化/端点延长为零，几何内 alpha=1；独立模式只做以本帧投影为锚的有限校正，默认上限同时受 4px 和可见子段宽度两倍限制，小修正保留原幅，上限附近使用连续饱和尾部。迁移前阅读 [严格保护与兼容参数](docs/STRICT_PROTECTION_BAND.md)，不要从旧性能报告推断当前默认策略。
 
 先读：
@@ -12,6 +14,8 @@
 2. [完整可运行示例](examples/projected_endpoints_demo.py)。
 3. [两种模式与生命周期](docs/PROCESSING_MODES.md)、[同步重排约定](docs/SYNCHRONOUS_ORDERING.md)。
 4. 阅读 [严格保护与独立校正](docs/STRICT_PROTECTION_BAND.md)；按需读 [代码结构](docs/REPOSITORY_STRUCTURE.md)、[目录迁移](docs/CODE_LAYOUT_MIGRATION.md)、[性能配置](docs/TILE_GROUPS.md)、[观察进程比较](docs/OBSERVER_WORKER_COMPARISON.md)。历史报告不是当前机器的实时保证。
+5. 使用 NVIDIA 并行定位时，参见 [GPU 定位接口与四路回放](docs/CUDA_PARALLEL_LINE.md)。默认 CPU 观察通过 `lsd_backend="opencv"` 选择。
+6. 使用 PyTorch 内置算子定位时，参见 [PyTorch 定位、预热与五路对照](docs/TORCH_PARALLEL_LINE.md)。
 
 `AGENT.md` 是本项目约定的交接文件，并非所有 coding agent 都会自动发现的文件名。给 agent 的任务提示应明确包含“请先阅读白线子项目根目录的 AGENT.md 和其中的接入文档”；如项目另有 `AGENTS.md` 自动入口，按其链接阅读本文件。本文没有额外权限确认步骤。
 
@@ -19,12 +23,12 @@
 
 | 路径 | 作用 |
 |---|---|
-| `white_line/full_line.py` | `FullLineSegmenter`；父线观察、修正到子段、可选有序历史、保护栅格化。 |
-| `white_line/synchronous_ordering.py` | `SynchronousOrderedSegmenter`；外部多个线程同步调用、最多三帧乱序重排、空闲切换模式。 |
-| `white_line/block_lsd.py` | 分块 LSD、亮度验证、采样去重及稳健加权 SVD。集成时复用，不复制一份改阈值。 |
-| `white_line/protection.py` | 返回类型 `ProtectedFrameResult` / `ProtectedRegionResult`、直接像素先验解析。 |
-| `white_line/protection_compositing.py` | `attach_protection`、`render_with_protection`、CPU 参考合成、关闭重复羽化的 renderer 工厂。 |
-| `white_line/parallel_observation.py` / `independent_process.py` | 观察/帧级进程资源，业务不要自行修改私有共享缓冲或调度状态。 |
+| `core/white_line/full_line.py` | `FullLineSegmenter`，处理父线观察、子段修正、时序跟踪和保护栅格化。 |
+| `core/white_line/synchronous_ordering.py` | `SynchronousOrderedSegmenter`，支持多线程同步调用、乱序重排和空闲切换模式。 |
+| `core/white_line/block_lsd.py` | 分块 LSD、证据采样与稳健加权 SVD。 |
+| `core/white_line/protection_core.py` | `ProtectedFrameResult` / `ProtectedRegionResult`、保护 alpha 和直接像素先验解析。 |
+| `core/white_line/protection_compositing.py` | `attach_protection`、`render_with_protection`、CPU 参考合成和 renderer 工厂。 |
+| `extras/white_line/parallel_observation.py` / `independent_process.py` | 可选的观察进程和帧级进程池。外部多线程同步调用仅依赖核心。 |
 | `examples/projected_endpoints_demo.py` | 外部端点到保护合成的完整业务示例；只在源码 checkout 使用。 |
 | `experiments/` | 评测、数据适配、场景生成实现，不是运行依赖，不进入部署 wheel。 |
 | `scripts/integration/` | 既有真实 renderer 检查。工具脚本不作为业务核心导入路径。 |
@@ -34,7 +38,7 @@
 ## 迁移步骤
 
 1. **核对原系统链路**：找到当前原始帧入口、外部相机投影、主镜头判定、前置线程池、广告渲染、前景 mask、最终帧顺序管理的位置。读原系统自己的说明和调用点，不以本示例替换其真实相机/Gaussian 回调。
-2. **依赖安装**：使用原系统的 Python 环境安装本包，例如在本仓库根 `python -m pip install -e .`。包声明 Python >=3.10，NumPy/OpenCV/SciPy 依赖见 `pyproject.toml`；GPU renderer 是原系统可选依赖，不强制加入纯检测环境。部署可用安装包或版本固定的子项目；wheel 只安装 `white_line`，不要只拷贝 `full_line.py` 丢失内部依赖，也不把 `experiments`/示例/测试打进业务运行包。`profiling.py`、`fixed.py`、`baseline.py` 仍是实际兼容路径的运行依赖，不应按名字删除。
+2. **安装或复制核心包**。在本仓库根执行 `python -m pip install .`，或把 `core/white_line/` 整体复制进主系统。依赖为 Python >=3.10、NumPy 和 OpenCV，版本范围见 `pyproject.toml`。复制后通过主系统包路径导入。同一进程统一使用一个导入路径，特别是 Windows `spawn` 的主进程与工作进程。旧检测器、`profile`/`hybrid` 观察和冻结版本仅供完整源码环境复现；运行旧测试用 `python -m pip install -e ".[legacy-integration]"`。
 3. **建立外部投影适配**：输出 `priors`（业务子段）和 `parent_priors`（观察父线），同一帧、同一原图坐标系；端点二维、线宽为完整像素宽度；外部从本场固定物理线宽计算投影。使用 `process_projected()`，不伪造相机矩阵，也不强制本模块预热或 `width_profile`；即使核心已加载档案，该入口仍只使用本次输入的像素宽度。
 4. **建立长生命周期入口**：每个独立流一个核心和同步包装器。核心默认保持 `processing_mode="ordered"`，由包装器选择两种模式以支持后续切回。全部请求走包装器；输入借用至同步返回，输出再与本帧广告匹配。
 5. **接入乱序与运动元数据**：主镜头任务在前置并行之前分配连续 `input_seq`。有序模式传 `input_seq/shot_seq`；传运动时标明上一成功任务 `motion_from_input_seq`。保证缺失前序任务有线程可运行，不能让晚帧占满前置线程池后阻塞等尚未调度的早帧。
@@ -48,6 +52,7 @@
 - 每一帧都处理；ordered 恢复顺序后逐帧提交，independent 可乱序并发但不读写时序历史。不能以丢掉迟到帧达到速度目标。
 - 只支持 `center_midline`、`left_penalty_front`、`right_penalty_front` 三个固定 ID，允许字典缺失不可见目标。不能把底线冒充中线；新增物理线应作为单独范围扩展，并验证状态、输出容量和宽度身份。
 - 父/子段共线且子段包含于父线。保留完整端点，画外部分由模块裁剪；不要把观察父线范围全部加入广告保护。`parent_priors=None` 复用子段作父线，显式 `{}` 表示无父线；子段存在而显式父线字典缺少该 ID 会报错。
+- 上游每场重拟合后，像素端点入口应使用本场投影结果。世界坐标入口可在 `FullLineSegmenter` 构造时传 `parent_segments_world` 和 `segments_world`，供该场预热和直播共用。两组地面端点必须与相机标定使用同一坐标系和单位。[世界坐标接入示例](docs/FULL_LINE_LSD.md#数据与几何约定)
 - 输入原图为 BGR `uint8 H×W×3`，端点为全图坐标。`widths` 两端完整宽度为 `(0,64]` 像素。裁剪、缩放、去畸变时所有几何及遮挡必须同步转换。
 - `process_projected()` 不测量真实世界线宽，不自动稳定外部相机尺度；最终宽度保持当前外部子段投影值。相机缩放抖动可能传入宽度。
 - `protection_alpha` 是 ROI 局部 float32 `[0,1]`，1 保留当前原视频，0 允许广告。它不是白漆概率，不涂白、不修复缺漆。缺漆处保留草地，草地槽仍需验收。
@@ -66,7 +71,7 @@
 从本仓库根执行：
 
 ```text
-python -m pip install -e .
+python -m pip install -e ".[legacy-integration]"
 python examples/projected_endpoints_demo.py --help
 python examples/projected_endpoints_demo.py --output outputs/projected_endpoints_demo
 python -m unittest discover -s tests -t . -p test_projected_endpoints_demo.py -v

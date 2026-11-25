@@ -100,7 +100,9 @@ def _variant_detectors(config):
 
 
 def _source_hashes():
-    sources = [*sorted((PROJECT_ROOT / "white_line").glob("*.py")),
+    sources = [*sorted((PROJECT_ROOT / "core").rglob("*.py")),
+               *sorted((PROJECT_ROOT / "core").rglob("*.c")),
+               *sorted((PROJECT_ROOT / "white_line").glob("*.py")),
                *sorted((PROJECT_ROOT / "experiments").rglob("*.py")),
                *sorted((PROJECT_ROOT / "examples").rglob("*.py")),
                *sorted((PROJECT_ROOT / "white_line" / "legacy").glob("*.py"))]

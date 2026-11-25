@@ -99,7 +99,7 @@ def evaluate_video(input_path, output_path, *, roi=None, max_frames=None, start_
     from white_line.baseline import ADAPTER_VERSION, BaselineDetector
     from white_line.fixed import FIXED_VERSION, FixedDetector
     from white_line.legacy.lsd import WhiteLineDetector
-    from white_line.observations import blend_geometry, geometry_from_mask, render_band
+    from experiments.legacy.observations import blend_geometry, geometry_from_mask, render_band
     from white_line.tracker import TemporalLineTracker
 
     for name, value, minimum in (("start_frame", start_frame, 0), ("threads", threads, 0)):

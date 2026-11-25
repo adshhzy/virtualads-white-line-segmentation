@@ -13,18 +13,40 @@ from threading import Condition, RLock, get_ident
 from time import perf_counter
 import numpy as np
 
+from ._optional import optional_module
 from .block_lsd import observe_full_line
-from .observation_preprocessing import prepare_observation_frame, prepare_local_observation_frame
-from .profile_observation import observe_profile_line, observe_lsd_profile_line
+from .observation_preprocessing import prepare_observation_frame, prepare_local_observation_frame, validate_input_layout
 from .geometry_filter import adaptive_track
-from .integration import DEFAULT_FIELD_SEGMENTS
+from .field_geometry import DEFAULT_FIELD_SEGMENTS
 from .observations import LineGeometry
 from .projected_regions import (REGION_IDS, _clip_segment, _homography,
     _project_regions_with_widths, _project_regions_with_widths_from_camera,
     world_to_image_from_camera)
-from .protection import (ProtectedFrameResult, ProtectedRegionResult,
-    ProtectedWhiteLineSegmenter, protection_alpha, regions_from_priors)
+from .protection_core import (ProtectedFrameResult, ProtectedRegionResult,
+    ProtectionMotion, protection_alpha, regions_from_priors)
 from .width_calibration import MatchWidthCalibrator, project_width_samples
+
+
+def _checkout_profile_observer(name):
+    """Resolve the profile/hybrid extension only when explicitly selected."""
+    from importlib import import_module
+    try:
+        extension = import_module('.profile_observation', __package__)
+    except ModuleNotFoundError as error:
+        if error.name == __package__ + '.profile_observation':
+            raise RuntimeError(
+                'profile/hybrid observation requires the checkout-only profile_observation '
+                'extension; the deployed core supports observer_mode="lsd"') from error
+        raise
+    return getattr(extension, name)
+
+
+def observe_profile_line(*args, **kwargs):
+    return _checkout_profile_observer('observe_profile_line')(*args, **kwargs)
+
+
+def observe_lsd_profile_line(*args, **kwargs):
+    return _checkout_profile_observer('observe_lsd_profile_line')(*args, **kwargs)
 
 
 DEFAULT_PARENT_SEGMENTS = np.array([
@@ -32,14 +54,14 @@ DEFAULT_PARENT_SEGMENTS = np.array([
     [[36., -20.16], [36., 20.16]]])
 
 
-def _segments(value, default):
-    result = np.asarray(default if value is None else value, np.float64)
+def _segments(value):
+    result = np.asarray(value, np.float64)
+    if result.shape not in ((3, 2, 2), (3, 2, 3)) or not np.isfinite(result).all():
+        raise ValueError('Segments must have shape (3,2,2) or planar (3,2,3) and be finite')
     if result.shape == (3, 2, 3):
         if np.any(np.abs(result[..., 2]) > 1e-8):
             raise ValueError('Pitch lines must lie on z=0')
         result = result[..., :2]
-    if result.shape != (3, 2, 2) or not np.isfinite(result).all():
-        raise ValueError('Segments must have shape (3,2,2) or planar (3,2,3)')
     if np.any(np.linalg.norm(result[:, 1] - result[:, 0], axis=1) < 1e-6):
         raise ValueError('Physical segments must have positive length')
     return result.copy()
@@ -54,6 +76,12 @@ def _contained(parent, child, tolerance=1e-5):
         return False
     along = (child - parent[0]) @ direction
     return along.min() >= -tolerance and along.max() <= length + tolerance
+
+
+def _validate_world_segments(parents, children):
+    for region_id, parent, child in zip(REGION_IDS, parents, children):
+        if not _contained(parent, child):
+            raise ValueError(f'Each child must be a finite subsegment of its corresponding physical parent: {region_id}')
 
 
 def _projection(frame_shape, H, segments, widths, padding, K=None, w2c=None):
@@ -127,10 +155,13 @@ class FullLineSegmenter:
     Warmup is explicit; ``freeze_widths`` fails on missing evidence unless the
     caller explicitly provides fallback widths. Different matches require a
     new instance/profile. Same-match camera streams can share the saved profile.
+    Constructor world segments provide match defaults for warmup and live
+    world projection; the pixel endpoint entry uses only its frame inputs.
     Independent calls never consume or update temporal history and may arrive
     concurrently. Shared observer resources are serialized only while in use.
     """
     def __init__(self, *, match_id=None, coordinate_units='metres', width_profile=None,
+                 parent_segments_world=None, segments_world=None,
                  child_only=False, estimate_motion=True, geometry_tau_ms=100.,
                  max_gap_ms=250., max_offset_px=16., min_calibration_quality=.5,
                  margin_px=0., feather_px=0., end_margin_px=0.,
@@ -163,6 +194,21 @@ class FullLineSegmenter:
             raise ValueError('independent_correction_width_ratio must be finite and positive')
         if observer_mode not in ('lsd', 'profile', 'hybrid') or tracking_mode not in ('ema', 'adaptive'):
             raise ValueError('Unknown observer/tracking mode')
+        lsd_backends = (dict(observer_options or {}).get('lsd_backend'),
+                        dict(warmup_lsd_options or {}).get('lsd_backend'))
+        parallel_backends = ('cuda_parallel', 'torch_parallel')
+        cuda_parallel = lsd_backends[0] in parallel_backends
+        if lsd_backends[1] in parallel_backends or (cuda_parallel and lsd_backends[1] in ('cuda', 'cuda_optimized')):
+            raise ValueError('Parallel line detection is live-only; width warmup requires CPU LSD')
+        cuda_lsd_backends = tuple(dict.fromkeys(backend for backend in lsd_backends
+            if backend in ('cuda', 'cuda_optimized')))
+        cuda_lsd = bool(cuda_lsd_backends)
+        if cuda_lsd and observer_mode != 'lsd':
+            raise ValueError('CUDA LSD requires observer_mode="lsd"')
+        if cuda_parallel and observer_mode != 'lsd':
+            raise ValueError('CUDA parallel observer requires observer_mode="lsd"')
+        if observer_mode != 'lsd':
+            _checkout_profile_observer('observe_profile_line' if observer_mode == 'profile' else 'observe_lsd_profile_line')
         uncertainty_option = dict(observer_options or {}).get('compute_uncertainty')
         if (tracking_mode == 'adaptive' and isinstance(uncertainty_option, (bool, np.bool_))
                 and not uncertainty_option):
@@ -181,6 +227,10 @@ class FullLineSegmenter:
         if (isinstance(independent_workers, bool) or not isinstance(independent_workers, (int, np.integer))
                 or not 0 <= independent_workers <= 4):
             raise ValueError('independent_workers must be an integer in [0,4]')
+        if cuda_lsd and (observer_execution != 'thread' or observer_workers != 1 or independent_workers):
+            raise ValueError('CUDA LSD requires one in-process observer and independent_workers=0')
+        if cuda_parallel and (observer_execution != 'thread' or observer_workers != 1 or independent_workers):
+            raise ValueError('CUDA parallel observer requires one in-process observer and independent_workers=0')
         if raster_backend not in ('python', 'auto', 'native'):
             raise ValueError('raster_backend must be python, auto or native')
         if observer_granularity not in ('parent', 'tile_group', 'auto'):
@@ -193,6 +243,12 @@ class FullLineSegmenter:
             raise ValueError('tile_group_size must be a positive integer')
         if diagnostics_level not in ('full', 'minimal'):
             raise ValueError('diagnostics_level must be full or minimal')
+        self._parent_segments_world = _segments(
+            DEFAULT_PARENT_SEGMENTS if parent_segments_world is None else parent_segments_world)
+        self._segments_world = _segments(DEFAULT_FIELD_SEGMENTS if segments_world is None else segments_world)
+        _validate_world_segments(self._parent_segments_world, self._segments_world)
+        self._parent_segments_world.setflags(write=False)
+        self._segments_world.setflags(write=False)
         self.observer_granularity = observer_granularity
         self.tile_group_size, self.diagnostics_level = int(tile_group_size), diagnostics_level
         self.processing_mode = processing_mode
@@ -200,6 +256,7 @@ class FullLineSegmenter:
         self._independent_pool = None
         self._independent_pool_lock = RLock()
         self._independent_options = dict(match_id=match_id, coordinate_units=coordinate_units,
+            parent_segments_world=self._parent_segments_world, segments_world=self._segments_world,
             child_only=child_only, estimate_motion=estimate_motion, geometry_tau_ms=geometry_tau_ms,
             max_gap_ms=max_gap_ms, max_offset_px=max_offset_px,
             min_calibration_quality=min_calibration_quality, margin_px=margin_px,
@@ -214,6 +271,9 @@ class FullLineSegmenter:
             inside_feather_px=inside_feather_px, independent_correction_px=independent_correction_px,
             independent_correction_width_ratio=independent_correction_width_ratio)
         self.observer_workers = int(observer_workers)
+        self._cuda_lsd_requested = cuda_lsd
+        self._cuda_lsd_backends = cuda_lsd_backends
+        self._cuda_parallel_requested = cuda_parallel
         self.observer_execution = observer_execution
         self._observer_executor = None
         self._process_pool = None
@@ -247,14 +307,14 @@ class FullLineSegmenter:
         # Preserve historical LSD-mode configuration inheritance; profile and
         # hybrid live-only options must not leak into the warmup LSD signature.
         if warmup_lsd_options is None:
-            self.warmup_lsd_options = dict(self.observer_options) if observer_mode == 'lsd' else {}
+            self.warmup_lsd_options = (dict(self.observer_options)
+                if observer_mode == 'lsd' and not cuda_parallel else {})
         else:
             self.warmup_lsd_options = dict(warmup_lsd_options)
         self.warmup_lsd_options.setdefault('search_radius_px', max_offset_px)
-        # Reuse the existing independently checked thumbnail motion estimator;
-        # its visible pipeline is never run by this class.
-        self._motion_model = ProtectedWhiteLineSegmenter(estimate_motion=estimate_motion,
-            max_gap_ms=max_gap_ms)
+        # Reuse the same background-motion logic without constructing a
+        # checkout-only visible-mask pipeline or archived compatibility model.
+        self._motion_model = ProtectionMotion(estimate_motion=estimate_motion)
         self._warmup_seen = set()
         self._warmup_last = {}
         self.reset_tracking()
@@ -276,38 +336,30 @@ class FullLineSegmenter:
     def _frame_pool(self):
         with self._independent_pool_lock:
             if self._independent_pool is None:
-                from .independent_process import IndependentProcessPool
+                pool_type = optional_module('independent_process').IndependentProcessPool
                 options = copy.deepcopy(self._independent_options)
                 if self.width_calibrator.frozen:
                     options['width_profile'] = self.width_profile
-                self._independent_pool = IndependentProcessPool(self.independent_workers, options)
+                self._independent_pool = pool_type(self.independent_workers, options)
             return self._independent_pool
 
-    def _dispatch_independent(self, method, frame, frame_id, timestamp_ms, options, started):
-        result = self._frame_pool().process(method, frame, frame_id, timestamp_ms, options)
-        transport = result.diagnostics['independent_process']
-        transport['worker_pipeline_ms'] = dict(result.timings_ms)
-        # This is already an owned, unpickled per-frame record. Reuse that
-        # record inside this result rather than duplicating its diagnostic tree.
-        transport['worker_process_observers'] = result.diagnostics.get('process_observers')
-        transport['worker_independent_workers'] = result.diagnostics.get('independent_workers', 0)
-        result.diagnostics['independent_workers'] = self.independent_workers
-        # Preserve the worker stage durations, but never present remote compute
-        # as the whole synchronous core call: copying, lane wait and IPC count.
-        result.timings_ms['worker_core'] = result.timings_ms['total']
-        result.timings_ms['frame_lane_wait'] = transport['lane_wait_ms']
-        result.timings_ms['frame_input_copy'] = transport['copy_ms']
-        result.timings_ms['total'] = (perf_counter()-started)*1000.
-        return result
+    def _parent_observer_pool(self):
+        # Both callers hold _observer_resource_lock throughout use of the pool.
+        if self._process_pool is None:
+            pool_type = optional_module('parallel_observation').ParentProcessPool
+            self._process_pool = pool_type(self.observer_workers,
+                backend=self.observer_options.get('backend', 'auto'), compact_results=True)
+        return self._process_pool
 
     def _raster(self, shape, geometry, options):
         if self.raster_backend != 'python':
-            from ._native_lsd import protection_alpha as native_alpha
-            output = native_alpha(shape, geometry, **options)
+            from ._optional import native_evidence_module
+            native = native_evidence_module()
+            output = None if native is None else native.protection_alpha(shape, geometry, **options)
             if output is not None:
                 return output
             if self.raster_backend == 'native':
-                raise RuntimeError('Native protection raster backend is unavailable')
+                raise RuntimeError('Native protection raster backend is unavailable; install ./extras and build its native library')
         return protection_alpha(shape, geometry, **options)
 
     def _resolve_processing_mode(self, value):
@@ -379,9 +431,26 @@ class FullLineSegmenter:
         if frame_shape is None and occlusion_dtype is not None:
             raise ValueError('occlusion_dtype requires frame_shape')
         if frame_shape is not None:
-            from .parallel_observation import _input_layouts
-            _input_layouts(frame_shape, occlusion_dtype)
+            validate_input_layout(frame_shape, occlusion_dtype)
         with self._active_call():
+            cuda_startup_ms = 0.
+            if self._cuda_parallel_requested:
+                mark = perf_counter()
+                if self.observer_options['lsd_backend'] == 'torch_parallel':
+                    from ._torch_parallel import get_detector
+                    get_detector().prepare(frame_shape)
+                else:
+                    optional_module('_cuda_parallel').get_detector()
+                cuda_startup_ms = (perf_counter() - mark) * 1000.
+            if self._cuda_lsd_requested:
+                get_detector = optional_module('_cuda_lsd').get_detector
+                mark = perf_counter()
+                for backend in self._cuda_lsd_backends:
+                    if backend == 'cuda_optimized':
+                        get_detector(optimized=True)
+                    else:
+                        get_detector()
+                cuda_startup_ms = (perf_counter() - mark) * 1000.
             if selected == 'independent' and self.independent_workers:
                 pool = self._frame_pool()
                 result = pool.start()
@@ -391,17 +460,20 @@ class FullLineSegmenter:
                 return result
             with self._observer_resource_lock:
                 if self.observer_execution == 'process' and self.observer_workers > 1:
-                    if self._process_pool is None:
-                        from .parallel_observation import ParentProcessPool
-                        self._process_pool = ParentProcessPool(self.observer_workers,
-                            backend=self.observer_options.get('backend', 'auto'), compact_results=True)
-                    result = self._process_pool.start()
+                    pool = self._parent_observer_pool()
+                    result = pool.start()
                     if frame_shape is not None:
-                        result = dict(result, input_preparation=self._process_pool.prepare(frame_shape,
+                        result = dict(result, input_preparation=pool.prepare(frame_shape,
                             occlusion_dtype=occlusion_dtype))
                     return result
-                return dict(execution=self.observer_execution, workers=self.observer_workers,
-                            startup_ms=0., frame_processing=False)
+                result = dict(execution=self.observer_execution, workers=self.observer_workers,
+                              startup_ms=cuda_startup_ms, frame_processing=False)
+                if self._cuda_lsd_requested:
+                    result.update(lsd_backend=self.observer_options.get('lsd_backend', 'opencv'),
+                                  cuda_lsd_prepared=True)
+                if self._cuda_parallel_requested:
+                    result.update(lsd_backend=self.observer_options['lsd_backend'], cuda_parallel_prepared=True)
+                return result
 
     def __enter__(self):
         if self._closed:
@@ -459,10 +531,10 @@ class FullLineSegmenter:
             H = _homography(world_to_image, 'world_to_image')
         else:
             H = world_to_image_from_camera(K, w2c)
-        parent = _segments(parents, DEFAULT_PARENT_SEGMENTS)
-        child = _segments(children, DEFAULT_FIELD_SEGMENTS)
-        if any(not _contained(p, c) for p, c in zip(parent, child)):
-            raise ValueError('Each child must be a finite subsegment of its corresponding physical parent')
+        parent = self._parent_segments_world if parents is None else _segments(parents)
+        child = self._segments_world if children is None else _segments(children)
+        if parents is not None or children is not None:
+            _validate_world_segments(parent, child)
         padding = math.ceil(self.max_offset_px + self.margin_px + self.feather_px + self.end_margin_px + 2)
         projected_parents = _projection(frame.shape, H, parent, widths, (padding, padding), K, w2c)
         projected_children = _projection(frame.shape, H, child, widths, (padding, padding), K, w2c)
@@ -520,7 +592,7 @@ class FullLineSegmenter:
         selected = self._resolve_processing_mode(processing_mode)
         with self._active_call(selected):
             if selected == 'independent' and self.independent_workers:
-                return self._dispatch_independent('process', frame_bgr, frame_id, timestamp_ms,
+                return self._frame_pool().process_timed('process', frame_bgr, frame_id, timestamp_ms,
                     dict(world_to_image=world_to_image, K=K, w2c=w2c,
                         parent_segments_world=parent_segments_world, segments_world=segments_world,
                         scene_id=scene_id, occlusion_mask=occlusion_mask,
@@ -564,7 +636,7 @@ class FullLineSegmenter:
         selected = self._resolve_processing_mode(processing_mode)
         with self._active_call(selected):
             if selected == 'independent' and self.independent_workers:
-                return self._dispatch_independent('process_projected', frame_bgr, frame_id, timestamp_ms,
+                return self._frame_pool().process_timed('process_projected', frame_bgr, frame_id, timestamp_ms,
                     dict(priors=priors, parent_priors=parent_priors, scene_id=scene_id,
                         occlusion_mask=occlusion_mask, calibration_confidence=calibration_confidence,
                         force_cut=force_cut, motion_h=motion_h), started)
@@ -707,6 +779,17 @@ class FullLineSegmenter:
             # remains enabled by default on the public/warmup observer path.
             options.setdefault('collect_width_samples', False)
             options['diagnostics_level'] = self.diagnostics_level
+        if options.get('lsd_backend') in ('cuda_parallel', 'torch_parallel'):
+            from .parallel_line import observe_parallel_parents
+            observations = observe_parallel_parents(frame, priors, prepared=prepared, **options)
+            if len(observations) != len(priors) or any(prior is None and observed is not None
+                    for prior, observed in zip(priors, observations)):
+                raise ValueError('Parallel observer must preserve parent slots')
+            return observations, (perf_counter()-mark)*1000., process_info, resource_wait_ms
+        if options.get('lsd_backend') == 'cuda_optimized' and len(jobs) > 1:
+            from .block_lsd import observe_full_lines_cuda
+            observations = observe_full_lines_cuda(frame, priors, prepared=prepared, **options)
+            return observations, (perf_counter()-mark)*1000., process_info, resource_wait_ms
         grouped = (self.observer_granularity == 'tile_group' or
             (self.observer_granularity == 'auto' and len(jobs) == 1))
         if self.observer_workers > 1 and (len(jobs) > 1 or (grouped and jobs)):
@@ -714,25 +797,14 @@ class FullLineSegmenter:
             with self._observer_resource_lock:
                 resource_wait_ms = (perf_counter() - waiting)*1000.
                 if self.observer_execution == 'process':
-                    if self._process_pool is None:
-                        from .parallel_observation import ParentProcessPool
-                        self._process_pool = ParentProcessPool(self.observer_workers,
-                            backend=options.get('backend', 'auto'), compact_results=True)
-                    from .parallel_observation import current_borrowed_inputs
-                    borrowed = current_borrowed_inputs(frame, occlusion)
-                    if grouped:
-                        observations = self._process_pool.observe_tile_groups(frame, priors, occlusion,
-                            options, group_size=self.tile_group_size, descriptors=borrowed)
-                    elif borrowed is None:
-                        observations = self._process_pool.observe(frame, priors, occlusion, options)
-                    else:
-                        observations = self._process_pool.observe_borrowed(frame, priors, occlusion,
-                            options, descriptors=borrowed)
+                    pool = self._parent_observer_pool()
+                    observations = pool.observe_current(frame, priors, occlusion, options,
+                        group_size=self.tile_group_size if grouped else None)
                     # The next concurrent call may replace the pool diagnostics.
                     # Own this small metadata before releasing the resource lock.
-                    process_info = (copy.deepcopy(self._process_pool.diagnostics)
+                    process_info = (copy.deepcopy(pool.diagnostics)
                         if self.diagnostics_level == 'full' else
-                        _minimal_process_diagnostics(self._process_pool.diagnostics))
+                        _minimal_process_diagnostics(pool.diagnostics))
                     process_info['effective_granularity'] = 'tile_group' if grouped else 'parent'
                 else:
                     if self._observer_executor is None:

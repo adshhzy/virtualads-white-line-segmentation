@@ -16,9 +16,9 @@ import numpy as np
 
 from .local_evidence import LocalLineObserver
 from .pixel_temporal import fuse_confidence
-from .motion import (MotionEstimate, estimate_background_motion,
-                     scene_cut_evidence, validate_homography)
-from .observations import (LineGeometry, blend_geometry, clip_geometry, geometry_from_mask,
+from .motion import MotionEstimate, estimate_background_motion
+from experiments.legacy.motion import scene_cut_evidence, validate_homography
+from experiments.legacy.observations import (LineGeometry, blend_geometry, clip_geometry, geometry_from_mask,
                            render_band)
 
 

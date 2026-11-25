@@ -4,26 +4,20 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "virtualads-white-line-segmentation"
-version = "0.1.0"
-description = "Reproducible ROI baseline for soccer white-line segmentation experiments"
+version = "0.2.0"
+description = "Synchronous geometric protection of projected soccer pitch lines"
 requires-python = ">=3.10"
-dependencies = ["numpy>=1.26,<3", "opencv-python>=4.8,<6", "scipy>=1.11,<2"]
+dependencies = ["numpy>=1.26,<3", "opencv-python>=4.8,<6"]
 
 [project.optional-dependencies]
-legacy-integration = ["loguru>=0.7,<1"]
+legacy-integration = ["scipy>=1.11,<2", "loguru>=0.7,<1"]
 visual-report = ["pillow>=10,<13"]
 
-[tool.setuptools.packages.find]
-where = ["."]
-include = ["white_line*"]
+[tool.setuptools]
+package-dir = { "" = "core" }
+include-package-data = false
 
-[tool.setuptools.package-data]
-"white_line" = ["_native_lsd.c"]
-"white_line.baselines.stage12" = ["SNAPSHOT.json", "config.json"]
-"white_line.baselines.soft_v2" = ["SNAPSHOT.json", "config.json"]
-"white_line.baselines.weak_v3" = ["SNAPSHOT.json", "config.json"]
-"white_line.baselines.calibrated_v1" = ["SNAPSHOT.json"]
-"white_line.baselines.protection_v1" = ["SNAPSHOT.json"]
-"white_line.baselines.protection_v1.baselines.calibrated_v1" = ["SNAPSHOT.json"]
-"white_line.baselines.full_line_v1" = ["SNAPSHOT.json"]
-"white_line.baselines.full_line_v1.baselines.calibrated_v1" = ["SNAPSHOT.json"]
+[tool.setuptools.packages.find]
+where = ["core"]
+include = ["white_line"]
+namespaces = false

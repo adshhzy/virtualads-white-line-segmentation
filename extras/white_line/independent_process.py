@@ -611,6 +611,21 @@ class IndependentProcessPool:
             np.copyto(lane.buffers['mask'].array, mask)
         return descriptors
 
+    def process_timed(self, method, frame, frame_id, timestamp_ms, options, started):
+        """Attach the whole synchronous call's transport costs to the worker result."""
+        result = self.process(method, frame, frame_id, timestamp_ms, options)
+        transport = result.diagnostics['independent_process']
+        transport['worker_pipeline_ms'] = dict(result.timings_ms)
+        # The unpickled diagnostics belong to this call and can be shared in its result.
+        transport['worker_process_observers'] = result.diagnostics.get('process_observers')
+        transport['worker_independent_workers'] = result.diagnostics.get('independent_workers', 0)
+        result.diagnostics['independent_workers'] = self.workers
+        result.timings_ms['worker_core'] = result.timings_ms['total']
+        result.timings_ms['frame_lane_wait'] = transport['lane_wait_ms']
+        result.timings_ms['frame_input_copy'] = transport['copy_ms']
+        result.timings_ms['total'] = (perf_counter()-started)*1000.
+        return result
+
     def process(self, method, frame, frame_id, timestamp_ms, kwargs):
         started = perf_counter()
         if method not in ('process', 'process_projected'):

@@ -5,7 +5,7 @@ import cv2
 import numpy as np
 
 from white_line.local_evidence import LocalLineObserver
-from white_line.observations import (LineGeometry, render_band, clip_geometry,
+from experiments.legacy.observations import (LineGeometry, render_band, clip_geometry,
                                      blend_geometry, geometry_from_mask)
 
 

@@ -15,7 +15,7 @@ import cv2
 import numpy as np
 
 from white_line.motion import MotionEstimate
-from white_line.observations import LineGeometry, LineObservation, render_band
+from experiments.legacy.observations import LineGeometry, LineObservation, render_band
 from white_line.tracker import TemporalLineTracker
 
 

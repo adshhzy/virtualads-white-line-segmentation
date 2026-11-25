@@ -6,6 +6,12 @@
 
 ## 1. 对外入口
 
+独立安装用 `python -m pip install ./core`。OpenCV、原生 PyTorch 和多线程同步包装器都在核心包中。需要手写 CUDA 后端或配置内部多进程池时，在同一环境安装 `python -m pip install ./core ./extras`。
+
+部署时复制 `core/white_line/` 至应用的 Python 包目录，或在本仓库根执行 `python -m pip install .`。假如复制到 `main_app/white_line/`，下例的导入前缀改为 `main_app.white_line`。应用进程与派生工作进程使用同一个包名。完整目录边界见 [代码库结构](REPOSITORY_STRUCTURE.md)。
+
+上游每场重新拟合场地后，可以用新坐标投影本场父线和子段，每帧传入 `parent_priors` 和 `priors`。若由本模块负责投影，把拟合后的地面坐标作为 `parent_segments_world` 和 `segments_world` 传入构造器，使用已标定的 `process()` 入口。[场次参数与世界坐标示例](FULL_LINE_LSD.md#数据与几何约定)
+
 ```python
 from white_line.full_line import FullLineSegmenter
 from white_line.synchronous_ordering import SynchronousOrderedSegmenter
@@ -252,7 +258,7 @@ output_bgr = render_with_protection(
 
 ## 5. 完整示例与运行
 
-从源码 checkout 的仓库根目录执行，`python` 替换为原系统使用的解释器。业务示例位于 `examples/`，不随部署 wheel 安装；运行包仍是 `white_line/`：
+从源码仓库根目录执行，`python` 替换为原系统使用的解释器。业务示例位于 `examples/`，部署源码位于 `core/white_line/`。
 
 ```text
 python -m pip install -e .

@@ -4,8 +4,9 @@ import unittest
 
 import numpy as np
 
+from experiments.evaluation.compositing import composite_reference
 from white_line.protection_compositing import (
-    attach_protection, compose_protection_alpha, composite_ad, composite_reference,
+    attach_protection, compose_protection_alpha, composite_ad,
     protection_mask_items, render_with_protection,
 )
 

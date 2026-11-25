@@ -41,6 +41,7 @@ def sha256(path):
 
 def source_hashes():
     paths = list((ROOT / "white_line").rglob("*.py"))
+    paths += list((ROOT / "core").rglob("*.py")) + list((ROOT / "core").rglob("*.c"))
     paths += list((ROOT / "experiments").rglob("*.py"))
     paths += list((ROOT / "examples").rglob("*.py"))
     paths += list((ROOT / "white_line" / "baselines").rglob("*.json"))

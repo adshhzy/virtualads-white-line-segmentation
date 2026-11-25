@@ -10,11 +10,7 @@ import math
 import numpy as np
 
 
-DEFAULT_FIELD_SEGMENTS = (
-    ((0.0, -9.15, 0.0), (0.0, 9.15, 0.0)),
-    ((-36.0, -7.32, 0.0), (-36.0, 7.31, 0.0)),
-    ((36.0, -7.32, 0.0), (36.0, 7.31, 0.0)),
-)
+from .field_geometry import DEFAULT_FIELD_SEGMENTS
 
 
 def get_center_vertical_white_line_mask_v3(

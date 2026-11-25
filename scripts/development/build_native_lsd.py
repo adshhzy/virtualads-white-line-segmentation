@@ -33,8 +33,14 @@ def main(argv=None):
     if compiler is None:
         parser.error("No local C compiler found; specify --compiler. No environment changes were made.")
     compiler = str(Path(compiler).resolve())
-    source = ROOT / "white_line/_native_lsd.c"
-    directory = ROOT / "white_line/_native_bin"
+    # A source checkout can use the deployable core layout or an immutable
+    # historical snapshot. Always build beside the source actually selected.
+    source = next((path for path in (ROOT / "extras/white_line/_native_lsd.c",
+                                    ROOT / "core/white_line/_native_lsd.c",
+                                    ROOT / "white_line/_native_lsd.c") if path.is_file()), None)
+    if source is None:
+        parser.error("Native source missing from the optional extensions or historical checkout")
+    directory = source.parent / "_native_bin"
     directory.mkdir(exist_ok=True)
     suffix = ".dll" if sys.platform == "win32" else ".dylib" if sys.platform == "darwin" else ".so"
     binary = directory / ("lsd_native" + suffix)

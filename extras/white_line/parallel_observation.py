@@ -25,7 +25,7 @@ import traceback
 import numpy as np
 
 from .observations import LineGeometry
-from .observation_preprocessing import LocalObservationFrame, prepare_local_observation_frame
+from .observation_preprocessing import LocalObservationFrame, prepare_local_observation_frame, validate_input_layout
 
 
 _WORKER_INFO = None
@@ -98,24 +98,8 @@ class _InputLayout:
 
 def _input_layouts(frame_shape, occlusion_dtype):
     """Validate resource metadata without creating or reading an input image."""
-    if (not isinstance(frame_shape, (tuple, list)) or len(frame_shape) != 3
-            or any(isinstance(value, (bool, np.bool_)) or not isinstance(value, (int, np.integer))
-                   for value in frame_shape)
-            or min(frame_shape[:2]) < 2 or frame_shape[2] != 3):
-        raise ValueError('frame_shape must be integer HxWx3 with H and W at least two')
-    frame = _InputLayout(tuple(map(int, frame_shape)), np.dtype(np.uint8))
-    mask = None
-    if occlusion_dtype is not None:
-        try:
-            dtype = np.dtype(occlusion_dtype)
-        except (TypeError, ValueError) as error:
-            raise ValueError('occlusion_dtype must be a real boolean/integer/float dtype') from error
-        if dtype.kind not in 'buif':
-            raise ValueError('occlusion_dtype must be a real boolean/integer/float dtype')
-        mask = _InputLayout(frame.shape[:2], dtype)
-    if any(layout is not None and layout.nbytes > np.iinfo(np.intp).max for layout in (frame, mask)):
-        raise ValueError('Shared input shape exceeds addressable memory')
-    return frame, mask
+    shape, dtype = validate_input_layout(frame_shape, occlusion_dtype)
+    return _InputLayout(shape, np.dtype(np.uint8)), None if dtype is None else _InputLayout(shape[:2], dtype)
 
 
 def _borrowed_layouts(frame_shape, frame_descriptor, mask_descriptor):
@@ -870,6 +854,17 @@ class ParentProcessPool:
             raise
         finally:
             self._lock.release()
+
+    def observe_current(self, frame, priors, occlusion_mask, observer_options, *, group_size=None):
+        """Borrow frame-lane inputs when available, otherwise stage local inputs."""
+        descriptors = current_borrowed_inputs(frame, occlusion_mask)
+        if group_size is not None:
+            return self.observe_tile_groups(frame, priors, occlusion_mask, observer_options,
+                                            group_size=group_size, descriptors=descriptors)
+        if descriptors is not None:
+            return self.observe_borrowed(frame, priors, occlusion_mask, observer_options,
+                                         descriptors=descriptors)
+        return self.observe(frame, priors, occlusion_mask, observer_options)
 
     def observe(self, frame, priors, occlusion_mask=None, observer_options=None):
         return self._observe(frame, priors, occlusion_mask, observer_options, None)

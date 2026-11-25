@@ -26,7 +26,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 from white_line.fixed import FixedDetector
 from white_line.local_evidence import LocalLineObserver
-from white_line.observations import geometry_from_mask
+from experiments.legacy.observations import geometry_from_mask
 from white_line.tracker import TemporalLineTracker
 from experiments.evaluation.compare import _source_hashes
 

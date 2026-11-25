@@ -30,6 +30,8 @@ ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from scripts.benchmarks.source_files import PACKAGE_DIRS, source_hashes
+
 METHODS = ("baseline_lsd", "current_lsd", "baseline_profile", "current_profile")
 PAIRS = (("baseline_lsd", "current_lsd"), ("baseline_profile", "current_profile"))
 IDS = ("center_midline", "left_penalty_front", "right_penalty_front")
@@ -194,7 +196,7 @@ def verify_snapshot(snapshot, manifest_path):
             raise ValueError("Baseline snapshot SHA mismatch: " + name)
     # Unrecorded Python files could be imported and would invalidate the oracle.
     if any(p.relative_to(snapshot).as_posix() not in manifest["files"]
-           for folder in ("white_line", "experiments", "examples")
+           for folder in (*PACKAGE_DIRS, "experiments", "examples")
            for p in (snapshot / folder).rglob("*.py")):
         raise ValueError("Unrecorded Python file in baseline package")
     return manifest
@@ -202,14 +204,21 @@ def verify_snapshot(snapshot, manifest_path):
 
 def load_snapshot_package(snapshot, *, alias="_realtime_immutable_baseline"):
     snapshot = Path(snapshot).resolve()
-    path = snapshot / "white_line" / "__init__.py"
+    # Full checkouts retain the archive/compat namespace, which also supplies
+    # optional historical observers. A deployable-core-only snapshot can be
+    # isolated through its own package entry without consulting current code.
+    path = next((candidate for candidate in (snapshot / "white_line/__init__.py",
+                                             snapshot / "core/white_line/__init__.py")
+                 if candidate.is_file()), None)
     if alias == "white_line" or not alias.isidentifier():
         raise ValueError("Snapshot requires an independent package alias")
     if alias in sys.modules:
         module = sys.modules[alias]
-        if Path(module.__file__).resolve() != path:
+        if path is None or Path(module.__file__).resolve() != path:
             raise ValueError("Snapshot package alias already belongs to another source tree")
         return module
+    if path is None:
+        raise ValueError("Snapshot has no white_line package entry")
     spec = importlib.util.spec_from_file_location(alias, path,
         submodule_search_locations=[str(path.parent)])
     if spec is None or spec.loader is None:
@@ -225,16 +234,7 @@ def load_snapshot_package(snapshot, *, alias="_realtime_immutable_baseline"):
 
 
 def execution_sources():
-    paths = [path for folder in ("white_line", "experiments", "examples", "scripts")
-             for path in (ROOT / folder).rglob("*.py")]
-    for suffix in ("*.c", "*.h", "*.cpp", "*.hpp"):
-        paths += list((ROOT / "white_line").rglob(suffix))
-    paths += list((ROOT / "white_line/baselines").rglob("*.json"))
-    paths += list((ROOT / "configs").rglob("*.json"))
-    paths += list(ROOT.glob("*.py"))
-    paths += [ROOT / "pyproject.toml", ROOT / "requirements.txt", ROOT / "requirements-baseline.txt"]
-    return {p.relative_to(ROOT).as_posix(): file_hash(p) for p in sorted(set(paths))
-            if p.relative_to(ROOT).as_posix() not in EXCLUDED_GPU_SOURCES}
+    return source_hashes(ROOT, excluded=EXCLUDED_GPU_SOURCES)
 
 
 def verify_shared_scene_sources(snapshot, manifest, *, current_root=ROOT):
@@ -295,6 +295,10 @@ def snapshot_evaluation_factory(package):
     scope. Missing future globals fail explicitly rather than using current code.
     """
     source_root = Path(package.__file__).resolve().parent.parent
+    if (source_root.name == "core"
+            and not (source_root / "white_line/evaluate_refined.py").is_file()
+            and not (source_root / "experiments/evaluation/evaluate_refined.py").is_file()):
+        source_root = source_root.parent
     if (source_root / "white_line/evaluate_refined.py").is_file():
         return importlib.import_module(package.__name__ + ".evaluate_refined").factory
     relocated = source_root / "experiments/evaluation/evaluate_refined.py"

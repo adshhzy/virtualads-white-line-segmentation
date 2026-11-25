@@ -64,6 +64,50 @@ def frozen_segmenter(**kwargs):
     return result
 
 
+class FullLineMatchConfigurationTests(unittest.TestCase):
+    def test_owned_match_templates_cover_warmup_live_and_temporary_overrides(self):
+        from scripts.benchmarks.benchmark_realtime import compare_results
+        parents, children = PARENTS.copy(), CHILDREN.copy()
+        options = dict(estimate_motion=False, processing_mode='independent',
+            min_warmup_frames=2, observer_options={'backend': 'python', 'compute_uncertainty': False})
+        with FullLineSegmenter(parent_segments_world=parents, segments_world=children,
+                **options) as configured, FullLineSegmenter(**options) as explicit:
+            self.assertTrue(parents.flags.writeable and children.flags.writeable)
+            parents[:] += 100.
+            children[:] -= 100.
+            with patch('white_line.full_line.observe_full_line', side_effect=exact_observer):
+                for index in range(2):
+                    configured.observe_warmup(frame(), index, index * 33., world_to_image=H)
+                    explicit.observe_warmup(frame(), index, index * 33., **world_arguments())
+            self.assertEqual(configured.freeze_widths(), explicit.freeze_widths())
+            narrow = CHILDREN.copy()
+            narrow[:, :, 1] = [-.75, .75]
+            longer = PARENTS.copy()
+            longer[:, :, 1] = [-5., 5.]
+            cases = (({}, PARENTS, CHILDREN), ({'segments_world': narrow}, PARENTS, narrow),
+                     ({'parent_segments_world': longer}, longer, CHILDREN), ({}, PARENTS, CHILDREN))
+            for index, (override, parent, child) in enumerate(cases):
+                with self.subTest(override=list(override)):
+                    expected = explicit.process(frame(), index + 2, (index + 2) * 33.,
+                        world_to_image=H, parent_segments_world=parent, segments_world=child)
+                    actual = configured.process(frame(), index + 2, (index + 2) * 33.,
+                        world_to_image=H, **override)
+                    self.assertTrue(compare_results(expected, actual)['bitwise_exact'])
+                    self.assertEqual(sum(r.protection_alpha is not None for r in actual.regions), 3)
+
+    def test_constructor_rejects_incompatible_omitted_side_and_nonfinite_planar_z(self):
+        bad_z = np.dstack((CHILDREN, np.zeros((3, 2))))
+        bad_z[0, 0, 2] = np.nan
+        invalid = ({'parent_segments_world': PARENTS}, {'segments_world': CHILDREN},
+            {'parent_segments_world': PARENTS, 'segments_world': bad_z},
+            {'parent_segments_world': PARENTS, 'segments_world': CHILDREN[:2]},
+            {'parent_segments_world': PARENTS, 'segments_world': CHILDREN + [1., 0.]})
+        for options in invalid:
+            with self.subTest(options=options), self.assertRaises(ValueError):
+                FullLineSegmenter(**options)
+
+
+
 class FullLineTests(unittest.TestCase):
     def test_three_live_modes_keep_legal_options_out_of_fixed_lsd_warmup(self):
         from white_line.block_lsd import observe_full_line as actual_lsd

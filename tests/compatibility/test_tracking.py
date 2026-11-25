@@ -14,7 +14,7 @@ import numpy as np
 
 from white_line.motion import estimate_background_motion
 from white_line.local_evidence import LocalLineObserver
-from white_line.observations import LineGeometry, LineObservation, render_band
+from experiments.legacy.observations import LineGeometry, LineObservation, render_band
 from white_line.tracker import TemporalLineTracker
 
 

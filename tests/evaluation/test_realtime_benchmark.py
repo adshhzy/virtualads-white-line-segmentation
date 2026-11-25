@@ -201,15 +201,18 @@ class RealtimeBenchmarkTests(unittest.TestCase):
     def test_execution_sources_include_native_code(self):
         with TemporaryDirectory() as directory:
             root = Path(directory)
-            for name in ("pyproject.toml", "requirements.txt", "requirements-baseline.txt",
-                         "white_line/kernel.c", "white_line/kernel.h"):
+            sources = ("pyproject.toml", "requirements.txt", "requirements-baseline.txt",
+                       "core/pyproject.toml", "extras/pyproject.toml", "white_line/kernel.c",
+                       "core/white_line/live.py", "core/white_line/kernel.h", "extras/white_line/pool.py",
+                       "extras/white_line/lsd.cu", "extras/white_line/fit.cuh")
+            generated = ("core/build/lib/white_line/live.py", "extras/build/lib/white_line/lsd.cu")
+            for name in (*sources, *generated):
                 path = root / name
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_text("fixture", encoding="utf-8")
             with patch("scripts.benchmarks.benchmark_realtime.ROOT", root):
                 records = execution_sources()
-            self.assertIn("white_line/kernel.c", records)
-            self.assertIn("white_line/kernel.h", records)
+            self.assertEqual(set(records), set(sources))
 
     def test_temporal_geometry_and_max_errors_show_small_nonexact_changes(self):
         class Moving(ProfileFake):
@@ -421,12 +424,12 @@ class RealtimeBenchmarkTests(unittest.TestCase):
                 self.assertEqual((snapshot / "white_line" / filename).read_bytes(), text.encode())
 
     def test_snapshot_factory_uses_each_layouts_real_function_and_isolated_class(self):
-        for layout in ("relocated", "historical"):
+        for layout in ("relocated", "historical", "core"):
             alias = "_realtime_factory_fixture_" + layout
             with self.subTest(layout=layout), TemporaryDirectory() as directory:
                 snapshot = Path(directory)
-                package_path = snapshot / "white_line"
-                package_path.mkdir()
+                package_path = snapshot / ("core/white_line" if layout == "core" else "white_line")
+                package_path.mkdir(parents=True)
                 (package_path / "__init__.py").write_text("# isolated fixture\n", encoding="utf-8")
                 (package_path / "full_line.py").write_text(
                     "class FullLineSegmenter:\n"
@@ -434,9 +437,9 @@ class RealtimeBenchmarkTests(unittest.TestCase):
                     "    def __init__(self, **kwargs):\n"
                     "        self.arguments = kwargs\n", encoding="utf-8")
                 factory_path = (snapshot / "experiments/evaluation/evaluate_refined.py"
-                                if layout == "relocated" else package_path / "evaluate_refined.py")
+                                if layout != "historical" else package_path / "evaluate_refined.py")
                 factory_path.parent.mkdir(parents=True, exist_ok=True)
-                factory_import = "from white_line.full_line import FullLineSegmenter" if layout == "relocated" else "from .full_line import FullLineSegmenter"
+                factory_import = "from .full_line import FullLineSegmenter" if layout == "historical" else "from white_line.full_line import FullLineSegmenter"
                 factory_path.write_text(
                     "def factory(method, *, session_id, units='metres', width_profile=None):\n"
                     "    " + factory_import + "\n"
@@ -481,9 +484,15 @@ class RealtimeBenchmarkTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "SHA mismatch"):
                 verify_snapshot(base / "source", manifest)
             source.write_text("# original\n", encoding="utf-8")
-            (source.parent / "unrecorded.py").write_text("# extra\n", encoding="utf-8")
-            with self.assertRaisesRegex(ValueError, "Unrecorded"):
-                verify_snapshot(base / "source", manifest)
+            for relative in ("white_line/unrecorded.py", "core/white_line/unrecorded.py",
+                             "extras/white_line/unrecorded.py"):
+                with self.subTest(unrecorded_path=relative):
+                    extra = base / "source" / relative
+                    extra.parent.mkdir(parents=True, exist_ok=True)
+                    extra.write_text("# extra\n", encoding="utf-8")
+                    with self.assertRaisesRegex(ValueError, "Unrecorded"):
+                        verify_snapshot(base / "source", manifest)
+                    extra.unlink()
 
     def test_world_profile_is_frozen_once_and_independently_loaded_whole(self):
         session, created, references = fake_session()

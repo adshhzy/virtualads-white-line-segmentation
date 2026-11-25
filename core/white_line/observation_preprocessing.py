@@ -22,6 +22,26 @@ def validate_observation_frame(frame):
         raise ValueError('frame_bgr must be nonempty uint8 HxWx3 BGR')
 
 
+def validate_input_layout(frame_shape, occlusion_dtype):
+    """Normalize startup metadata without allocating an image or loading workers."""
+    if (not isinstance(frame_shape, (tuple, list)) or len(frame_shape) != 3
+            or any(isinstance(v, (bool, np.bool_)) or not isinstance(v, (int, np.integer))
+                   for v in frame_shape) or min(frame_shape[:2]) < 2 or frame_shape[2] != 3):
+        raise ValueError('frame_shape must be integer HxWx3 with H and W at least two')
+    shape = tuple(map(int, frame_shape))
+    dtype = None
+    if occlusion_dtype is not None:
+        try:
+            dtype = np.dtype(occlusion_dtype)
+        except (TypeError, ValueError) as error:
+            raise ValueError('occlusion_dtype must be a real boolean/integer/float dtype') from error
+        if dtype.kind not in 'buif':
+            raise ValueError('occlusion_dtype must be a real boolean/integer/float dtype')
+    if math.prod(shape[:2]) * max(3, dtype.itemsize if dtype is not None else 0) > np.iinfo(np.intp).max:
+        raise ValueError('Shared input shape exceeds addressable memory')
+    return shape, dtype
+
+
 @dataclass(frozen=True, init=False)
 class PreparedObservationFrame:
     """Owned read-only gray/blocked arrays; source identity guards wrong frames."""

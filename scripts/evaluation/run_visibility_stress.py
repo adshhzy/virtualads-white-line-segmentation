@@ -26,7 +26,7 @@ from experiments.evaluation.evaluate_synthetic import generate_sequence, mask_io
 from experiments.evaluation.evaluate_visibility import (_verify_frozen_snapshot, FROZEN_SOFT_ROOT, FROZEN_WEAK_ROOT,
                                           METHODS, _visibility_source_hashes, along_line_metrics,
                                           aligned_mask_change, visibility_metrics, _statistics)
-from white_line.observations import LineGeometry, render_band
+from experiments.legacy.observations import LineGeometry, render_band
 from white_line.pixel_temporal import fuse_confidence
 from white_line.soft_visibility import SoftVisibilityEstimator
 

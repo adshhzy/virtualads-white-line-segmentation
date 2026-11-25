@@ -193,8 +193,10 @@ def audit_manifest(manifest_path):
                         min_valid_sample_fraction=.5),
         counts=counts, frames=records,
         censoring_note='Accepted medians use only in-bounds survivors. Similar held-out medians can result from bound truncation; inspect pre-bounds distributions and rejected fractions before interpreting agreement.',
-        source_sha256={name: _sha(ROOT / name) for name in (
-            'scripts/audits/audit_width_warmup.py', 'white_line/width_calibration.py', 'white_line/block_lsd.py')},
+        source_sha256={path.relative_to(ROOT).as_posix(): _sha(path) for path in (
+            ROOT / 'scripts/audits/audit_width_warmup.py',
+            *[next(path for path in (ROOT / 'core/white_line' / name, ROOT / 'white_line' / name)
+                   if path.is_file()) for name in ('width_calibration.py', 'block_lsd.py')])},
         scope='single target; held-out views never update warmup profile; bootstrap .12 is not a measured result')
 
 

@@ -19,7 +19,7 @@ import math
 import cv2
 import numpy as np
 
-from .observations import LineGeometry, clip_geometry
+from experiments.legacy.observations import LineGeometry, clip_geometry
 
 
 @dataclass

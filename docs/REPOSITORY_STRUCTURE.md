@@ -1,18 +1,22 @@
 # 代码库结构与脚本入口
 
-运行包、实验实现、业务示例、开发脚本和测试按职责分开。生产导入继续使用 `white_line/` 的公开接口；实验和工具仅从源码 checkout 使用，不进入部署 wheel。此次整理不改变检测算法、阈值、同步模式或结果类型。
+生产运行包位于 `core/white_line/`，包名仍为 `white_line`。旧算法、历史基线、实验、开发工具和测试在源码仓库中独立维护。
 
 ## 目录职责
 
 ```text
 white_line_segmentation/
-├── white_line/                部署运行包，公开导入路径保持不变
-│   ├── full_line.py           父线观察、有限子段保护主入口
-│   ├── synchronous_ordering.py 多线程同步调用和模式切换
-│   ├── block_lsd.py           LSD、采样、稳健加权 SVD
-│   ├── protection*.py         ROI alpha 与广告合成适配
+├── core/                     可独立 pip 安装的工程，包括 README 和 pyproject.toml
+│   └── white_line/           部署时也可直接复制这个 Python 包
+│       ├── full_line.py           父线观察、有限子段保护主入口
+│       ├── synchronous_ordering.py 多线程同步调用和模式切换
+│       ├── block_lsd.py           CPU LSD、采样、稳健加权 SVD
+│       ├── _torch_parallel*.py     原生 PyTorch 探针、投票和拟合
+│       └── protection*.py         ROI alpha 与广告合成适配
+├── extras/                    单独安装的手写 CUDA、C 后端、进程池和许可证
+├── white_line/                源码仓库的兼容入口与历史实现
 │   ├── fixed.py / profiling.py / baseline.py
-│   │                         实际兼容运行依赖，仍随包保留
+│   │                         旧检测器及其评测入口依赖
 │   ├── baselines/             冻结历史实现，保留原字节
 │   └── legacy/                原始附件，保留原字节
 ├── experiments/               可导入的实验实现，仅源码 checkout
@@ -44,18 +48,18 @@ white_line_segmentation/
 ├── docs/                      接口、设计、迁移及结果说明
 ├── outputs/                   本地实验与精选历史证据
 ├── AGENT.md / AGENTS.md        coding agent 交接与发现入口
-├── pyproject.toml             只打包 white_line 的构建配置
+├── pyproject.toml             只打包 core/white_line 的构建配置
 └── README.md                  快速开始和当前版本说明
 ```
 
-13 个实验实现已从 `white_line/` 移至 `experiments/`，公开运行模块仍在原路径。`profiling.py`、`fixed.py`、`baseline.py` 参与真实兼容运行路径，不能因名字像工具而删除。完整文件与 Python 模块映射见 [module_paths.json](module_paths.json)；迁移范围和验收说明见 [CODE_LAYOUT_MIGRATION.md](CODE_LAYOUT_MIGRATION.md)。
+`white_line/` 源码入口让现有实验和基线沿用旧的 Python 导入路径。主业务入口共享 `core/white_line/` 的实现。此前实验与测试的移动记录见 [module_paths.json](module_paths.json) 和 [CODE_LAYOUT_MIGRATION.md](CODE_LAYOUT_MIGRATION.md)。
 
 ## 如何运行
 
 先在源码仓库根目录安装本地包：
 
 ```text
-python -m pip install -e ".[visual-report]"
+python -m pip install -e ".[legacy-integration,visual-report]"
 ```
 
 `python` 替换为业务虚拟环境解释器。相对输入/输出仍按当前工作目录解释；每次回放选择新的输出目录。
@@ -92,11 +96,19 @@ python -m unittest tests.integration.test_projected_endpoints_demo -v
 
 `-t .` 将仓库根作为测试导入根，避免分类目录造成同名导入或相对依赖不一致。分类测试可使用完整模块名，不依赖已移除的 `tests.test_*` 旧路径。
 
-单独安装的 wheel 只提供 `white_line` 及其运行所需源码/冻结兼容实现，不带 `experiments`、`examples`、`scripts`、测试、文档或数据。开发工具需要源码 checkout；可视化另需 Pillow/字体，真实 GPU 检查另需原系统 `virtualads` 环境。可选原生内核显式构建，直播调用不自动编译。
+部署核心用 `python -m pip install ./core`，只含 `core/white_line/` 的 Python 模块。CPU 路径依赖 NumPy 和 OpenCV，原生 PyTorch 路径另需 CUDA 版 PyTorch。需要手写后端或多进程的系统用 `python -m pip install ./core ./extras`。两个 wheel 在同一个 Python 环境的 `white_line` 包内安装互不重叠的文件。旧可见性接口和 `profile`/`hybrid` 观察可从源码 checkout 使用。
 
 ## 接入与历史边界
 
-业务导入保持：
+在主系统中，将 `core/white_line/` 整体复制为 `main_app/white_line/` 后，按主系统包名导入：
+
+```python
+from main_app.white_line import (
+    FullLineSegmenter, SynchronousOrderedSegmenter, attach_protection,
+)
+```
+
+安装 wheel 或复制到 Python 导入根目录时，也可以继续使用原路径：
 
 ```python
 from white_line.full_line import FullLineSegmenter
@@ -104,7 +116,7 @@ from white_line.synchronous_ordering import SynchronousOrderedSegmenter
 from white_line.protection_compositing import attach_protection
 ```
 
-业务从 `white_line` 导入，实验代码从 `experiments` 导入；不用示例或 CLI 私有函数作为生产运行库。性能配置见 [TILE_GROUPS.md](TILE_GROUPS.md)，同步模式见 [PROCESSING_MODES.md](PROCESSING_MODES.md)。
+复制时仅取必要源码，`__pycache__/` 可忽略。显式构建原生后端后，在同一包目录保留 `_native_bin/manifest.json` 和对应平台、CPU 的库文件。Windows 的进程资源从带 `if __name__ == "__main__":` 的入口启动。输入端点、ROI 结果和合成示例见 [PROJECTED_ENDPOINTS_INTEGRATION.md](PROJECTED_ENDPOINTS_INTEGRATION.md)，性能配置见 [TILE_GROUPS.md](TILE_GROUPS.md)。
 
 历史标签、冻结包及已发布 `outputs/` 不改写路径、来源 SHA 或计时数据。严格重建旧实验使用对应标签或来源快照；当前路径重新运行产生新的来源指纹，不冒用历史结果。
 

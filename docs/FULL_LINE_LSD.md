@@ -8,7 +8,11 @@
 
 业务仍然只保护 `center_midline`、`left_penalty_front`、`right_penalty_front` 三个有限子段。观测父线分别是整条中线、左禁区前沿直线、右禁区前沿直线，不是球门线。子段必须共线且完全位于对应父段内。父线部分出画时，使用可见部分；子段出画但父线仍可见时，继续更新父线状态，不生成子段 alpha。
 
-默认场地模板为 105 × 68 坐标系；真实场地应传入对应物理坐标的 `parent_segments_world` 与 `segments_world`。输入可以是平面单应矩阵 `world_to_image`，或同一坐标系下的 `K`、`w2c`。后者保留相机深度检查。图像与标定必须已经处理镜头畸变；当前模型不会把畸变曲线拟合成真实直线。
+内置模板使用 105 × 68 坐标系。上游每场拟合后，把观察父线 `parent_segments_world` 和保护子段 `segments_world` 一次传给 `FullLineSegmenter`，预热和直播共用这套坐标。两组端点均按中线、左禁区前沿、右禁区前沿排列，形状为 `(3, 2, 2)` 或 `z=0` 的 `(3, 2, 3)`。构造时省略一组会使用该组的内置坐标，仍检查父子段共线及包含关系。拟合使直线位置发生变化时应一并提供两组新坐标。
+
+`observe_warmup()` 和 `process()` 也支持单次调用覆盖，未传的字段沿用实例配置。有序模式发现世界坐标模板改变时会重新开始位置跟踪。场次改变时创建新实例，装载或重新冻结该场的物理线宽。由外部直接提供全图像素端点及宽度时，使用 `process_projected()`。该入口依据本帧 `priors` 与 `parent_priors` 确定区域。
+
+标定输入可以是平面单应矩阵 `world_to_image`，或同一坐标系下的 `K`、`w2c`。后者保留相机深度检查。图像与标定必须已经处理镜头畸变；当前模型不会把畸变曲线拟合成真实直线。
 
 `coordinate_units="metres"` 是调用方对坐标单位的声明。任意归一化球场单应矩阵不能自动变成实测米制标定。TS-WorldCup 对照明确使用 `normalized_pitch_chart`，其 profile 的 `widths_m` 为 `null`，不作为物理宽度真值。
 
@@ -47,12 +51,14 @@ import json
 from white_line.full_line import FullLineSegmenter
 from white_line.protection_compositing import render_with_protection
 
-segmenter = FullLineSegmenter(match_id="match-2026-10-27", coordinate_units="metres")
+segmenter = FullLineSegmenter(
+    match_id="match-2026-10-27", coordinate_units="metres",
+    parent_segments_world=parent_segments, segments_world=target_segments,
+)
 for frame in warmup_frames:  # 本业务提供的有序、已标定预热帧
     segmenter.observe_warmup(
         frame.bgr, frame.id, frame.timestamp_ms,
         K=frame.K, w2c=frame.w2c, scene_id=frame.shot_id,
-        parent_segments_world=parent_segments, segments_world=target_segments,
         occlusion_mask=frame.foreground_mask,
     )
 profile = segmenter.freeze_widths()  # 不足则继续采集；不要冒充估计成功
@@ -63,7 +69,6 @@ for frame in live_frames:
     result = segmenter.process(
         frame.bgr, frame.id, frame.timestamp_ms,
         K=frame.K, w2c=frame.w2c, scene_id=frame.shot_id,
-        parent_segments_world=parent_segments, segments_world=target_segments,
         occlusion_mask=frame.foreground_mask, force_cut=frame.is_cut,
     )
     output = render_with_protection(
@@ -72,7 +77,7 @@ for frame in live_frames:
     )
 ```
 
-`renderer` 应通过既有 `make_protection_renderer` 初始化；示例中的视频源、相机标定、前景模型和广告业务数据由真实系统提供，不是本模块新建的服务。宽度装载使用 `FullLineSegmenter(match_id=..., width_profile=profile)`。
+`renderer` 应通过既有 `make_protection_renderer` 初始化；示例中的视频源、相机标定、前景模型和广告业务数据由真实系统提供。已有宽度档案时在构造器中加 `width_profile=profile`，同时传入当前场次的两组端点，直接处理直播帧。
 
 ## 对照设计与复现
 

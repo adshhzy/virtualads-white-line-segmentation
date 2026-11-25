@@ -11,7 +11,8 @@ import cv2
 import numpy as np
 
 from scripts.benchmarks.benchmark_realtime import compare_results
-from tests.integration.test_full_line import frame, priors, frozen_segmenter, world_arguments
+from tests.integration.test_full_line import (CHILDREN, H, PARENTS, frame, priors,
+                                              frozen_segmenter, world_arguments)
 from white_line.full_line import FullLineSegmenter
 from white_line.independent_process import IndependentProcessPool, _ChildLease, _pack_output, _unpack_output
 from white_line.observations import LineGeometry
@@ -40,6 +41,33 @@ class IndependentProcessTests(unittest.TestCase):
     def reference(self, image, fid=0, pts=0., **kwargs):
         with FullLineSegmenter(processing_mode='independent', **self.options()) as core:
             return core.process_projected(image, fid, pts, **kwargs)
+
+    def test_match_templates_reach_spawned_lane_and_per_call_override(self):
+        parents, children = PARENTS.copy(), CHILDREN.copy()
+        options = self.options(processing_mode='independent',
+            parent_segments_world=parents, segments_world=children)
+        with FullLineSegmenter(**options) as direct, \
+                FullLineSegmenter(independent_workers=1, **options) as lanes:
+            # Both configured cores must own their defaults, including the
+            # yet-to-spawn lane's constructor options.
+            parents[:] += 100.
+            children[:] -= 100.
+            direct.freeze_widths(.12)
+            lanes.freeze_widths(.12)
+            startup = lanes.start_observers()
+            self.assertEqual(len(startup['workers']), 1)
+            narrower = CHILDREN.copy()
+            narrower[:, :, 1] = [-.75, .75]
+            longer = PARENTS.copy()
+            longer[:, :, 1] = [-5., 5.]
+            for index, override in enumerate(({}, {'segments_world': narrower},
+                    {'parent_segments_world': longer}, {})):
+                with self.subTest(override=list(override)):
+                    expected = direct.process(frame(), index, index * 33., world_to_image=H, **override)
+                    actual = lanes.process(frame(), index, index * 33., world_to_image=H, **override)
+                    self.assert_exact(expected, actual)
+                    self.assertEqual(sum(r.protection_alpha is not None for r in actual.regions), 3)
+                    self.assertGreater(actual.diagnostics['independent_process']['pid'], 0)
 
     def wait_for(self, predicate):
         from time import monotonic
