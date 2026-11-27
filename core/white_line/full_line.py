@@ -19,7 +19,7 @@ from .observation_preprocessing import prepare_observation_frame, prepare_local_
 from .geometry_filter import adaptive_track
 from .field_geometry import DEFAULT_FIELD_SEGMENTS
 from .observations import LineGeometry
-from .projected_regions import (REGION_IDS, _clip_segment, _homography,
+from .projected_regions import (REGION_IDS, _clip_segment, _homography, _pixel_bbox,
     _project_regions_with_widths, _project_regions_with_widths_from_camera,
     world_to_image_from_camera)
 from .protection_core import (ProtectedFrameResult, ProtectedRegionResult,
@@ -68,14 +68,17 @@ def _segments(value):
 
 
 def _contained(parent, child, tolerance=1e-5):
-    direction = parent[1] - parent[0]
-    length = np.linalg.norm(direction)
-    direction /= length
-    normal = np.array([-direction[1], direction[0]])
-    if np.max(np.abs((child - parent[0]) @ normal)) > tolerance:
+    (x, y), (x1, y1) = parent.tolist()
+    dx, dy = x1 - x, y1 - y
+    length = math.hypot(dx, dy)
+    if length == 0:
         return False
-    along = (child - parent[0]) @ direction
-    return along.min() >= -tolerance and along.max() <= length + tolerance
+    dx, dy = dx / length, dy / length
+    for cx, cy in child.tolist():
+        u, v = cx - x, cy - y
+        if abs(v * dx - u * dy) > tolerance or not -tolerance <= u * dx + v * dy <= length + tolerance:
+            return False
+    return True
 
 
 def _validate_world_segments(parents, children):
@@ -100,14 +103,22 @@ def _normal_offsets(line, points, normal):
 
 
 def _rigid_correction(prior, stable, reference):
-    stable = stable.aligned_to(prior)
-    prior_direction, stable_direction = prior.direction, stable.direction
+    if type(stable) is LineGeometry and type(prior) is LineGeometry:
+        prior_direction, stable_direction = prior.direction, stable.direction
+        anchor = stable.p0
+        if stable_direction @ prior_direction < 0:
+            anchor = stable.p1
+            stable_direction = (stable.p0 - stable.p1) / stable.length
+    else:
+        stable = stable.aligned_to(prior)
+        prior_direction, stable_direction = prior.direction, stable.direction
+        anchor = stable.p0
     stable_normal = np.array([-stable_direction[1], stable_direction[0]])
     reference = prior.p0 + float((reference - prior.p0) @ prior_direction) * prior_direction
     cosine = float(prior_direction @ stable_direction)
     sine = float(prior_direction[0] * stable_direction[1] - prior_direction[1] * stable_direction[0])
     rotation = np.array([[cosine, -sine], [sine, cosine]])
-    offset = float((stable.p0 - reference) @ stable_normal) * stable_normal
+    offset = float((anchor - reference) @ stable_normal) * stable_normal
     matrix = np.eye(3)
     matrix[:2, :2] = rotation
     matrix[:2, 2] = reference + offset - rotation @ reference
@@ -171,7 +182,8 @@ class FullLineSegmenter:
                  observer_execution='thread', processing_mode='ordered', independent_workers=0,
                  raster_backend='python', observer_granularity='parent', tile_group_size=4,
                  diagnostics_level='full', protection_policy='strict', inside_feather_px=0.,
-                 independent_correction_px=4., independent_correction_width_ratio=2.):
+                 independent_correction_px=4., independent_correction_width_ratio=2.,
+                 independent_correction_mode='bounded', retry_rejected_targets=False, retry_blurred_targets=False):
         values = (geometry_tau_ms, max_gap_ms, max_offset_px, min_calibration_quality,
                   margin_px, feather_px, end_margin_px, bootstrap_width, observation_hold_ms)
         if not all(math.isfinite(v) and v >= 0 for v in values) or min(
@@ -185,6 +197,8 @@ class FullLineSegmenter:
             raise ValueError('Strict protection requires zero outside margin, feather and endpoint margin')
         if not math.isfinite(inside_feather_px) or inside_feather_px < 0:
             raise ValueError('inside_feather_px must be finite and nonnegative')
+        if independent_correction_mode not in ('bounded', 'evidence'):
+            raise ValueError('independent_correction_mode must be bounded or evidence')
         if independent_correction_px is not None and (
                 isinstance(independent_correction_px, (bool, np.bool_)) or
                 not math.isfinite(independent_correction_px) or independent_correction_px < 0):
@@ -196,6 +210,12 @@ class FullLineSegmenter:
             raise ValueError('Unknown observer/tracking mode')
         lsd_backends = (dict(observer_options or {}).get('lsd_backend'),
                         dict(warmup_lsd_options or {}).get('lsd_backend'))
+        if retry_rejected_targets and (lsd_backends[0] != 'torch_parallel' or independent_correction_mode != 'evidence'):
+            raise ValueError('Target retry requires torch_parallel with independent_correction_mode="evidence"')
+        if retry_blurred_targets and not retry_rejected_targets:
+            raise ValueError('Blurred target retry requires retry_rejected_targets=True')
+        if (observer_options or {}).get('merge_target_reviews') and not retry_rejected_targets:
+            raise ValueError('Merged target reviews require retry_rejected_targets=True')
         parallel_backends = ('cuda_parallel', 'torch_parallel')
         cuda_parallel = lsd_backends[0] in parallel_backends
         if lsd_backends[1] in parallel_backends or (cuda_parallel and lsd_backends[1] in ('cuda', 'cuda_optimized')):
@@ -269,7 +289,9 @@ class FullLineSegmenter:
             observer_granularity=observer_granularity, tile_group_size=int(tile_group_size),
             diagnostics_level=diagnostics_level, protection_policy=protection_policy,
             inside_feather_px=inside_feather_px, independent_correction_px=independent_correction_px,
-            independent_correction_width_ratio=independent_correction_width_ratio)
+            independent_correction_width_ratio=independent_correction_width_ratio,
+            independent_correction_mode=independent_correction_mode, retry_rejected_targets=retry_rejected_targets,
+            retry_blurred_targets=retry_blurred_targets)
         self.observer_workers = int(observer_workers)
         self._cuda_lsd_requested = cuda_lsd
         self._cuda_lsd_backends = cuda_lsd_backends
@@ -300,6 +322,9 @@ class FullLineSegmenter:
         self.protection_policy, self.inside_feather_px = protection_policy, float(inside_feather_px)
         self.independent_correction_px = independent_correction_px
         self.independent_correction_width_ratio = float(independent_correction_width_ratio)
+        self.independent_correction_mode = independent_correction_mode
+        self.retry_rejected_targets = retry_rejected_targets
+        self.retry_blurred_targets = retry_blurred_targets
         self.bootstrap_width = bootstrap_width
         self.observer_options = dict(observer_options or {})
         self.observer_options.setdefault('search_radius_px', max_offset_px)
@@ -438,7 +463,11 @@ class FullLineSegmenter:
                 mark = perf_counter()
                 if self.observer_options['lsd_backend'] == 'torch_parallel':
                     from ._torch_parallel import get_detector
-                    get_detector().prepare(frame_shape)
+                    detector = get_detector()
+                    if self.observer_options.get('merge_target_reviews'):
+                        detector.prepare(frame_shape, merge_reviews=True)
+                    else:
+                        detector.prepare(frame_shape)
                 else:
                     optional_module('_cuda_parallel').get_detector()
                 cuda_startup_ms = (perf_counter() - mark) * 1000.
@@ -655,12 +684,13 @@ class FullLineSegmenter:
         mark = perf_counter()
         padding = math.ceil(self.max_offset_px + self.margin_px + self.feather_px + self.end_margin_px + 2)
         children = regions_from_priors(frame_bgr.shape, priors, padding=(padding, padding))
-        parents = regions_from_priors(frame_bgr.shape, priors if parent_priors is None else parent_priors,
-                                     padding=(padding, padding))
-        for parent, child in zip(parents, children):
-            if child.endpoints is not None and (parent.endpoints is None or
-                    not _contained(parent.endpoints, child.endpoints, tolerance=1e-3)):
-                raise ValueError('Image child must lie on its explicitly supplied parent')
+        parents = children
+        if parent_priors is not None and parent_priors is not priors:
+            parents = regions_from_priors(frame_bgr.shape, parent_priors, padding=(padding, padding))
+            for parent, child in zip(parents, children):
+                if child.endpoints is not None and (parent.endpoints is None or
+                        not _contained(parent.endpoints, child.endpoints, tolerance=1e-3)):
+                    raise ValueError('Image child must lie on its explicitly supplied parent')
         projection_ms = (perf_counter() - mark)*1000.
         result = self._process(frame_bgr, frame_id, timestamp_ms, scene_id, parents, children,
             occlusion_mask, calibration_confidence, force_cut, motion_h, None, None,
@@ -715,58 +745,65 @@ class FullLineSegmenter:
         detail['anchor_normal_offsets_px'] = current.tolist()
         return stable, detail
 
-    def _independent_correction(self, prior, observed, target, shape):
-        """Stateless, continuously bounded correction relative to THIS projection.
-
-        No earlier frame is consulted. This limits the entire target footprint,
-        including rotation of its edges, rather than promising an inter-frame
-        velocity bound when the external projection itself changes.
-        """
-        cap = min(self.max_offset_px, self.independent_correction_px,
-                  self.independent_correction_width_ratio * _visible_width(target, shape))
+    def _independent_correction(self, prior, observed, target, shape, *, materialize_parent=True):
+        """Align the projected line to an accepted current-frame fit."""
+        evidence = self.independent_correction_mode == 'evidence'
+        cap = None if evidence else min(self.max_offset_px, self.independent_correction_px,
+                                        self.independent_correction_width_ratio * _visible_width(target, shape))
         detail = dict(observation_used=False, history_used=False,
-                      independent_correction_limit_px=float(cap), raw_correction_bound_px=0.,
-                      correction_linear_range_px=float(.75 * cap),
+                      independent_correction_mode=self.independent_correction_mode,
+                      independent_correction_limit_px=cap, raw_correction_bound_px=0.,
+                      correction_linear_range_px=None if evidence else float(.75 * cap),
                       applied_correction_bound_px=0., confidence_weight=0., correction_scale=0.,
                       reason='independent_no_reliable_observation')
-        identity = np.eye(3)
         if cap == 0:
             detail['reason'] = 'independent_projection_only'
-            return prior, identity, detail
+            return prior, np.eye(3), detail
         if observed.geometry is None or not math.isfinite(observed.confidence):
-            return prior, identity, detail
-        # LSD already withholds geometry below .15. Start continuously at that
-        # boundary, removing the old all-or-nothing .25 acceptance step.
-        fraction = float(np.clip((observed.confidence - .15) / .45, 0., 1.))
-        weight = fraction * fraction * (3. - 2. * fraction)
-        raw = _rigid_correction(prior, observed.geometry, target.midpoint)
+            return prior, np.eye(3), detail
+        if evidence and observed.confidence < .15:
+            return prior, np.eye(3), detail
         center = target.midpoint
-        shift = (raw @ np.r_[center, 1.])[:2] - center
+        translation = observed.diagnostics.get('visible_translation_px')
+        if evidence and translation is not None:
+            raw = np.eye(3)
+            raw[:2, 2] = translation * target.normal
+        else:
+            raw = _rigid_correction(prior, observed.geometry, center)
+        shift = raw[:2, :2] @ center + raw[:2, 2] - center
         angle = math.atan2(raw[1, 0], raw[0, 0])
         radius = .5 * math.hypot(target.length, max(target.width0, target.width1))
         bound = float(np.linalg.norm(shift) + radius * abs(angle))
-        # Preserve trustworthy small corrections instead of pulling every fit
-        # towards a possibly jittery calibration. The last quarter of the
-        # budget has a C1-continuous saturating tail; large offsets never exceed
-        # cap, and no outlier is abruptly rejected back onto the projection.
-        knee = .75 * cap
-        amplitude = bound if bound <= knee else knee + (cap - knee) * math.tanh((bound - knee) / (cap - knee))
-        scale = weight if bound <= 1e-12 else weight * amplitude / bound
-        shift, angle = shift * scale, angle * scale
-        cosine, sine = math.cos(angle), math.sin(angle)
-        rotation = np.array([[cosine, -sine], [sine, cosine]])
-        correction = np.eye(3)
-        correction[:2, :2] = rotation
-        correction[:2, 2] = center + shift - rotation @ center
-        endpoints = np.c_[np.stack((prior.p0, prior.p1)), np.ones(2)] @ correction.T
-        stable = LineGeometry(*endpoints[:, :2], prior.width0, prior.width1)
+        if evidence:
+            weight = scale = 1.
+            correction = raw
+            applied_bound = bound
+        else:
+            # Smoothly increase trust above the observer's acceptance floor.
+            fraction = float(np.clip((observed.confidence - .15) / .45, 0., 1.))
+            weight = fraction * fraction * (3. - 2. * fraction)
+            # Preserve small corrections and smoothly saturate the final quarter of the budget.
+            knee = .75 * cap
+            amplitude = bound if bound <= knee else knee + (cap - knee) * math.tanh((bound - knee) / (cap - knee))
+            scale = weight if bound <= 1e-12 else weight * amplitude / bound
+            shift, angle = shift * scale, angle * scale
+            cosine, sine = math.cos(angle), math.sin(angle)
+            rotation = np.array([[cosine, -sine], [sine, cosine]])
+            correction = np.eye(3)
+            correction[:2, :2] = rotation
+            correction[:2, 2] = center + shift - rotation @ center
+            applied_bound = float(np.linalg.norm(shift) + radius * abs(angle))
+        stable = None
+        if materialize_parent:
+            endpoints = np.array((prior.p0, prior.p1)) @ correction[:2, :2].T + correction[:2, 2]
+            stable = LineGeometry(*endpoints, prior.width0, prior.width1)
         detail.update(observation_used=bool(weight > 0), confidence_weight=float(weight),
                       raw_correction_bound_px=bound, correction_scale=float(scale),
-                      applied_correction_bound_px=float(np.linalg.norm(shift) + radius * abs(angle)),
-                      reason='independent_projection_anchored_correction')
+                      applied_correction_bound_px=applied_bound,
+                      reason='independent_evidence_correction' if evidence else 'independent_projection_anchored_correction')
         return stable, correction, detail
 
-    def _observe_parents(self, frame, priors, prepared, occlusion, observer):
+    def _observe_parents(self, frame, priors, prepared, occlusion, observer, *, retry_children=None):
         """Collect one frame's observations; only reusable pools need a lock."""
         mark = perf_counter()
         observations = [None] * len(priors)
@@ -781,10 +818,17 @@ class FullLineSegmenter:
             options['diagnostics_level'] = self.diagnostics_level
         if options.get('lsd_backend') in ('cuda_parallel', 'torch_parallel'):
             from .parallel_line import observe_parallel_parents
-            observations = observe_parallel_parents(frame, priors, prepared=prepared, **options)
+            targets = None if retry_children is None else [child.endpoints for child in retry_children]
+            merged = retry_children is not None and options.pop('merge_target_reviews', False)
+            observations = observe_parallel_parents(frame, priors, prepared=prepared, _support_targets=targets,
+                _retry_children=retry_children if merged else None, _retry_blurred=self.retry_blurred_targets, **options)
             if len(observations) != len(priors) or any(prior is None and observed is not None
                     for prior, observed in zip(priors, observations)):
                 raise ValueError('Parallel observer must preserve parent slots')
+            if retry_children is not None and not merged:
+                from .parallel_line import retry_rejected_segments
+                retry_rejected_segments(frame, priors, observations, retry_children, prepared=prepared,
+                                        options=options, retry_blurred=self.retry_blurred_targets)
             return observations, (perf_counter()-mark)*1000., process_info, resource_wait_ms
         if options.get('lsd_backend') == 'cuda_optimized' and len(jobs) > 1:
             from .block_lsd import observe_full_lines_cuda
@@ -863,17 +907,27 @@ class FullLineSegmenter:
             priors.append(LineGeometry(*observation_region.endpoints, *observation_region.widths)
                 if track_parent and observation_region.bbox is not None
                 and quality >= self.min_calibration_quality else None)
+        retry = independent and self.retry_rejected_targets and not self.child_only
         observations, observation_ms, process_info, resource_wait_ms = self._observe_parents(
-            frame, priors, prepared, occlusion, observer)
+            frame, priors, prepared, occlusion, observer, retry_children=children if retry else None)
+        full_evidence = independent and self.independent_correction_mode == 'evidence'
+        raster_options = dict(margin_px=self.margin_px, feather_px=self.feather_px,
+                              end_margin_px=self.end_margin_px, policy=self.protection_policy,
+                              inside_feather_px=self.inside_feather_px)
         for parent, child, prior, observation in zip(parents, children, priors, observations):
             stable = correction = None
+            target = None
             detail = dict(observation_used=False, history_used=False)
+            scope = 'child_only' if self.child_only else 'full_parent'
             if observation is not None:
                 mark = perf_counter()
                 last_seen = None if independent or reset else self._last_observed.get(parent.region_id)
-                if independent and self.independent_correction_px is not None:
+                if full_evidence or (independent and self.independent_correction_px is not None):
                     target = prior if child.endpoints is None else LineGeometry(*child.endpoints, *child.widths)
-                    stable, correction, detail = self._independent_correction(prior, observation, target, frame.shape)
+                    if retry and observation.diagnostics.get('observation_scope') == 'target_retry':
+                        scope, prior = 'target_retry', target
+                    stable, correction, detail = self._independent_correction(prior, observation, target,
+                        frame.shape, materialize_parent=child.bbox is None)
                 else:
                     stable, detail = self._track(prior, observation,
                         None if independent or reset else self._history.get(parent.region_id), motion, dt, frame.shape,
@@ -894,7 +948,7 @@ class FullLineSegmenter:
                         covariances[parent.region_id] = np.asarray(detail['anchor_covariance_px2'], float).copy()
                         covariance_normals[parent.region_id] = np.asarray(detail['covariance_normal'], float).copy()
                 tracking_ms += (perf_counter() - mark) * 1000.
-            summary_detail = detail if self.diagnostics_level == 'full' else _scalar_diagnostics(detail)
+            summary_detail = detail if self.diagnostics_level == 'full' or full_evidence else _scalar_diagnostics(detail)
             observation_detail = (None if observation is None else observation.diagnostics
                 if self.diagnostics_level == 'full' else
                 _minimal_observation_diagnostics(observation.diagnostics))
@@ -902,7 +956,7 @@ class FullLineSegmenter:
                 'observation': observation_detail,
                 'confidence': 0. if observation is None else float(observation.confidence),
                 'support': 0. if observation is None else float(observation.support),
-                'observation_scope': 'child_only' if self.child_only else 'full_parent'}
+                'observation_scope': scope}
             if self.diagnostics_level == 'full':
                 parent_diagnostics[parent.region_id]['observed_geometry'] = (
                     None if observation is None or observation.geometry is None else observation.geometry.to_dict())
@@ -915,13 +969,17 @@ class FullLineSegmenter:
                 if independent:
                     base['diagnostics']['protection']['history_used'] = False
                 regions.append(ProtectedRegionResult(**base)); continue
-            raw_geometry = LineGeometry(*child.endpoints, *child.widths)
-            endpoints = np.stack((raw_geometry.p0, raw_geometry.p1))
-            corrected = endpoints.copy() if correction is None else (np.c_[endpoints, np.ones(2)] @ correction.T)[:, :2]
+            raw_geometry = target if target is not None else LineGeometry(*child.endpoints, *child.widths)
+            endpoints = child.endpoints
+            corrected = endpoints
+            if correction is not None:
+                homogeneous = np.empty((2, 3))
+                homogeneous[:, :2] = endpoints
+                homogeneous[:, 2] = 1.
+                corrected = (homogeneous @ correction.T)[:, :2]
             # A rigid correction is shared by both physical boundaries. Scale
             # its strength if child extrapolation would leave the search domain.
-            distance = float(np.max(np.linalg.norm(corrected - endpoints, axis=1)))
-            if distance > self.max_offset_px:
+            if not full_evidence and np.max(np.linalg.norm(corrected - endpoints, axis=1)) > self.max_offset_px:
                 center = endpoints.mean(0)
                 shift = corrected.mean(0) - center
                 angle = math.atan2(correction[1, 0], correction[0, 0])
@@ -936,30 +994,25 @@ class FullLineSegmenter:
             # whose physical projection is wider than the position search.
             radius = .5 * max(child.widths) + self.margin_px + self.feather_px
             extension = self.end_margin_px + self.feather_px
-            geometry_direction = geometry.direction
-            geometry_normal = np.array([-geometry_direction[1], geometry_direction[0]])
-            corners = np.concatenate([corrected + sign * radius * geometry_normal
-                + end_sign * extension * geometry_direction
-                for sign in (-1, 1) for end_sign in (-1, 1)])
-            low = np.minimum(child.bbox[:2], np.floor(corners.min(0)))
-            high = np.maximum(child.bbox[2:], np.ceil(corners.max(0) + 1))
-            low = np.clip(low, [0, 0], [frame.shape[1], frame.shape[0]]).astype(int)
-            high = np.clip(high, [0, 0], [frame.shape[1], frame.shape[0]]).astype(int)
-            x0, y0, x1, y1 = map(int, (*low, *high))
+            dx, dy = map(abs, geometry.direction)
+            left, top, right, bottom = _pixel_bbox(corrected, frame.shape[1], frame.shape[0],
+                radius * dy, radius * dx, extension * dx, extension * dy)
+            x0, y0 = min(child.bbox[0], left), min(child.bbox[1], top)
+            x1, y1 = max(child.bbox[2], right), max(child.bbox[3], bottom)
             base['bbox'] = (x0, y0, x1, y1)
-            raster_options = dict(margin_px=self.margin_px, feather_px=self.feather_px,
-                                  end_margin_px=self.end_margin_px, policy=self.protection_policy,
-                                  inside_feather_px=self.inside_feather_px)
+            raw_local = raw_geometry.translated(-x0, -y0)
+            fitted_local = geometry.translated(-x0, -y0)
             mark = perf_counter()
-            raw_alpha = self._raster((y1-y0, x1-x0), raw_geometry.translated(-x0, -y0), raster_options)
-            alpha = self._raster((y1-y0, x1-x0), geometry.translated(-x0, -y0), raster_options)
+            raw_alpha = self._raster((y1-y0, x1-x0), raw_local, raster_options)
+            alpha = self._raster((y1-y0, x1-x0), fitted_local, raster_options)
             if quality < self.min_calibration_quality:
                 alpha.fill(0); raw_alpha.fill(0)
             raster_ms += (perf_counter() - mark) * 1000.
             status = 'protected' if quality >= self.min_calibration_quality else 'calibration_untrusted'
             base.update(status=status, geometry=geometry,
-                diagnostics={'protection': {**(detail if self.diagnostics_level == 'full'
-                    else _scalar_diagnostics(detail)), 'status': status, 'parent_id': parent.region_id,
+                diagnostics={'protection': {**summary_detail,
+                    **({'child_correction_limited': True} if detail.get('child_correction_limited') else {}),
+                    'status': status, 'parent_id': parent.region_id,
                     'projected_widths_px': child.widths.tolist(),
                     'output_widths_px': [geometry.width0, geometry.width1],
                     'width_source': 'diagnostic_pixel_prior' if profile is None else 'frozen_world_width_projection',
@@ -996,6 +1049,7 @@ class FullLineSegmenter:
             protection_policy=self.protection_policy, inside_feather_px=self.inside_feather_px,
             independent_correction_px=self.independent_correction_px,
             independent_correction_width_ratio=self.independent_correction_width_ratio,
+            independent_correction_mode=self.independent_correction_mode,
             observation_stage_is_wall_time=True, alpha_semantics='one_preserves_current_original_pixels')
         if self.diagnostics_level == 'full':
             frame_diagnostics['width_profile'] = profile

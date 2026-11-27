@@ -14,7 +14,7 @@ import numpy as np
 
 from .motion import estimate_background_motion
 from .observations import LineGeometry
-from .projected_regions import REGION_IDS, ProjectedRegion, _visible_band_segment
+from .projected_regions import REGION_IDS, ProjectedRegion, _pixel_bbox, _visible_band_segment
 from .result_types import CalibratedFrameResult, CalibratedRegionResult
 
 
@@ -93,8 +93,9 @@ def regions_from_priors(frame_shape, priors, *, padding=(50, 70)):
         raise ValueError('priors must map fixed REGION_IDS to endpoint/width records')
     height, width = frame_shape[:2]
     pad = np.asarray(padding, np.float64)
-    if pad.shape != (2,) or not np.isfinite(pad).all() or np.any(pad < 0):
+    if pad.shape != (2,) or not all(math.isfinite(x) and x >= 0 for x in pad):
         raise ValueError('padding must contain two finite nonnegative values')
+    pad_x, pad_y = pad.tolist()
     regions = []
     for region_id in REGION_IDS:
         if region_id not in priors:
@@ -106,23 +107,26 @@ def regions_from_priors(frame_shape, priors, *, padding=(50, 70)):
         widths = np.asarray(item['widths'], np.float64)
         uncertainty = float(item.get('uncertainty_px', 2.))
         if (points.shape != (2, 2) or widths.shape != (2,) or
-                not np.isfinite(points).all() or not np.isfinite(widths).all() or
-                np.any(widths <= 0) or np.any(widths > 64) or
+                not all(math.isfinite(v) for v in points.flat) or
+                not (0 < widths[0] <= 64 and 0 < widths[1] <= 64) or
                 not math.isfinite(uncertainty) or uncertainty < 0):
             raise ValueError('Direct endpoints/widths/uncertainty must be finite and valid')
-        geometry = LineGeometry(*points, *widths)
-        radius = .5 * max(widths)
-        normal = geometry.normal
+        delta = points[1] - points[0]
+        length = math.sqrt(delta.dot(delta))
+        if length < 1e-6:
+            raise ValueError('LineGeometry requires finite distinct points and positive widths')
+        dx, dy = delta.tolist()
+        normal = (-dy / length, dx / length)
         visible = _visible_band_segment(points, widths, normal, width, height)
         diagnostics = dict(source='direct_image_prior', uncertainty_px=uncertainty,
-                           projected_length_px=geometry.length)
+                           projected_length_px=length)
         bbox = None
         if visible is not None:
-            extra = radius * np.abs(normal) + pad
-            low = np.clip(np.floor(visible.min(0) - extra), [0, 0], [width, height]).astype(int)
-            high = np.clip(np.ceil(visible.max(0) + extra + 1), [0, 0], [width, height]).astype(int)
-            if np.all(high - low >= 2):
-                bbox = tuple(map(int, (*low, *high)))
+            radius = .5 * max(widths.tolist())
+            x0, y0, x1, y1 = _pixel_bbox(visible, width, height,
+                radius * abs(normal[0]) + pad_x, radius * abs(normal[1]) + pad_y)
+            if x1 - x0 >= 2 and y1 - y0 >= 2:
+                bbox = x0, y0, x1, y1
         regions.append(ProjectedRegion(region_id, bbox, points.copy(), widths.copy(),
             'ok' if bbox is not None else 'out_of_frame', diagnostics))
     return regions

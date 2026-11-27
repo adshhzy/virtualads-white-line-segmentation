@@ -44,24 +44,30 @@ def _row_constants(device, row_count):
     return row[None, :], table, quarters.sum(2, keepdim=True).clamp_min(1).float(), start
 
 
-def _vote(response, plans, counts, t, valid, quarters, divisors, start_grid):
+def _vote(response, plans, counts, t, valid, quarters, divisors, start_grid, envelope=False):
     """Score all 33×33 endpoint hypotheses on the same [line, profile, offset] evidence."""
     radius = plans[:, 7:8]
     max_delta = plans[:, 4:5] * plans[:, 8:9]
     ai, bi, direction, prior_penalty, lattice_distance = _vote_constants(response.device)
 
-    # Each channel is the same piecewise-linear profile shifted by 0, -.5, or +.5
-    # of a response bin. The doubled grid retains all three sets of breakpoints.
-    # One built-in texture sampler handles all hypotheses and all three shifts.
-    half_bins = F.interpolate(response.unsqueeze(1), size=(response.shape[1], 129),
-                              mode='bilinear', align_corners=True)
-    field = torch.cat((half_bins, F.pad(half_bins[..., :-1], (1, 0)),
-                       F.pad(half_bins[..., 1:], (0, 1))), dim=1)
     grid = torch.addcmul(start_grid, t[:, :, None, None], direction)
-    sampled = F.grid_sample(field, grid, mode='bilinear', align_corners=True)
-    below = sampled[:, 1].masked_fill(grid[..., 0] < -63/64, 0)
-    above = sampled[:, 2].masked_fill(grid[..., 0] > 63/64, 0)
-    evidence = torch.maximum(sampled[:, 0], torch.maximum(below, above))
+    if envelope:
+        # Tabulate the maximum of the three probe responses at 1/8-bin intervals.
+        # Interpolation across a crossing can differ from taking the maximum last.
+        fine = F.interpolate(response[:, None], size=(response.shape[1], 513), mode='bilinear', align_corners=True)
+        strongest = torch.maximum(fine, torch.maximum(F.pad(fine[..., :-4], (4, 0)),
+                                                      F.pad(fine[..., 4:], (0, 4))))
+        evidence = F.grid_sample(strongest, grid, mode='bilinear', align_corners=True)[:, 0]
+    else:
+        # The serial baseline interpolates each shifted profile before taking the maximum.
+        half_bins = F.interpolate(response.unsqueeze(1), size=(response.shape[1], 129),
+                                  mode='bilinear', align_corners=True)
+        field = torch.cat((half_bins, F.pad(half_bins[..., :-1], (1, 0)),
+                           F.pad(half_bins[..., 1:], (0, 1))), dim=1)
+        sampled = F.grid_sample(field, grid, mode='bilinear', align_corners=True)
+        below = sampled[:, 1].masked_fill(grid[..., 0] < -63/64, 0)
+        above = sampled[:, 2].masked_fill(grid[..., 0] > 63/64, 0)
+        evidence = torch.maximum(sampled[:, 0], torch.maximum(below, above))
     supported = (evidence >= _MIN_RESPONSE) & valid.unsqueeze(2)
     clipped = evidence.clamp_max_(_RESPONSE_CAP).masked_fill_(~supported, 0)
 
@@ -108,9 +114,11 @@ def _local_peaks(response, prediction, radius, valid):
     return observed, quality
 
 
-def fit_profiles(response, plans, counts, *, bounded_response=False):
-    """Return a 12-float observation. The sampler supplies finite scores in [0, 1]."""
-    rows, table, divisors, start_grid = _row_constants(response.device, response.shape[1])
+def fit_profiles(response, plans, counts, *, bounded_response=False, include_middle_support=False,
+                 include_profile_support=False, fixed_rows=None, envelope=False):
+    """Return the observation and, when requested, a count of central inliers."""
+    row_count = response.shape[1] if fixed_rows is None else fixed_rows
+    rows, table, divisors, start_grid = _row_constants(response.device, row_count)
     counts_col = counts[:, None]
     index = counts.clamp(0, _MAX_PROFILES)
     row_data = table.index_select(0, index)
@@ -120,7 +128,7 @@ def fit_profiles(response, plans, counts, *, bounded_response=False):
     if not bounded_response:
         response = torch.nan_to_num(response, nan=0., posinf=0., neginf=0.).clamp(0, 1)
     center, delta, winner, ambiguous = _vote(response, plans, counts, t, valid, quarters,
-                                             divisors.index_select(0, index), start_grid)
+                                             divisors.index_select(0, index), start_grid, envelope)
     radius = plans[:, 7:8]
     length = plans[:, 4:5]
     plan_valid = (counts_col >= _MIN_INLIERS) & (counts_col <= _MAX_PROFILES) & (radius > 0) & (length > 0) & (plans[:, 8:9] > 0)
@@ -148,7 +156,7 @@ def fit_profiles(response, plans, counts, *, bounded_response=False):
     s, sx, sxx = (final_moments * weights.unsqueeze(2)).sum(1).split(1, dim=1)
     rms = ((weights * residual.square()).sum(1, keepdim=True) / s.clamp_min(1e-12)).sqrt()
     support = count.to(response.dtype) / counts_col.clamp_min(1)
-    first = torch.where(inlier, rows, response.shape[1]).amin(1, keepdim=True)
+    first = torch.where(inlier, rows, row_count).amin(1, keepdim=True)
     last = torch.where(inlier, rows, -1).amax(1, keepdim=True)
     span = (last - first).clamp_min(0) * length / (counts_col - 1).clamp_min(1)
     start, end = center - .5 * delta, center + .5 * delta
@@ -173,7 +181,16 @@ def fit_profiles(response, plans, counts, *, bounded_response=False):
     factor = factor.masked_fill(~accepted | (determinant <= 1e-8), 0)
     v00, v01, v11 = sxx * factor, -sx * factor, s * factor
     fit_data = torch.cat((start, end, support, rms, span, count), dim=1).masked_fill_(~fitted, 0)
-    return torch.cat((fit_data[:, :2], confidence.masked_fill(~accepted, 0),
-                      fit_data[:, 2:], status, (v00 - v01 + .25 * v11).clamp_min(0),
-                      v00 - .25 * v11, (v00 + v01 + .25 * v11).clamp_min(0),
-                      winner.masked_fill(~plan_valid, 0)), dim=1)
+    fields = (fit_data[:, :2], confidence.masked_fill(~accepted, 0),
+              fit_data[:, 2:], status, (v00 - v01 + .25 * v11).clamp_min(0),
+              v00 - .25 * v11, (v00 + v01 + .25 * v11).clamp_min(0),
+              winner.masked_fill(~plan_valid, 0))
+    if include_middle_support:
+        # Use the interval with measured support, including for partially offscreen lines.
+        span_rows = last - first
+        middle = inlier & (3 * (rows-first) >= span_rows) & (3 * (last-rows) >= span_rows)
+        fields += (middle.sum(1, keepdim=True),)
+    if include_profile_support:
+        # Return the support of each sampled cross-section in the same graph readback.
+        fields += (F.pad(inlier, (0, _MAX_PROFILES - inlier.shape[1])),)
+    return torch.cat(fields, dim=1)

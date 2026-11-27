@@ -156,15 +156,14 @@ def _project(points, h):
     return pixels if np.isfinite(pixels).all() else None
 
 
-def _clip_segment(points, left, top, right, bottom):
-    """Liang-Barsky clipping, retaining subpixel positions."""
-    start, end = points
-    delta = end - start
+def _clip_interval(start, delta, left, top, right, bottom):
+    """Parametric interval of a finite segment inside a closed rectangle."""
+    return _clip_xy(*start.tolist(), *delta.tolist(), left, top, right, bottom)
+
+
+def _clip_xy(x, y, dx, dy, left, top, right, bottom):
     enter, leave = 0.0, 1.0
-    for p, q in ((-delta[0], start[0] - left),
-                 (delta[0], right - start[0]),
-                 (-delta[1], start[1] - top),
-                 (delta[1], bottom - start[1])):
+    for p, q in ((-dx, x - left), (dx, right - x), (-dy, y - top), (dy, bottom - y)):
         if abs(p) <= 1e-12:
             if q < 0:
                 return None
@@ -176,7 +175,26 @@ def _clip_segment(points, left, top, right, bottom):
             leave = min(leave, float(ratio))
         if enter > leave:
             return None
-    return np.stack((start + enter * delta, start + leave * delta))
+    return enter, leave
+
+
+def _clip_segment(points, left, top, right, bottom):
+    """Liang-Barsky clipping, retaining subpixel positions."""
+    if not isinstance(points, np.ndarray) or points.dtype != np.float64:
+        start, end = points
+        delta = end - start
+        interval = _clip_interval(start, delta, left, top, right, bottom)
+        if interval is None:
+            return None
+        enter, leave = interval
+        return np.array((start + enter*delta, start + leave*delta))
+    (x, y), (ex, ey) = points.tolist()
+    dx, dy = ex - x, ey - y
+    interval = _clip_xy(x, y, dx, dy, left, top, right, bottom)
+    if interval is None:
+        return None
+    enter, leave = interval
+    return np.array(((x + enter*dx, y + enter*dy), (x + leave*dx, y + leave*dy)))
 
 
 def _visible_band_segment(points, widths, normal, width, height):
@@ -186,7 +204,7 @@ def _visible_band_segment(points, widths, normal, width, height):
     the line must not make an offscreen target eligible for protection.
     """
     right, bottom = width - 1, height - 1
-    (x0, y0), (x1, y1) = points
+    (x0, y0), (x1, y1) = points.tolist()
     start_inside = 0 <= x0 <= right and 0 <= y0 <= bottom
     end_inside = 0 <= x1 <= right and 0 <= y1 <= bottom
     if start_inside and end_inside:
@@ -215,6 +233,17 @@ def _visible_band_segment(points, widths, normal, width, height):
         if dx * (y - start[1]) - dy * (x - start[0]) < 0:
             return None
     return visible
+
+
+def _pixel_bbox(points, width, height, extent_x, extent_y, end_x=0., end_y=0.):
+    """Exclusive pixel bounds of two endpoints plus symmetric strip support."""
+    (x0, y0), (x1, y1) = points.tolist()
+    # Subtract normal support then tangent support in the same order as the
+    # corner construction. Clip in floating point before converting to integers.
+    return (math.floor(max(0, min(width, min(x0, x1) - extent_x - end_x))),
+            math.floor(max(0, min(height, min(y0, y1) - extent_y - end_y))),
+            math.ceil(max(0, min(width, max(x0, x1) + extent_x + end_x + 1))),
+            math.ceil(max(0, min(height, max(y0, y1) + extent_y + end_y + 1))))
 
 
 def _segments_array(segments):

@@ -37,10 +37,11 @@ def _bilinear_luma(frame, mask, x, y, image_size):
         base = y0*width+x0
     next_row = base+bottom*width
     corners = torch.stack((base, base+right, next_row, next_row+right), -1)
-    colors = frame.reshape(-1, 3)[corners]
-    blue, green, red = colors.unbind(-1)
-    luminance = blue.to(torch.float32).mul_(.114)
-    luminance.add_(green, alpha=.587).add_(red, alpha=.299)
+    if frame.ndim == 1:
+        luminance = frame.index_select(0, corners.flatten()).view_as(corners)
+    else:
+        colors = frame.reshape(-1, 3)[corners]
+        luminance = _luma(colors)
     a, b, c, d = luminance.unbind(-1)
     if mask is not None:
         ma, mb, mc, md = mask.reshape(-1)[corners].bool().unbind(-1)
@@ -50,7 +51,13 @@ def _bilinear_luma(frame, mask, x, y, image_size):
     return signal.masked_fill(~valid, -1.)
 
 
-def _stripe_scores(signal, centres, width, step, min_contrast, scales, scale_weights):
+def _luma(colors):
+    blue, green, red = colors.unbind(-1)
+    luminance = blue.to(torch.float32).mul_(.114)
+    return luminance.add_(green, alpha=.587).add_(red, alpha=.299)
+
+
+def _stripe_scores(signal, centres, width, step, min_contrast, scales, scale_weights, unit_stride=False):
     # One 1-D bilinear grid sample computes all seven probes at all three
     # width scales. A NaN neighbour invalidates the interval, including when
     # its interpolation weight is zero, as required by normal_sample().
@@ -64,14 +71,22 @@ def _stripe_scores(signal, centres, width, step, min_contrast, scales, scale_wei
     probes = F.pad(sides, (1, 0))
     # The profile extent is at least radius + width + 4 pixels, so every
     # probe (including the widest outer probe) lies inside the 129 samples.
-    inv_extent = (64.*step).reciprocal()[..., None, None]
-    coordinates = (centres[:, None, None, :] + probes[..., None]) * inv_extent
-    source = signal.masked_fill(signal < 0., float('nan')).reshape(-1, 1, 1, 129)
-    normalized = coordinates.flatten(0, 1)
-    # The source has height one. With align_corners every finite Y maps to
-    # its only row, so reuse X via a zero-stride view for that coordinate.
-    grid = normalized.unsqueeze(-1).expand(-1, -1, -1, 2)
-    samples = F.grid_sample(source, grid, mode='bilinear', align_corners=True).view_as(coordinates)
+    source = signal.masked_fill(signal < 0., float('nan'))
+    if unit_stride:
+        # With radius 16 and half-pixel steps, successive centres advance by
+        # exactly one sample. All 65 centres of a probe share its fraction.
+        first = 32. + 2.*probes
+        lower = first.floor()
+        window = lower.long().clamp_(0,63)[...,None].expand(-1,-1,-1,66)
+        neighbours = source.unfold(-1,66,1).gather(2,window)
+        samples = torch.lerp(neighbours[..., :-1], neighbours[..., 1:], (first-lower)[...,None])
+    else:
+        inv_extent = (64.*step).reciprocal()[..., None, None]
+        coordinates = (centres[:, None, None, :] + probes[..., None]) * inv_extent
+        normalized = coordinates.flatten(0, 1)
+        # The height-one source allows X to be reused for Y.
+        grid = normalized.unsqueeze(-1).expand(-1, -1, -1, 2)
+        samples = F.grid_sample(source.reshape(-1,1,1,129), grid, mode='bilinear', align_corners=True).view_as(coordinates)
     middle = samples[..., :1, :]
     inside_a, inside_b, near_a, near_b, far_a, far_b = samples[..., 1:, :].unflatten(-2, (6, 3)).unbind(-3)
     strength = torch.minimum(torch.lerp(inside_a, middle, .3)-torch.lerp(near_a, far_a, .25),
@@ -82,21 +97,32 @@ def _stripe_scores(signal, centres, width, step, min_contrast, scales, scale_wei
     return (quality * scale_weights[:, None]).amax(dim=2)
 
 
-def sample_profiles(frame, mask, plans, counts, num_profiles, image_size=None):
+_LOCAL_ROWS = 48
+
+
+def sample_profiles(frame, mask, plans, counts, num_profiles, image_size=None, unit_stride=False,
+                    paired_pixels=False):
     """Return 65 offset scores per profile. A device image_size gives the valid
     H,W of packed pixels when a CUDA graph reuses larger flat input buffers.
     """
     rows, normals, offsets, scales, scale_weights = _lattices(plans.device)
-    x, y, dx, dy, length, width0, width1, radius = plans[:, :8].unbind(1)
     row = rows[:num_profiles]
     t = row[None, :] / (counts[:, None]-1)
+    x, y, dx, dy, length, width0, width1, radius = plans[:, :8].unbind(1)
     along = t * length[:, None]
     base_x = x[:, None] + dx[:, None] * along
     base_y = y[:, None] + dy[:, None] * along
     width = (width0[:, None]+t*(width1-width0)[:, None]).clamp_min_(1.4)
     step = ((radius[:, None]+width+4.)/63.).clamp_min_(.5)
-    normal = normals * step[..., None]
+    normal = normals * .5 if unit_stride else normals * step[..., None]
+    if paired_pixels:
+        # Nominal and blur reviews share a sampling grid and the exact same
+        # packed crop. Only their width-dependent stripe probes differ.
+        base_x, base_y = base_x[::2], base_y[::2]
+        dx, dy, image_size = dx[::2], dy[::2], image_size[::2]
     signal = _bilinear_luma(frame, mask, base_x[..., None]-dy[:, None, None]*normal,
                             base_y[..., None]+dx[:, None, None]*normal, image_size)
-    response = _stripe_scores(signal, radius[:, None]*offsets, width, step, plans[:, 9], scales, scale_weights)
+    if paired_pixels:
+        signal = signal.repeat_interleave(2, dim=0)
+    response = _stripe_scores(signal, radius[:, None]*offsets, width, step, plans[:, 9], scales, scale_weights, unit_stride)
     return response.masked_fill_((row[None, :] >= counts[:, None])[..., None], 0.)

@@ -1,4 +1,4 @@
-"""Stateless projected corrections stay bounded without borrowing earlier frames."""
+"""Stateless bounded and full-evidence corrections use only the current frame."""
 from threading import Barrier, Thread
 import unittest
 from unittest.mock import patch
@@ -204,7 +204,67 @@ class IndependentCorrectionBoundTests(unittest.TestCase):
         self.assertEqual(result.diagnostics['parents']['center_midline']['reason'], 'independent_projection_only')
         self.assertFalse(result.diagnostics['history_used'])
 
+    def test_evidence_uses_full_rigid_fit_and_preserves_child_width_and_length(self):
+        image, arguments = image_and_priors()
+        child = arguments['priors']['center_midline']
+        child['widths'] = [3., 5.]
+        measured = LineGeometry([182., 20.], [196., 160.], 12., 14.)
+        with self.core(independent_correction_mode='evidence', diagnostics_level='minimal') as core, patch(
+                'white_line.full_line.observe_full_line', return_value=controlled_observation(measured, .15)):
+            result = core.process_projected(image, 5, 0., **arguments)
+        region = result.regions[0]
+        fitted = region.protection_geometry
+        endpoints = np.stack((fitted.p0, fitted.p1))
+        np.testing.assert_allclose((endpoints - measured.p0) @ measured.normal, 0., atol=1e-12)
+        np.testing.assert_allclose(fitted.direction, measured.direction, atol=1e-12)
+        self.assertAlmostEqual(fitted.length, 50.)
+        self.assertEqual((fitted.width0, fitted.width1), (3., 5.))
+        detail = result.diagnostics['parents']['center_midline']
+        self.assertGreater(detail['applied_correction_bound_px'], 16.)
+        self.assertEqual(detail['correction_scale'], 1.)
+        self.assertEqual(detail['confidence_weight'], 1.)
+        self.assertIsNone(detail['independent_correction_limit_px'])
+        self.assertEqual(detail['independent_correction_mode'], 'evidence')
+        self.assertTrue(detail['observation_used'])
+        self.assertFalse(result.diagnostics['history_used'])
+
+    def test_evidence_rejects_missing_and_ineligible_fits(self):
+        image, arguments = image_and_priors()
+        displaced = LineGeometry([178., 20.], [178., 160.], 6., 6.)
+        with self.core(independent_correction_mode='evidence') as core:
+            for measured, confidence in ((None, .8), (displaced, .149), (displaced, np.nan)):
+                with self.subTest(confidence=confidence), patch('white_line.full_line.observe_full_line',
+                        return_value=controlled_observation(measured, confidence)):
+                    result = core.process_projected(image, 5, 0., **arguments)
+                region = result.regions[0]
+                np.testing.assert_array_equal(region.protection_alpha, region.raw_protection_alpha)
+                self.assertFalse(result.diagnostics['parents']['center_midline']['observation_used'])
+
+    def test_evidence_configuration_does_not_change_ordered_calls(self):
+        image, arguments = image_and_priors()
+        observed = controlled_observation(LineGeometry([182., 20.], [196., 160.], 6., 6.), .35)
+        with self.core() as baseline, self.core(independent_correction_mode='evidence') as evidence, patch(
+                'white_line.full_line.observe_full_line', return_value=observed):
+            for frame_id in (0, 1):
+                call = dict(arguments, processing_mode='ordered')
+                expected = baseline.process_projected(image, frame_id, 40. * frame_id, **call)
+                actual = evidence.process_projected(image, frame_id, 40. * frame_id, **call)
+                self.assertEqual(result_fingerprint(actual), result_fingerprint(expected))
+                self.assertEqual(actual.diagnostics['history_used'], expected.diagnostics['history_used'])
+
+    def test_process_worker_uses_full_evidence_with_zero_legacy_cap(self):
+        image, arguments = image_and_priors(x=165.)
+        options = dict(independent_correction_px=0., independent_correction_mode='evidence')
+        with self.core(**options) as direct, self.core(independent_workers=1, **options) as worker:
+            expected = direct.process_projected(image, 4, 0., **arguments)
+            actual = worker.process_projected(image, 4, 0., **arguments)
+        self.assertEqual(result_fingerprint(actual), result_fingerprint(expected))
+        self.assertEqual(actual.diagnostics['independent_correction_mode'], 'evidence')
+        self.assertGreater(actual.diagnostics['parents']['center_midline']['applied_correction_bound_px'], 3.)
+
     def test_invalid_bound_parameters_are_explicit_errors(self):
+        with self.assertRaises(ValueError):
+            self.core(independent_correction_mode='invalid')
         for value in (-1., np.nan, np.inf, True, np.bool_(False)):
             with self.subTest(cap=value), self.assertRaises(ValueError):
                 self.core(independent_correction_px=value)

@@ -13,6 +13,33 @@ from white_line.protection import protection_alpha, regions_from_priors
 
 
 class PostfitGeometryCacheTests(unittest.TestCase):
+    def test_clipped_bounds_match_all_four_corners_including_half_pixel_edges(self):
+        from white_line.projected_regions import _pixel_bbox
+        rng = np.random.default_rng(151668)
+        segments = [np.array([[0., 7.5], [100., 7.5]]), np.array([[79.5, 100.], [79.5, -15.]]),
+                    np.array([[400., 500.], [700., 800.]])]
+        segments.extend(rng.uniform(-1000, 1000, (100, 2, 2)))
+        for points in segments:
+            direction = (points[1] - points[0]) / np.linalg.norm(points[1] - points[0])
+            normal = np.array([-direction[1], direction[0]])
+            for radius, extension in ((.5, 0.), (3.5, 2.), (33., 4.2)):
+                corners = np.concatenate([points + s * radius * normal + t * extension * direction
+                    for s in (-1, 1) for t in (-1, 1)])
+                expected = (*np.clip(np.floor(corners.min(0)), 0, (80, 100)),
+                            *np.clip(np.ceil(corners.max(0) + 1), 0, (80, 100)))
+                dx, dy = abs(direction)
+                self.assertEqual(_pixel_bbox(points, 80, 100, radius*dy, radius*dx,
+                                             extension*dx, extension*dy), expected)
+
+    def test_roi_translation_preserves_projected_width_rounding(self):
+        rng = np.random.default_rng(151659)
+        for j in range(100):
+            points = rng.uniform(-3000, 4000, (2, 2))
+            geom = LineGeometry(*points, .25 if j % 2 else 1., 7.5)
+            dx, dy = rng.integers(-1920, 1920, 2)
+            matrix = np.array([[1., 0., dx], [0., 1., dy], [0., 0., 1.]])
+            self.assert_geometry_exact(geom.transformed(matrix), geom.translated(dx, dy))
+
     def assert_geometry_exact(self, before, after):
         self.assertEqual(before.p0.tobytes(), after.p0.tobytes())
         self.assertEqual(before.p1.tobytes(), after.p1.tobytes())
