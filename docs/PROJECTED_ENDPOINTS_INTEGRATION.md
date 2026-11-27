@@ -1,8 +1,42 @@
 # 外部投影端点接入白线保护模块
 
-本文用于将子项目接回 VirtualAds：外部系统提供当前帧、整条白线的投影端点和像素线宽，以及需要保护的有限子段；本模块完成局部采样、LSD、稳健拟合、可选时序稳定和保护 alpha 生成。相机估计、解码、广告版位投影、编码仍由原系统负责。
+上游提供广告合成前的原图、三条观察父线和三个保护子段。核心在本帧证据支持的位置放置子段条带并同步返回 ROI。`torch_parallel` 使用法向亮度剖面投票和稳健拟合，`opencv` 使用分块 STD-LSD 及线段采样拟合。
 
-可运行示例：[projected_endpoints_demo.py](../examples/projected_endpoints_demo.py)。供 coding agent 执行迁移的入口：[AGENT.md](../AGENT.md)。已有接口不需要为了运行此示例修改检测算法或冻结历史基线。
+<a id="virtualads-adapter"></a>
+
+## 在 VirtualAds 的 PipeOutProcess 中接入
+
+已有输出进程可沿用 `_init_white_line_protection`、`_white_line_geometry`、`_apply_white_line_protection` 三处接点。在使用 CUDA 的输出子进程内创建实例，在分配给该进程的设备上预热，并在每个主镜头帧取得本场几何快照。将同一帧的 `attach_protection` 返回值交给广告渲染器。外部已经提供像素端点时，可直接使用下文的 `process_projected`。
+
+| 主系统配置项 | 直播合批配置 | 作用 |
+| --- | --- | --- |
+| `white_line_backend` | `"torch_parallel"` | 在 CUDA 上使用 PyTorch 原生算子。 |
+| `white_line_retry_rejected_targets` | `True` | 父线失败或目标一端支持不足时，按子段证据复核。 |
+| `white_line_retry_blurred_targets` | `True` | 常规子段因支持不足失败时，允许较宽的观测剖面验证弱线。输出仍取子段投影宽度。 |
+| `white_line_merge_target_reviews` | **`True`，需要显式设置** | 预先把父线、常规和模糊子段候选合批，再按原规则选择结果。适配器默认值是 `False`。 |
+| `white_line_width_m` | 本场实测或指定的完整物理线宽 | 适配器的 `freeze_widths(fallback_widths=...)` 使用此值，缺省为 0.12 米。三个 ID 可分别给值。只调像素核心入口的系统直接传像素宽度。 |
+
+底层构造器显式设置 `processing_mode="independent"`、`independent_correction_mode="evidence"`、`diagnostics_level="minimal"`。`retry_rejected_targets` 和 `retry_blurred_targets` 属于构造器，`lsd_backend` 和 `merge_target_reviews` 属于 `observer_options`。切换到 CPU 时选 `{"lsd_backend": "opencv"}`，同时关闭两项复核，移除合批选项。上游只需提供本帧投影和原图，调用方收到结果后再复用输入缓冲。[GPU 最小调用](../README.md) · [可执行的 1080p 两帧示例](../core/README.md)
+
+### 使用本场场地表
+
+按同一快照读取 `shared_line_world_coords_3D`。下表均为 **Python 从 0 开始的索引**，对应原系统模板的顺序。中线取整条父线定位，仅保护中圈内的部分。左右禁区前沿同理。
+
+| ID | 23 条线段表的父线行 | 57 点表的父线端点 | 57 点表的子段端点 |
+| --- | ---: | --- | --- |
+| `center_midline` | 12 | (1, 28) | (31, 34) |
+| `left_penalty_front` | 1 | (4, 24) | (30, 33) |
+| `right_penalty_front` | 4 | (5, 25) | (32, 35) |
+
+在 23 条线段表中，这三行提供父线，表内缺少弧线和中圈与父线相交的六个点。当前适配器从本场父线中点沿端点方向截取业务子段，中线偏移为 −9.15、+9.15 米，两个禁区前沿均为 −7.32、+7.31 米。如本场拟合器已输出实际交点，传 `segments_world` 覆盖该构造。也可通过 `data_dict["parent_segments_world"]` 和 `data_dict["segments_world"]` 同时提供三条父线和三个子段。世界坐标须与本帧 `w2c` 的原点、轴向和单位一致。
+
+### 原图有镜头畸变时
+
+1. 使用本帧 `K`、`w2c`、`dist_coeffs` 将子段的两个端点和物理漆边正向投影到带畸变的原图。连接子段端点得到目标直线，沿它的图像法向测两侧投影漆边的间距，即两端完整像素线宽。
+2. 将父线的投影端点投到这条目标直线的轴上，取包含整个子段的区间。父线投影不可用而子段有效时，可用子段作为观察范围。这一步满足核心对父子共线和包含关系的校验。
+3. 调用 `process_projected(original_bgr, frame_id, 0.0, priors=targets_px, parent_priors=parents_px)`。保留原图和每个目标的一条直线。强畸变时真实漆线的弯曲部分仍可能与直线有残差。像素入口接受的线宽上限是 64 px；原适配器对超宽近景单独保存真实宽度，在定位后按真实宽度生成保护条带。
+
+无畸变且提供针孔标定时，现有适配器调用 `process(frame, frame_id, timestamp_ms, K=K, w2c=w2c, parent_segments_world=parents, segments_world=targets)`。该入口要求本场线宽已冻结。像素入口的 104 张耗时数据对应上面第 3 步，适配器正向投影及广告渲染另计。
 
 ## 1. 对外入口
 
@@ -16,7 +50,14 @@
 from white_line.full_line import FullLineSegmenter
 from white_line.synchronous_ordering import SynchronousOrderedSegmenter
 
-core = FullLineSegmenter(estimate_motion=False)
+core = FullLineSegmenter(
+    processing_mode="ordered", estimate_motion=False,
+    independent_correction_mode="evidence",
+    retry_rejected_targets=True, retry_blurred_targets=True,
+    diagnostics_level="minimal",
+    observer_options={"lsd_backend": "torch_parallel", "merge_target_reviews": True},
+)
+core.start_observers(frame_shape=(1080, 1920, 3))
 processor = SynchronousOrderedSegmenter(
     core,
     processing_mode="ordered",
@@ -26,15 +67,15 @@ processor = SynchronousOrderedSegmenter(
 )
 ```
 
-同一个镜头流复用同一个 `processor`，允许多个外部线程同时进入。每次调用同步阻塞，直接返回本帧 `ProtectedFrameResult`；没有对外 Future、回调或后台取结果接口。全部直播请求经包装器进入，不与 `core.process*()` 旁路混用。多场比赛、并行摄像机流应使用独立实例和历史。
+此示例从有序模式起播，以便演示同步重排。独立起播时将包装器的 `processing_mode` 改为 `"independent"`，核心保留 `"ordered"` 使业务可以切回平滑。同一个镜头流复用同一个 `processor`，允许多个外部线程同时进入。每次调用同步阻塞，直接返回本帧 `ProtectedFrameResult`；没有对外 Future、回调或后台取结果接口。全部直播请求经包装器进入，不与 `core.process*()` 旁路混用。多场比赛、并行摄像机流应使用独立实例和历史。
 
 外部投影入口的完整调用形式为：
 
 ```python
 result = processor.process_projected(
     frame_bgr, frame_id, timestamp_ms,
-    input_seq=None,
-    shot_seq=None,
+    input_seq=input_seq,  # 有序模式下，由上游在分发任务前分配
+    shot_seq=shot_seq,
     motion_from_input_seq=None,
     priors=target_priors,
     parent_priors=parent_priors,
@@ -46,7 +87,7 @@ result = processor.process_projected(
 )
 ```
 
-前三个参数可按位置传入，其余均为关键字参数。`priors` 必须提供；其余默认值见表。该入口在代码中标记为 `image_diagnostic`，含义是只接收像素几何、不宣称完成了物理测宽；它使用与相机入口共享的观察、拟合和保护路径，可以作为原系统已经完成投影时的业务入口。
+前三个参数可按位置传入，其余均为关键字参数。`priors` 必须提供。包装器还按模式校验任务序号和镜头序号，详见下表。该入口在代码中标记为 `image_diagnostic`，含义是只接收像素几何、不宣称完成了物理测宽；它使用与相机入口共享的观察、拟合和保护路径，可以作为原系统已经完成投影时的业务入口。
 
 ### 输入合同
 
@@ -54,7 +95,7 @@ result = processor.process_projected(
 |---|---|
 | `frame_bgr` | NumPy `uint8`、`(H,W,3)`、BGR 原始帧；不要求固定为 1080p。输入的是合成广告之前的画面。 |
 | `frame_id` | 整数，表示源视频帧身份；主镜头中断调用后可以跳号。 |
-| `timestamp_ms` | 非负有限数，源视频毫秒时间戳，不使用前置线程到达时刻。有序模式中，同镜头的帧编号和时间戳严格递增。 |
+| `timestamp_ms` | 必填非负有限数，单位毫秒。独立模式无源 PTS 时可传 `0.0`。有序模式使用源 PTS，同镜头的帧编号和时间戳按源顺序严格递增。 |
 | `priors` | 需要保护的有限子段，按固定目标 ID 索引的字典，详见下文。 |
 | `parent_priors` | 可选，同格式的观察父线。子段必须与同 ID 父线共线、且完整包含于父段内。不传时以 `priors` 同时作为观察范围，不能获得截图以外的父线证据。 |
 | `scene_id` | 非空字符串。镜头身份变化会清除有序几何历史；不要逐帧变化。 |
@@ -66,7 +107,7 @@ result = processor.process_projected(
 | `shot_seq` | 有序模式必填，非负镜头段序号，按源顺序不能递减；切镜增加。独立模式可省略。 |
 | `motion_from_input_seq` | 同镜头提供 `motion_h` 时，必须指向上一次成功处理的 `input_seq`。不传运动矩阵时可以省略。 |
 
-图像、端点、线宽、遮挡 mask 和运动矩阵必须属于同一帧、同一图像坐标系。图像和标定应已完成一致的畸变处理；模块拟合直线，不处理未去除的镜头畸变曲线。如果外部改变了图像尺寸或进行了裁剪/缩放，必须同步变换所有端点、宽度和遮挡 mask。
+图像、端点、线宽、遮挡 mask 和运动矩阵必须属于同一帧、同一图像坐标系。带畸变原图使用正向畸变后的端点和上文的单直线构造。如果外部改变了图像尺寸或进行了裁剪/缩放，必须同步变换所有端点、宽度和遮挡 mask。
 
 ### 父线、子段与像素宽度
 
@@ -109,7 +150,9 @@ target_priors = {
 
 `FullLineSegmenter` 当前默认 `protection_policy="strict"`、`margin_px=feather_px=end_margin_px=0`、`inside_feather_px=0`，在校正后的有限几何条带内完整保留像素，范围外 alpha 为零。输入 bbox 上下文不自动成为保护。`inside_feather_px=0.5` 是向内过渡的可选消融，细线可能没有完整保护核心，所以不默认开启。
 
-独立模式默认 `independent_correction_px=4.0`、`independent_correction_width_ratio=2.0`，以连续置信权重和分段饱和限制整个子段足迹相对本帧投影的刚性位移；上限还受可见子段宽度两倍约束。实际校正量在上限 75% 内不做额外几何缩小，超出后才使用连续 tanh 尾部，避免把准确观察强拉回抖动投影。0 表示纯投影输出，`None` 恢复旧独立单帧修正。有序模式保留既有运动对齐 EMA/adaptive 的位置逻辑，但默认栅格同样是 strict。无历史的有限修正不能消除上游投影抖动或保证邻帧速度。
+单帧贴线精度优先时，在构造器设置 `processing_mode="independent", independent_correction_mode="evidence"`。观察器在父线投影附近搜索。启用子段复核时，也会检查目标两端的内点分布。通过验收的直线校正作用于规定子段；画边模糊短段只有平移证据时，沿法向最多移动画内最小投影半宽。子段长度和两端投影宽度沿用输入。缺少有效观测时回退本帧投影。[Torch 子段复核规则](../core/README.md)
+
+独立模式的库默认策略 `bounded` 按置信度缩放几何校正，并受 `independent_correction_px=4.0` 和 `independent_correction_width_ratio=2.0` 约束。校正量超过上限的 75% 后进入连续 tanh 饱和区。仅在该策略中，像素上限设 0 表示纯投影，设 `None` 恢复旧独立单帧修正。有序模式沿用原有位置跟踪。
 
 这些参数在核心构造时设置，不能通过包装器逐帧修改；兼容旧 expanded 默认需显式恢复三项旧边距和旧独立修正。旧独立 `protection_alpha()` 与 `ProtectedWhiteLineSegmenter` 仍默认 expanded。完整定义、兼容代码和测试边界见 [STRICT_PROTECTION_BAND.md](STRICT_PROTECTION_BAND.md)。
 
@@ -122,7 +165,7 @@ target_priors = {
 | `frame_id`, `timestamp_ms`, `scene_id` | 输入帧身份，用于和广告、原图、输出帧匹配。 |
 | `frame_shape` | 原始帧形状 `(H,W,3)`。 |
 | `regions` | 固定三个目标的 `ProtectedRegionResult` 列表，包含不可用目标。通过 `region_id` 查找，不假设只有可见目标。 |
-| `timings_ms` | 核心完整调用及各阶段耗时，包含观察资源等待；进程模式还有输入复制、帧资源等待等。嵌套计时不能重复相加。 |
+| `timings_ms` | 核心内部阶段计时，包含观察资源等待；进程模式还有输入复制、帧资源等待等。端到端时延在公开调用两侧测量。 |
 | `diagnostics` | 处理模式、每条父线观察及历史使用等；同步包装器追加 `diagnostics["ordering"]`，包含排序等待和同步调用计时。 |
 
 ```python
@@ -147,7 +190,7 @@ for region in result.regions:
 | `projected_endpoints` | 输入投影子段端点。 |
 | `visible_mask` | 此主入口为 `None`，旧像素可见性接口另行保留。 |
 
-`status="protected"` 不等于本帧 LSD 成功；无可靠观察也可使用投影或历史回退。检查 `result.diagnostics["parents"][region_id]` 中的 `observation_used`、`history_used` 和观察诊断，不用 status 当检测置信度。
+`status="protected"` 表示有可用于合成的保护条带；无可靠观察也可使用投影或历史回退。检查 `result.diagnostics["parents"][region_id]` 中的 `observation_used`、`history_used` 和观察诊断，不用 status 当检测置信度。
 
 输入为借用：从开始等待到同步调用返回，调用方不得修改或复用上述输入缓冲。返回结果中的 alpha 为调用方独立持有，后续调用、切换模式、关闭不会改写已返回数组。可调用 `result.compose_protection_alpha()` 分配并合并一张原图大小的 float32 白线保护图；生产渲染器直接消费 ROI 时可省去这张全图中间数组。
 
@@ -157,7 +200,7 @@ for region in result.regions:
 |---|---|---|
 | 外部线程 | 多线程同步进入，各自等待并返回自己的帧 | 相同 |
 | 顺序 | 按连续 `input_seq` 恢复源顺序，核心逐帧执行 | 不等待源顺序，不读写时序历史 |
-| 平滑 | 有有效运动时先对齐历史，再融合位置/方向 | 连续置信加权的本帧有限修正，默认最多 4px 并受可见子段宽度两倍限制，小修正保留原幅 |
+| 平滑 | 有有效运动时先对齐历史，再融合位置/方向 | `evidence` 使用本帧验收通过的拟合；库默认 `bounded` 使用带上限的置信加权修正 |
 | 缺少可靠观察 | 有条件短时保持运动预测，再回归投影 | 本帧直接采用投影回退 |
 | 资源等待 | 排序、准入和内部资源均可能等待 | 无排序等待，内部帧/观察资源仍可能等待 |
 
@@ -280,7 +323,7 @@ python examples/projected_endpoints_demo.py --output outputs/projected_endpoints
 
 此前已运行的 1080p 接入合同示例（策略及源码以对应报告为准，不作为本次 strict 效果对照）：[便携版查看页](../outputs/projected_endpoints_integration_release/python/index.html)、[便携版逐帧报告](../outputs/projected_endpoints_integration_release/python/report.json)、[native-process 逐帧报告](../outputs/projected_endpoints_integration_release/native/report.json)。两种运行各 36 帧，完整保留逐帧记录；这些是合同演示，报告明确标注不作为性能 benchmark。
 
-本次交付的[验证记录](../outputs/projected_endpoints_integration_release/validation.json)核对示例源码 SHA、72 次同步调用和两模式切换；两条运行路径的 36 帧几何/状态及 36 对审阅 PNG 均完全一致。完整普通回归与原生预加载回归各通过 612 项，其中包含新增的 5 项接入测试；日志分别为[普通回归](../outputs/projected_endpoints_python_tests.txt)、[原生回归](../outputs/projected_endpoints_native_tests.txt)。检测核心和冻结基线未修改；这里没有重测原系统 GPU 渲染。
+早期接入合同的[验证记录](../outputs/projected_endpoints_integration_release/validation.json)核对示例源码 SHA、72 次同步调用和两模式切换；两条运行路径的 36 帧几何/状态及 36 对审阅 PNG 均完全一致。完整普通回归与原生预加载回归各通过 612 项，其中包含新增的 5 项接入测试；日志分别为[普通回归](../outputs/projected_endpoints_python_tests.txt)、[原生回归](../outputs/projected_endpoints_native_tests.txt)。检测核心和冻结基线未修改；这里没有重测原系统 GPU 渲染。
 
 可选原生多进程配置：
 
@@ -320,11 +363,20 @@ for mode in ("ordered", "independent"):
     )
 ```
 
-该配置是当前机器的显式独立模式推荐，不是构造默认值，也不是每帧小于 10ms 的承诺；有序模式的排序等待另计。迁入原系统后，在目标 CPU、并发规模、可见线长、输入缓冲及 GPU 合成负载下复测，见 [观察进程比较](OBSERVER_WORKER_COMPARISON.md) 和 [性能配置](TILE_GROUPS.md)。
+该配置对应早期 CPU 原生后端的独立模式测试。当前 NVIDIA 集成采用本页开头的 Torch 配置。有序模式的排序等待另计。迁入原系统后，在目标 CPU、并发规模、可见线长、输入缓冲及 GPU 合成负载下复测，见 [观察进程比较](OBSERVER_WORKER_COMPARISON.md) 和 [性能配置](TILE_GROUPS.md)。
 
 示例同时预启动两套模式资源，以展示切换时无需临时启动；有序观察进程与独立帧进程中的观察资源会同时驻留，资源占用高于只使用独立模式的配置。生产按预算决定是否同时预启动；若采用按需启动，首次创建资源的耗时必须计入实际延迟。
 
 ## 6. 生命周期与失败处理
+
+| 接入现象 | 核查位置 |
+| --- | --- |
+| 首次主镜头调用耗时数十秒 | 确认在实际输出进程和目标 GPU 上先执行了一次 `start_observers`，并在直播时复用该实例。 |
+| 合批开关已填但初始化失败 | `retry_rejected_targets=True` 依赖 `torch_parallel` 和 `independent_correction_mode="evidence"`；`retry_blurred_targets` 和 `merge_target_reviews` 均依赖第一项复核已开启。检查输出进程初始化日志。 |
+| 提示 `Image child must lie on its explicitly supplied parent` | 检查同一 ID、坐标系及快照。带畸变时先按子段弦方向构造包含子段的父线，再传像素端点。 |
+| 主镜头返回保护但看起来只贴着投影 | 逐帧查 `diagnostics["parents"][region_id]` 的 `observation_used`、`observation_scope` 及 `observation` 的原因。`raw_protection_alpha` 可与修正结果对照。 |
+| 参考表低于 10 ms，实机调用超过 | 同时记录含栅格化墙钟和逐帧扣除栅格化的耗时；按可见线数、是否传遮挡及并发数分别聚合。在包装器外测量还包含排序等待，把这些值与同口径指标比较。[计时与实测](TORCH_PARALLEL_LINE.md#live-104) |
+
 
 - 停机/替换实例前停止新提交，收齐在途结果，再 `processor.close()`；默认连同核心资源一起关闭。关闭后不可通过模式切换复活。
 - 有序模式重复序号、超出乱序约定、错误运动参考均明确报错，不静默跳帧。核心调用失败不推进该序号；业务应处理原因并重试同一任务，而不是让后帧绕过。

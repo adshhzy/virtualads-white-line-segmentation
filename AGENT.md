@@ -8,7 +8,13 @@
 
 当前 `FullLineSegmenter` 默认 strict：外边距/外羽化/端点延长为零，几何内 alpha=1；独立模式只做以本帧投影为锚的有限校正，默认上限同时受 4px 和可见子段宽度两倍限制，小修正保留原幅，上限附近使用连续饱和尾部。迁移前阅读 [严格保护与兼容参数](docs/STRICT_PROTECTION_BAND.md)，不要从旧性能报告推断当前默认策略。
 
-先读：
+## 当前 VirtualAds 接入配置
+
+1. 以仓库根 README 的像素端点示例作为独立逐帧入口。开启 `torch_parallel`、`evidence`、`retry_rejected_targets`、`retry_blurred_targets`、`observer_options["merge_target_reviews"]`，使用 `diagnostics_level="minimal"`。在输出进程内对指定 GPU 预热，同流复用实例；主系统对应开关 `config.white_line_merge_target_reviews` 默认关闭，需显式开启。
+2. 适配 `shared_line_world_coords_3D` 时按本场快照取父子几何。带畸变时保留原图，把端点和边界正向投影，按子段确定一根直线。像素核心的第三个参数 `timestamp_ms` 必填，独立模式可以传 `0.0`。场地表索引、近景宽度和两种投影入口的分工见[主系统适配](docs/PROJECTED_ENDPOINTS_INTEGRATION.md#virtualads-adapter)。
+3. 在部署环境运行[核心 README 的两帧示例](core/README.md)，验证三个 ID、入画数、ROI 形状与渲染输入。再用[多线程示例](examples/projected_endpoints_demo.py)检查乱序、切镜和模式切换。实测报告区分含栅格化的完整同步返回及仅扣除栅格化的耗时。[104 张预热帧](docs/TORCH_PARALLEL_LINE.md#live-104)
+
+## 进一步阅读
 
 1. [外部投影接口与完整接入合同](docs/PROJECTED_ENDPOINTS_INTEGRATION.md)。
 2. [完整可运行示例](examples/projected_endpoints_demo.py)。
@@ -38,7 +44,7 @@
 ## 迁移步骤
 
 1. **核对原系统链路**：找到当前原始帧入口、外部相机投影、主镜头判定、前置线程池、广告渲染、前景 mask、最终帧顺序管理的位置。读原系统自己的说明和调用点，不以本示例替换其真实相机/Gaussian 回调。
-2. **安装或复制核心包**。在本仓库根执行 `python -m pip install .`，或把 `core/white_line/` 整体复制进主系统。依赖为 Python >=3.10、NumPy 和 OpenCV，版本范围见 `pyproject.toml`。复制后通过主系统包路径导入。同一进程统一使用一个导入路径，特别是 Windows `spawn` 的主进程与工作进程。旧检测器、`profile`/`hybrid` 观察和冻结版本仅供完整源码环境复现；运行旧测试用 `python -m pip install -e ".[legacy-integration]"`。
+2. **安装或复制核心包**。在本仓库根执行 `python -m pip install ./core`，或把 `core/white_line/` 整体复制进主系统。依赖为 Python >=3.10、NumPy 和 OpenCV，版本范围见 `pyproject.toml`。复制后通过主系统包路径导入。同一进程统一使用一个导入路径，特别是 Windows `spawn` 的主进程与工作进程。旧检测器、`profile`/`hybrid` 观察和冻结版本仅供完整源码环境复现；运行旧测试用 `python -m pip install -e ".[legacy-integration]"`。
 3. **建立外部投影适配**：输出 `priors`（业务子段）和 `parent_priors`（观察父线），同一帧、同一原图坐标系；端点二维、线宽为完整像素宽度；外部从本场固定物理线宽计算投影。使用 `process_projected()`，不伪造相机矩阵，也不强制本模块预热或 `width_profile`；即使核心已加载档案，该入口仍只使用本次输入的像素宽度。
 4. **建立长生命周期入口**：每个独立流一个核心和同步包装器。核心默认保持 `processing_mode="ordered"`，由包装器选择两种模式以支持后续切回。全部请求走包装器；输入借用至同步返回，输出再与本帧广告匹配。
 5. **接入乱序与运动元数据**：主镜头任务在前置并行之前分配连续 `input_seq`。有序模式传 `input_seq/shot_seq`；传运动时标明上一成功任务 `motion_from_input_seq`。保证缺失前序任务有线程可运行，不能让晚帧占满前置线程池后阻塞等尚未调度的早帧。
@@ -53,13 +59,14 @@
 - 固定 ID 为 `center_midline`、`left_penalty_front`、`right_penalty_front`。调用方可始终提交三组完整几何，模块按有限子段的投影条带裁剪。像素入口也接受稀疏字典。两种入口均返回三个身份槽，完全离屏的子段返回 `status="out_of_frame"` 和空 ROI。
 - 父/子段共线且子段包含于父线。保留完整端点，画外部分由模块裁剪；不要把观察父线范围全部加入广告保护。`parent_priors=None` 复用子段作父线，显式 `{}` 表示无父线；子段存在而显式父线字典缺少该 ID 会报错。
 - 上游每场重拟合后，像素端点入口应使用本场投影结果。世界坐标入口可在 `FullLineSegmenter` 构造时传 `parent_segments_world` 和 `segments_world`，供该场预热和直播共用。两组地面端点必须与相机标定使用同一坐标系和单位。[世界坐标接入示例](docs/FULL_LINE_LSD.md#数据与几何约定)
-- 输入原图为 BGR `uint8 H×W×3`，端点为全图坐标。`widths` 两端完整宽度为 `(0,64]` 像素。裁剪、缩放、去畸变时所有几何及遮挡必须同步转换。
+- 输入原图为 BGR `uint8 H×W×3`，端点为全图坐标。`widths` 两端完整宽度为 `(0,64]` 像素。保持带畸变原图时，传入其原始坐标系的正向投影。若上游裁剪或缩放，所有几何及遮挡须同步转换。
 - `process_projected()` 不测量真实世界线宽，不自动稳定外部相机尺度；最终宽度保持当前外部子段投影值。相机缩放抖动可能传入宽度。
 - `protection_alpha` 是 ROI 局部 float32 `[0,1]`，1 保留当前原视频，0 允许广告。它不是白漆概率，不涂白、不修复缺漆。缺漆处保留草地，草地槽仍需验收。
 - `FullLineSegmenter` 默认 `protection_policy="strict"`、三项外扩参数为 0、`inside_feather_px=0`，几何内完整保留、外部为零；向内 AA 非默认，细线可能侵漆。strict 相对校正后几何，不保证相对真实漆边无误差。旧独立函数/`ProtectedWhiteLineSegmenter` 仍默认 expanded，不能统一改写所有默认值。
-- 独立默认 `independent_correction_px=4`、`independent_correction_width_ratio=2`，限制整个子段足迹相对本帧投影的刚性校正；0 纯投影，`None` 恢复旧独立修正。它没有历史，不能当成相邻帧速度限制或上游标定去抖。有序位置跟踪保持原 EMA/adaptive，默认 alpha 仍改为 strict。
+- 主系统的单帧接入设置 `independent_correction_mode="evidence"`。Torch 路径启用 `retry_rejected_targets=True` 和 `retry_blurred_targets=True`。父线失败或目标一端缺少支持时复核对应子段。有效父线只有在局部拟合同时支持两端、并确认端部偏离时才被替换。对于被画边截断的弱线，跨越大部分可见段且两端一致的证据可以仅修正法向位置。输出使用原始子段长度和两端投影宽度。设置 `config.white_line_retry_blurred_targets=False` 可恢复常规子段复核，设置 `config.white_line_retry_rejected_targets=False` 可恢复仅用父线的版本。[验收规则](core/README.md)
+- 库的独立模式默认 `independent_correction_mode="bounded"`。该策略按置信度缩放刚性校正量，并用 `independent_correction_px=4`、`independent_correction_width_ratio=2` 限制位移。仅在该策略中，0 表示纯投影，`None` 表示旧独立修正。
 - 主入口 `visible_mask=None`，旧可见性基线保持可用但不能乘回保护图造成孔洞。不要将 `raw_protection_alpha` 与修正 alpha 合并；raw 是对照。
-- `status="protected"` 不保证本帧 LSD 成功；查父线 diagnostics 的 `observation_used/history_used`，无观测可以回退投影/历史。低标定质量可能输出全零 alpha。
+- `status="protected"` 包含回退得到的条带；查父线 diagnostics 的 `observation_used/history_used`，无观测可以回退投影/历史。低标定质量可能输出全零 alpha。
 - 遮挡观察 mask 的非零像素用于排除定位证据；最终合成仍需完整人物保护。0/255 观察 mask 转成 `[0,1]` 后才可用于合成。不同保护取 max，renderer `mask_radius=0`，不得为 strict 条带再次增加外羽化；可选向内过渡也不重复处理。`make_protection_renderer()` 会内部设定该值，调用 helper 不得再传 `mask_radius`（显式 0 也拒绝）。
 - 每帧使用本帧原始 `data_dict` 调一次 `attach_protection()`，不递归积累上帧返回的 `mask_coor_list`。新接入可从第一次调用就启用 `reject_repeated=True`（`render_with_protection` 也接受），拒绝重用已标记返回字典；该检查不识别未标记旧缓存，不做颜色阈值。
 - 有序同镜头帧编号/源时间戳递增，`input_seq` 只覆盖会提交的主镜头任务。切镜、返回主镜头或物理目标身份变化时明确重置。像素入口不自动识别替换同 ID 的业务语义。

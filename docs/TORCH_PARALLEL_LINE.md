@@ -2,18 +2,38 @@
 
 `torch_parallel` 使用 CUDA 版 PyTorch 的张量算子完成当前帧的父线定位。它与 `cuda_parallel` 共用投影输入、子段修正、证据不足时的处理和外部线宽。CPU、两个 CUDA STD-LSD 后端和手写 CUDA 并行定位均可单独选择。
 
+<a id="live-104"></a>
+
+## 直播配置与 104 张实拍结果
+
+启用下列配置后，独立模式在同一帧内计算父线、规定子段及模糊子段的候选，验收后仍只输出子段几何与保护条带。CPU 生成投影区域、裁剪边界和返回对象。符合共享条件的双线输入把 ROI 上传、FP32 亮度、采样拟合和结果回读放入同一张 CUDA Graph。局部候选可复用位置相同的采样剖面，各自按自己的宽度评分。传入遮挡掩码、采样网格不同或 ROI 超过预录容量时，核心选择对应的通用路径。
+
 ```python
 from white_line import FullLineSegmenter
 
 core = FullLineSegmenter(
-    processing_mode="independent",
-    observer_workers=1,
-    independent_workers=0,
-    observer_options={"lsd_backend": "torch_parallel"},
+    processing_mode="independent", independent_correction_mode="evidence",
+    retry_rejected_targets=True, retry_blurred_targets=True,
+    diagnostics_level="minimal",
+    observer_options={"lsd_backend": "torch_parallel", "merge_target_reviews": True},
 )
 core.start_observers(frame_shape=(1080, 1920, 3))
-# 使用原有的同步 core.process_projected(...) 传入父线、子段端点和像素宽度。
 ```
+
+RTX 4090，1080p，30 Hz，单调用线程。104 张带畸变的主镜头预热图包含 90 张单线和 14 张双线，每张混合回放 24 轮。两版的输入、每轮顺序及计时方法一致，交替运行基线和新版。适配器把已投影的端点传给 `process_projected()`，未传外部遮挡掩码。表中基线是 ROI 生成和结果组装优化之前冻结的本地合批版本。[对应核心提交](https://github.com/adshhzy/virtualads-white-line-segmentation/commit/1469b3a0ceb25cb17ae35fc46c7174379068a01e)
+
+| 输入 | 每版调用次数 | 基线净 P95 | 新版净 P95 | 新版含栅格化 P95 | 净耗时 ≥10 ms，基线 → 新版 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 混合回放中的单线 | 2,160 | 9.11 ms | 7.93 ms | 12.59 ms | 24 → 1 |
+| 混合回放中的双线 | 336 | 11.18 ms | 9.53 ms | 14.94 ms | 93 → 9 |
+| 14 张双线图连续回放 | 448 | 10.82 ms | 9.89 ms | 14.42 ms | 65 → 20 |
+| 151668 固定回放 | 512 | 10.60 ms | 8.50 ms | 12.87 ms | 56 → 1 |
+
+净耗时从核心公开接口入口测到完整结果返回，每次仅减去该次绘制原始与校正 alpha 的时间，包含输入检查、ROI 几何、数据传输、GPU 同步和结果组装。本机预热用时从 47.7 秒增至 55.7 秒。按轮次重采样的新版净 P95 的 95% 区间，混合双线为 9.24–9.91 ms，连续双线为 9.39–10.30 ms。部署机上的并发排队、外部投影和合成需要在各自的调用边界计时。
+
+151668 固定回放的最慢一次为 10.56 ms，其中定位含等待 9.61 ms、输入区域生成 0.31 ms。104 张图的 118 条可见子段在两版中的 ROI、采纳或回退决定、两张输出 alpha 均一致。322 个固定参考点的平均距离为 0.526 px，P95 为 1.350 px，覆盖 319/322。151668 右禁区前沿的固定及加密点仍只覆盖 5/12。
+
+[完整接入合同](PROJECTED_ENDPOINTS_INTEGRATION.md) · [两帧可执行示例及本机计时](../core/README.md)
 
 直接取父线观测时，也可给 `white_line.parallel_line.observe_parallel_parents` 传 `lsd_backend="torch_parallel"`。CPU 侧只在借用当前帧的期限内读取图像和遮挡数据，返回的观测归调用者所有。多个外部线程可以同步调用，同设备的检测请求串行使用持久缓冲区。
 
@@ -21,9 +41,9 @@ PyTorch 在 GPU 上计算每条父线的法向亮度剖面，逐邻点处理双�
 
 `start_observers` 使用 `torch.cuda.CUDAGraph` 预先记录 1、2、3 条线的张量运算。不同帧的图像内容、遮挡、ROI 尺寸和投影几何通过设备缓冲区传入，每次调用重放运算并等待小型几何结果回读。输入工作区扩容或首次直接调用可能触发录图。运行依赖是支持 CUDA Graph 的 CUDA 版 PyTorch 和驱动。此路径无需构建 CUDA 扩展，也无需安装 Triton。
 
-## 当前实现与复测方法
+## 早期 387 帧后端对照与复测方法
 
-对外的 `torch_parallel` 选项和投影输入沿用原接口。当前版本有四处改动。
+以下保留早期 387 帧实验的实现、命令和统计口径，供对照当时的定位后端。上面的 104 张表测量当前公开核心接口。
 
 - **按可见长度安排计算。** 单线按实际剖面数向上选 64、80、112、160 行之一。双线和三线仍选 64 或 160 行。提交的有效采样点和全部 1,089 组拟合假设均保留。
 - **复用中心亮度。** 三个候选宽度共用同一中心读数，每个偏移处的探针从 21 次降为 19 次。沿一维剖面插值时用张量视图提供第二个坐标，省去二维坐标缓冲区的写入。遮挡仍逐插值邻点判定。

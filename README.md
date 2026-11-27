@@ -16,6 +16,42 @@ python -m pip install ./core
 | `core/` 加 CUDA 版 PyTorch | `lsd_backend="torch_parallel"`，使用 PyTorch 内置算子定位 |
 | `core/` 加 `extras/` | 历史手写 CUDA 后端、可选 C 加速和多进程观察池；从仓库根执行 `python -m pip install ./core ./extras` |
 
+## 上游提供像素端点时的直播接入
+
+每帧从上游取得三条完整父线 `parent_priors`、三个保护子段 `priors` 和各自两端的投影线宽。父线提供定位证据，广告仅保护对应子段。三组可以全部传入，模块会判断可见性。当前 NVIDIA 主系统使用原生 PyTorch 的独立逐帧模式。
+
+```python
+import torch
+from white_line import FullLineSegmenter, attach_protection
+
+gpu = 0  # 换成分配给本输出进程的 CUDA 设备编号
+detector = FullLineSegmenter(
+    processing_mode="independent",
+    independent_correction_mode="evidence",
+    retry_rejected_targets=True,
+    retry_blurred_targets=True,
+    diagnostics_level="minimal",
+    observer_options={"lsd_backend": "torch_parallel", "merge_target_reviews": True},
+)
+with torch.cuda.device(gpu):
+    detector.start_observers(frame_shape=(1080, 1920, 3))  # 开播前一次
+
+def on_projected_main_frame(frame_bgr, frame_id, parents, targets, data_dict, pts_ms=0.0):
+    with torch.cuda.device(gpu):  # 每个调用线程选同一设备
+        result = detector.process_projected(
+            frame_bgr, frame_id, pts_ms, parent_priors=parents, priors=targets,
+        )
+    active = [r for r in result.regions if r.status == "protected"]
+    return attach_protection(data_dict, active)  # 传给本帧已有的 GPU 渲染器
+```
+
+- `parents` 和 `targets` 均以 `center_midline`、`left_penalty_front`、`right_penalty_front` 为键。每条记录形如 `{"endpoints": [[960, 100], [960, 1000]], "widths": [3.0, 7.0]}`。输入是广告合成前的 BGR `uint8` 原图，端点是原图坐标，宽度是各端沿法向的完整像素宽度。子段必须位于同 ID 的父线上。画外端点可原样传入。
+- `timestamp_ms` 是必填参数。独立模式没有 PTS 时传 `0.0` 即可，有序模式使用以毫秒计的真实源时间戳。外部线程可以乱序调用独立模式，各自同步取回本帧结果，同一 GPU 的共享资源仍可能等待。
+- `r.bbox=(x0,y0,x1,y1)` 对应切片 `[y0:y1, x0:x1]`。`r.protection_alpha` 为 ROI 大小的 `float32`，1 保留本帧原像素。每次传入本帧新鲜的 `data_dict`，与人物等完整前景按最大值合并；已有渲染器设 `mask_radius=0`。收播后先收齐在途调用，再执行 `detector.close()`。
+- 使用现有 `PipeOutProcess` 时显式设置 `config.white_line_merge_target_reviews = True`。适配器默认使用 `torch_parallel` 并开启常规及模糊子段复核，合批开关默认关闭。像素入口直接使用传入线宽。走相机入口时需要预先冻结本场物理线宽。
+
+[可直接运行的三线投影示例](core/README.md) · [主系统的场地索引、畸变处理及配置](docs/PROJECTED_ENDPOINTS_INTEGRATION.md#virtualads-adapter) · [104 张实拍核心接口耗时](docs/TORCH_PARALLEL_LINE.md#live-104)
+
 ## 自动投影三条线的最小调用
 
 主系统提供每个主镜头帧及其标定，模块自行决定哪些子段入画。下面使用 `FullLineSegmenter` 的独立逐帧模式和默认 OpenCV 后端。调用同步返回本帧结果，可以直接放进现有的前置处理线程。
@@ -37,15 +73,22 @@ targets_world = [
 ]
 detector = FullLineSegmenter(
     processing_mode="independent",
+    independent_correction_mode="evidence",
     parent_segments_world=parents_world,
     segments_world=targets_world,
 )
 detector.freeze_widths(fallback_widths=0.12)
 ```
 
+示例以单帧贴线精度为优先。`evidence` 在本帧拟合通过检查后，按拟合的中心线和方向摆放目标子段，宽度取本帧投影值。缺少有效观测时回退到投影。省略 `independent_correction_mode` 会使用兼容策略 `bounded`，按置信度缩放校正量并限制最大位移。
+
 `0.12` 是示例，表示外部已知三条线的**完整物理宽度**均为 12 厘米。三条宽度不同时，传入以 `center_midline`、`left_penalty_front`、`right_penalty_front` 为键的宽度字典。如果构造时已传入本场冻结的 `width_profile`，可省略 `freeze_widths()`。
 
 部署到 NVIDIA GPU 时，可在构造器中加 `observer_options={"lsd_backend": "torch_parallel"}`，开播前按实际帧尺寸调用一次 `detector.start_observers(frame_shape=(1080, 1920, 3))`。下面的逐帧接口相同。
+
+在上述 GPU 独立逐帧配置中，加 `retry_rejected_targets=True` 可在整条父线拟合失败或画内子段只有一端依赖外推时，对规定子段复核。替换已通过的父线需要局部证据同时支持两端，在原有支持的一端与父线吻合，并确认外推端偏离了超过半线宽。库默认关闭复核，主系统可设置 `config.white_line_retry_rejected_targets=False` 切回仅用父线的模式。
+
+对于 1080p 中边界模糊的细线，可同时启用 `retry_blurred_targets=True`。当子段因支持不足被拒时，观察器使用较宽剖面测量漆心。若画边短段的证据只能确认平移，将单帧修正限制在法向并保留投影方向。保护带沿用输入的两个投影线宽。主系统的 Torch 路径默认启用，设置 `config.white_line_retry_blurred_targets=False` 可恢复只做常规子段复核的版本。[验收条件](core/README.md)
 
 **2. 每个主镜头帧调用一次。** 复用上面的实例，固定场地几何时，定位和分割只需下面这行 `process()`。独立模式允许多个线程乱序调用，调用方无需分配排序序号或判断哪条线入画。
 
@@ -57,7 +100,7 @@ def on_main_frame(frame_bgr, frame_id, pts_ms, K, w2c):
 ```
 
 - `frame_bgr` 是当前原图，形状为 `(H, W, 3)`，类型为 `uint8`，通道顺序为 BGR。`frame_id` 是源帧整数编号，`pts_ms` 是源时间戳，单位为毫秒。
-- `K` 是与这张图匹配的 `3×3` 内参，`w2c` 是 `3×4` 或 `4×4` 的**世界到相机**外参。场地坐标和外参使用相同的原点、轴向和单位，图像与标定应采用相同的去畸变、裁剪和缩放。上游若直接给出地面到本帧像素的 `3×3` 单应矩阵，将两个标定参数替换为 `world_to_image=H`。
+- `K` 是与这张图匹配的 `3×3` 内参，`w2c` 是 `3×4` 或 `4×4` 的**世界到相机**外参。场地坐标和外参使用相同的原点、轴向和单位，这一路使用针孔投影。保留镜头畸变的原图走上面的像素端点入口，由适配器把三组端点和漆边正向投影到原图。上游若直接给出地面到本帧像素的 `3×3` 单应矩阵，将两个标定参数替换为 `world_to_image=H`。
 - 返回的列表可有 0 到 3 项。每项的 `bbox=(x0,y0,x1,y1)` 对应原图切片 `[y0:y1, x0:x1]`，`protection_alpha` 是该 ROI 大小的 `float32` 数组，1 表示保留原视频。底层的 `result.regions` 始终有三个身份槽，完全离屏的子段为 `out_of_frame`，其 ROI 和 alpha 均为 `None`。
 
 **如果主系统每帧都提供三组端点**，在同一行调用中加两个参数即可。本帧使用新坐标，仍由模块判断三条线的可见范围。
@@ -95,107 +138,31 @@ finally:
 
 </details>
 
-## 初始化与多帧连续调用
+## 多线程、有序平滑与切镜
 
-**每路视频流创建一个实例，开播前准备好场次线宽和计算资源，后续主镜头帧共用它。** 下例使用 1080p 和原生 PyTorch。CPU 部署把 `lsd_backend` 改为 `"opencv"` 即可。
+如果前置处理会打乱三帧以内的到达顺序，同时需要有序平滑，用 `SynchronousOrderedSegmenter` 包住一个默认模式为 `ordered` 的核心，所有线程都调用包装器。若起播先用独立模式，可在包装器上设 `processing_mode="independent"`。下面展示有序起播的配置。
 
 ```python
 from white_line import FullLineSegmenter, SynchronousOrderedSegmenter
 
 core = FullLineSegmenter(
-    processing_mode="ordered",       # 允许包装器在直播中切回有序平滑
-    estimate_motion=False,           # 相机入口可用相邻标定推导地面运动
-    observer_workers=1,
-    independent_workers=0,
+    processing_mode="ordered", estimate_motion=False,
+    independent_correction_mode="evidence",
+    retry_rejected_targets=True, retry_blurred_targets=True,
     diagnostics_level="minimal",
-    observer_options={"lsd_backend": "torch_parallel"},
+    observer_options={"lsd_backend": "torch_parallel", "merge_target_reviews": True},
 )
-# 世界坐标入口需要冻结本场线宽。这里假设外部给出的三条线完整宽度均为 0.12 米。
-# 实际接入可传按三个 ID 索引的宽度字典；若构造时已加载 width_profile，跳过此行。
-core.freeze_widths(fallback_widths=0.12)
 core.start_observers(frame_shape=(1080, 1920, 3))
-
 processor = SynchronousOrderedSegmenter(
-    core,
-    processing_mode="independent",   # 需要从第一帧平滑时，这里改为 "ordered"
-    first_input_seq=0,
-    max_reorder=3,
-    max_in_flight=5,
+    core, processing_mode="ordered", first_input_seq=0, max_reorder=3, max_in_flight=5,
 )
 ```
 
-### 由模块投影三组线
+1. 筛出主镜头后，在分发前置任务前分配连续 `input_seq`。有序调用用 `processor.process_projected(frame, frame_id, pts_ms, priors=targets, parent_priors=parents, input_seq=input_seq, shot_seq=shot_seq)`。单个线程会阻塞到自己的结果就绪，调度时要给最早缺失的帧留可运行的线程。
+2. 切走再返回主镜头时递增 `shot_seq`，`input_seq` 连续。像素入口用 `motion_h` 和 `motion_from_input_seq` 对齐上一成功帧；也可在构造时启用 `estimate_motion=True` 由核心估计运动。示例关闭运动估计，未提供运动时默认 EMA 不融合上一帧位置。
+3. 切换前停止新提交、收齐在途返回。`processor.set_processing_mode("independent")` 关闭帧间平滑。切回用 `processor.set_processing_mode("ordered", first_input_seq=next_seq)`。合批子段复核用于独立模式。收播后调用 `processor.close()`。
 
-用 `processor.process()` 让模块完成投影。下面的 `parents_world` 和 `targets_world` 均为 `(3, 2, 2)`，按**中线、左禁区前沿、右禁区前沿**排列。每项是地面上的两个端点，坐标系与相机标定一致。父线是整条观察线，子段是中圈内的中线或相应禁区弧下需要保护的一段。
-
-```python
-result = processor.process(
-    frame_bgr, frame_id, pts_ms,
-    K=K, w2c=w2c,                         # 本帧内参、世界到相机的外参
-    parent_segments_world=parents_world,   # 三条父线的完整地面端点
-    segments_world=targets_world,          # 三个保护子段的完整地面端点
-    input_seq=input_seq, shot_seq=shot_seq,
-)
-
-# 交给同一源帧的渲染器，每项是线 ID、原图 ROI 和对应局部 alpha。
-line_rois = [(r.region_id, r.bbox, r.protection_alpha)
-             for r in result.regions if r.status == "protected"]
-```
-
-如果本场地面坐标固定，可把两组线传给 `FullLineSegmenter` 构造器一次，逐帧只更新帧和标定。若已知从地面到**当前原图像素**的单应矩阵，以 `world_to_image=H` 替换 `K=K, w2c=w2c`。只有相机内外参入口能检查物理前后深度。当前投影器会把穿过投影地平线、无法用一对有限端点表示的线段标为 `invalid_projection`。
-
-画内判断使用有限子段的投影条带与原图的交集。两端都在画外但中间穿过画面，仍会处理画内部分。完全离屏的目标返回 `out_of_frame`，其 `bbox` 与 `protection_alpha` 均为 `None`。返回值始终保留三个 ID。独立模式跳过离屏子段的父线定位。有序模式可继续用画内父线维护历史。球员遮挡和缺漆不会使几何上入画的子段变成离屏，球员遮挡可通过 `occlusion_mask` 排除其定位证据。
-
-### 上游已经投影到原图时
-
-在主系统已有的前置处理线程中调用下面的函数。每个线程同步取得自己提交的那一帧的结果，返回后即可复用该帧的输入缓冲区。`parent_priors` 给出整条父线，用于定位；`priors` 给出需要保护的子段。两者均使用**该帧原图**的像素坐标和两端的完整线宽。
-
-```python
-def process_main_frame(frame_bgr, frame_id, pts_ms, *, parents, targets,
-                       input_seq=None, shot_seq=None, occlusion_mask=None,
-                       motion_h=None, motion_from_input_seq=None):
-    return processor.process_projected(
-        frame_bgr, frame_id, pts_ms,  # uint8 BGR 图像、源帧号、源时间戳（毫秒）
-        parent_priors=parents, priors=targets,
-        input_seq=input_seq, shot_seq=shot_seq,
-        occlusion_mask=occlusion_mask,  # 可选，原图大小，非零表示遮挡
-        motion_h=motion_h, motion_from_input_seq=motion_from_input_seq,
-    )
-```
-
-每帧直接传三个 ID 的完整记录，画外端点保留原值。下面这组 1920×1080 的输入只有中线入画，调用方仍提交三组。此入口使用本帧像素线宽，可省略初始化示例中的 `freeze_widths()`。
-
-```python
-line_x = {"center_midline": 960, "left_penalty_front": -180, "right_penalty_front": 2100}
-parents = {key: {"endpoints": [[x, 100], [x, 1000]], "widths": [3.0, 7.0]}
-           for key, x in line_x.items()}
-targets = {key: {"endpoints": [[x, 450], [x, 650]], "widths": [4.56, 5.44]}
-           for key, x in line_x.items()}
-result = process_main_frame(frame_bgr, frame_id, pts_ms, parents=parents, targets=targets,
-                            input_seq=input_seq, shot_seq=shot_seq)
-```
-
-### 乱序、切镜和模式切换
-
-| 模式 | 调用约定 |
-| --- | --- |
-| `independent` | 每帧独立定位，无需等待前序帧，可省略 `input_seq`、`shot_seq` 和运动矩阵。同一 GPU 的同步调用仍共享计算资源。 |
-| `ordered` | 筛选主镜头后、分发给前置线程前，为每个将提交的帧连续分配 `input_seq`。每帧同时传 `shot_seq`。同一镜头段内，按源顺序的 `frame_id` 和 `pts_ms` 严格递增。 |
-
-- **乱序到达**时，三个线程即使按 `2、0、1` 进入，有序模式也按 `0、1、2` 处理。线程池要留出能执行早帧的线程；若单个线程先提交帧 2 并等待返回，它就无法继续提交帧 0。
-- **切走再返回主镜头**时，递增 `shot_seq`，`input_seq` 接着编号。例如最后一帧是 `(input_seq=41, shot_seq=7)`，返回后的首帧用 `(42, 8)`。包装器会清除旧镜头历史，继续复用同一实例。
-- **有序平滑**时，`motion_h` 是从上一成功处理帧的原图到当前原图的 `3×3` 矩阵，`motion_from_input_seq` 填上一成功帧的序号。对于 `process_projected()`，若 `estimate_motion=False` 且省略 `motion_h`，仍会重排，默认 EMA 不会融合上一帧位置。需要由模块估计运动时，在初始化时设 `estimate_motion=True`，相应增加 CPU 开销。
-
-仅在所有在途调用返回后切换模式。切回有序模式时显式传入下一主镜头任务的序号，首帧会重置历史。收播后关闭包装器，它默认也会关闭核心。
-
-```python
-processor.set_processing_mode("ordered", first_input_seq=42)  # 假设下一任务序号为 42
-# 之后需要关闭平滑时，在空闲边界调用 processor.set_processing_mode("independent")
-# 收播并等待调用线程退出后
-processor.close()
-```
-
-[可直接运行的核心示例](core/README.md) · [完整多线程调用与合成示例](examples/projected_endpoints_demo.py) · [投影接口](docs/PROJECTED_ENDPOINTS_INTEGRATION.md) · [Coding agent 接入说明](AGENT.md)
+[完整多线程调用与广告合成示例](examples/projected_endpoints_demo.py) · [接口合同](docs/PROJECTED_ENDPOINTS_INTEGRATION.md) · [Coding agent 接入说明](AGENT.md)
 
 ## 仓库导航
 
@@ -208,7 +175,7 @@ processor.close()
 | [experiments](experiments/) 和 [scripts](scripts/) | 样本准备、基准、评测、诊断和开发工具 |
 | [white_line](white_line/) | 源码仓库兼容入口、历史实现与冻结基线 |
 
-最新 PyTorch 后端的 387 帧测量、遮挡子集及统计口径见[原生 PyTorch 定位报告](docs/TORCH_PARALLEL_LINE.md)。其他入口见[仓库结构](docs/REPOSITORY_STRUCTURE.md)、[严格保护条带](docs/STRICT_PROTECTION_BAND.md)、[多线程同步调用](docs/SYNCHRONOUS_ORDERING.md)和[版本历史](docs/REPOSITORY_HISTORY.md)。
+104 张预热帧的同步核心接口测量，以及早期 387 帧的定位后端对照，见[原生 PyTorch 定位报告](docs/TORCH_PARALLEL_LINE.md)。其他入口见[仓库结构](docs/REPOSITORY_STRUCTURE.md)、[严格保护条带](docs/STRICT_PROTECTION_BAND.md)、[多线程同步调用](docs/SYNCHRONOUS_ORDERING.md)和[版本历史](docs/REPOSITORY_HISTORY.md)。
 
 ## 开发与验证
 
