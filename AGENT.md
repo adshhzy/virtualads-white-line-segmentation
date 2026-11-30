@@ -14,6 +14,8 @@
 2. 适配 `shared_line_world_coords_3D` 时按本场快照取父子几何。带畸变时保留原图，把端点和边界正向投影，按子段确定一根直线。像素核心的第三个参数 `timestamp_ms` 必填，独立模式可以传 `0.0`。场地表索引、近景宽度和两种投影入口的分工见[主系统适配](docs/PROJECTED_ENDPOINTS_INTEGRATION.md#virtualads-adapter)。
 3. 在部署环境运行[核心 README 的两帧示例](core/README.md)，验证三个 ID、入画数、ROI 形状与渲染输入。再用[多线程示例](examples/projected_endpoints_demo.py)检查乱序、切镜和模式切换。实测报告区分含栅格化的完整同步返回及仅扣除栅格化的耗时。[104 张预热帧](docs/TORCH_PARALLEL_LINE.md#live-104)
 
+迁移 `PipeOutProcess` 时对照 [可运行输出子进程](examples/pipe_out_process_demo.py) 和 [逐方法合入说明](docs/PROJECTED_ENDPOINTS_INTEGRATION.md#运行完整输出子进程示例)。示例默认开启合批；实际主系统保留自己的传输协议和输出缓冲。
+
 ## 进一步阅读
 
 1. [外部投影接口与完整接入合同](docs/PROJECTED_ENDPOINTS_INTEGRATION.md)。

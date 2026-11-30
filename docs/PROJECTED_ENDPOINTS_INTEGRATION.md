@@ -18,6 +18,31 @@
 
 底层构造器显式设置 `processing_mode="independent"`、`independent_correction_mode="evidence"`、`diagnostics_level="minimal"`。`retry_rejected_targets` 和 `retry_blurred_targets` 属于构造器，`lsd_backend` 和 `merge_target_reviews` 属于 `observer_options`。切换到 CPU 时选 `{"lsd_backend": "opencv"}`，同时关闭两项复核，移除合批选项。上游只需提供本帧投影和原图，调用方收到结果后再复用输入缓冲。[GPU 最小调用](../README.md) · [可执行的 1080p 两帧示例](../core/README.md)
 
+### 运行完整输出子进程示例
+
+从仓库根目录运行。示例创建一个真实的 Python 输出子进程，直接调用独立核心。输入由脚本生成，包含 1080p 原图、本场共享线段表、每帧标定、前景与台标 mask，以及两路不同的广告参数。[完整 PipeOutProcess 示例](../examples/pipe_out_process_demo.py)
+
+```shell
+python -m pip install ./core
+python examples/pipe_out_process_demo.py --device cuda:0
+```
+
+默认使用已安装的 CUDA 版 PyTorch，开启 `independent + evidence`、常规及模糊子段复核、`merge_target_reviews=True` 和 `diagnostics_level="minimal"`。将 `--device` 换成输出进程实际分配的 GPU。加 `--output outputs/pipe_out_preview` 可把三个主镜头帧的参考合成 PNG 写到新目录。CPU 上用 `python examples/pipe_out_process_demo.py --backend opencv` 验证相同的接入接口，Torch 专用的复核和合批随之关闭。
+
+| 帧号 | 情形 | 每路预期白线 ROI |
+| --- | --- | ---: |
+| 0 | 无畸变，`process()`，中线入画 | 1 |
+| 1 | 无畸变，`process()`，中线和左禁区前沿入画 | 2 |
+| 2 | 同一机位加径向畸变，`process_projected()` 在原图拟合直线 | 2 |
+| 3 | 非主镜头，跳过白线调用 | 0 |
+
+**合入位置**
+
+1. 将示例 `_init_white_line_protection()` 和 `_device_context()` 对照放到实际输出子进程，按实际输入尺寸预热一次，在原有 `finally` 中关闭。现网适配器的合批缺省值为 `False`，部署时在主配置显式设置 `white_line_merge_target_reviews=True`。
+2. 对照 `_white_line_geometry()`、`_white_line_targets()` 和 `_distorted_straight_lines()` 接入本场点表与原图标定。后者同时保留了父线无效时复用子段观察，以及超宽近景按真实投影宽度绘制的处理。
+3. 在原有输出缓冲按 `frame_id` 取出原图后、遍历输出路之前，同步调用一次 `_apply_white_line_protection()`。用返回字典中的 `mask_coor_list` 加入本帧台标，按各路广告参数发送。无标定或定位调用异常时，适配函数沿用原本的前景数据；异常写日志。
+4. 示例的 `run_demo()`、`demo_packets()`、`multiprocessing.Pipe` 和预览图服务于本地验证。生产继续使用已有共享内存、按帧输出缓冲、`send_data()` 二进制协议及 GPU 渲染器。示例接收端逐路检查帧号、广告参数、前景/台标、白线 ROI 尺寸和其覆盖的图像像素；演示进程的整帧管道传输不用于定位耗时评测。
+
 ### 使用本场场地表
 
 按同一快照读取 `shared_line_world_coords_3D`。下表均为 **Python 从 0 开始的索引**，对应原系统模板的顺序。中线取整条父线定位，仅保护中圈内的部分。左右禁区前沿同理。

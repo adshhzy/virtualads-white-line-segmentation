@@ -16,6 +16,8 @@ python -m pip install ./core
 | `core/` 加 CUDA 版 PyTorch | `lsd_backend="torch_parallel"`，使用 PyTorch 内置算子定位 |
 | `core/` 加 `extras/` | 历史手写 CUDA 后端、可选 C 加速和多进程观察池；从仓库根执行 `python -m pip install ./core ./extras` |
 
+现有 VirtualAds 输出进程可直接运行 `python examples/pipe_out_process_demo.py`。示例默认启用 Torch 合批，依次演示无畸变、带畸变和非主镜头帧，并校验两路广告收到的保护 ROI。[完整 PipeOutProcess 源码](examples/pipe_out_process_demo.py) · [运行与合入位置](docs/PROJECTED_ENDPOINTS_INTEGRATION.md#运行完整输出子进程示例)
+
 ## 上游提供像素端点时的直播接入
 
 每帧从上游取得三条完整父线 `parent_priors`、三个保护子段 `priors` 和各自两端的投影线宽。父线提供定位证据，广告仅保护对应子段。三组可以全部传入，模块会判断可见性。当前 NVIDIA 主系统使用原生 PyTorch 的独立逐帧模式。
