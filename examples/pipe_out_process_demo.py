@@ -10,10 +10,11 @@ import sys
 import cv2
 import numpy as np
 
-# For running from a checkout; installed applications can import white_line directly.
-core_dir = Path(__file__).resolve().parents[1] / "core"
-if (core_dir / "white_line").is_dir():
-    sys.path.insert(0, str(core_dir))
+# Bootstrap only the standalone script. Spawned workers inherit the caller's path.
+if __name__ == "__main__" and not __package__:
+    core_dir = Path(__file__).resolve().parents[1] / "core"
+    if (core_dir / "white_line").is_dir():
+        sys.path.insert(0, str(core_dir))
 from white_line import FullLineSegmenter, LineGeometry, attach_protection, compose_protection_alpha
 from white_line.protection_core import protection_alpha
 

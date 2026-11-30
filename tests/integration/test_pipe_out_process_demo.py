@@ -1,5 +1,9 @@
 """Regression checks for the production-shaped PipeOut adapter seams."""
 from contextlib import nullcontext
+from pathlib import Path
+import subprocess
+import sys
+from textwrap import dedent
 from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
@@ -10,6 +14,27 @@ from examples.pipe_out_process_demo import Config, PipeOutProcess, WHITE_LINE_PA
 
 
 class PipeOutExampleTests(unittest.TestCase):
+    def test_import_preserves_spawned_worker_module_resolution(self):
+        probe = dedent("""
+            from importlib import import_module
+            import multiprocessing as mp
+            import sys
+            import white_line
+
+            original_path = sys.path.copy()
+            import examples.pipe_out_process_demo
+            worker = mp.get_context("spawn").Process(
+                target=import_module, args=("white_line.independent_process",))
+            worker.start()
+            worker.join()
+            assert worker.exitcode == 0, worker.exitcode
+            assert sys.path == original_path
+        """)
+        result = subprocess.run(
+            [sys.executable, "-c", probe], cwd=Path(__file__).resolve().parents[2],
+            capture_output=True, text=True, timeout=30)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
     def test_missing_host_config_keys_select_batched_gpu_and_warm_once(self):
         shape = (1080, 1920, 3)
         worker = PipeOutProcess(SimpleNamespace(render_device="cuda:0"), None, None, shape)
